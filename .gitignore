@@ -3,4 +3,5 @@
 /android/
 
 # Exportações (web, etc.)
-build/
+build/*
+!build/.gdignore
