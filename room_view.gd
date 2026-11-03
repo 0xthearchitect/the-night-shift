@@ -20,6 +20,13 @@ func _ready() -> void:
 	add_child(answers)
 
 
+# Space é "virar para o guarda"; nos botões também é "aceitar", e quem carrega duas vezes
+# responderia ao calhas. A conversar, responde-se com o rato ou setas + Enter.
+func _input(e: InputEvent) -> void:
+	if visible and e is InputEventKey and e.physical_keycode == KEY_SPACE:
+		get_viewport().set_input_as_handled()
+
+
 func start(guard_name: String, lines: Array) -> void:
 	_guard_name = guard_name
 	_lines = lines

@@ -87,6 +87,7 @@ func _init() -> void:
 	await test_dialogue_data()
 	await test_room_flow()
 	await test_endings()
+	await test_enter_answers()
 	await test_visits()
 	await test_radio()
 	await test_world_runs_while_talking()
@@ -334,6 +335,21 @@ func test_room_flow() -> void:
 	# Virar: cego, cúmplice parado, sem mapa nem aviso, suspeita parada.
 	await press("turn_around")
 	check(main.room_phase == "talking" and main.room_view.visible, "Space devia virar para o guarda")
+	# Carregar outra vez em Space (para virar) não pode escolher a resposta selecionada.
+	await frames(2)
+	var k0: int = main.room_view._k
+	var sp := InputEventKey.new()
+	sp.keycode = KEY_SPACE
+	sp.physical_keycode = KEY_SPACE
+	sp.pressed = true
+	Input.parse_input_event(sp)
+	await frames(2)
+	sp = sp.duplicate()
+	sp.pressed = false
+	Input.parse_input_event(sp)
+	await frames(2)
+	check(main.room_view.get_viewport().gui_get_focus_owner() != null, "teste: a resposta devia estar selecionada")
+	check(main.room_view._k == k0, "Space a meio da conversa escolheu uma resposta")
 	var p0 := acc.global_position
 	Input.action_press("move_right")
 	await frames(10)
@@ -359,6 +375,24 @@ func test_room_flow() -> void:
 	check(g.visible and g.state == g.State.TRAVEL and not g.heading_to_room(), "o guarda sai e volta à patrulha")
 	check(main.active_room == main.room_of(acc.global_position), "volta à câmara do cúmplice")
 	check(main.get_node("HUD/Door").text == "")
+
+
+# A conversar, setas + Enter escolhem a resposta (o Space não, ver test_room_flow).
+func test_enter_answers() -> void:
+	await fresh()
+	guards_off()
+	main.guard_at_door(main.get_node("Guards/Guard1"))
+	main.room_phase = "waiting"
+	main.turn_around()
+	await frames(2)
+	for down in [true, false]:
+		var e := InputEventKey.new()
+		e.keycode = KEY_ENTER
+		e.physical_keycode = KEY_ENTER
+		e.pressed = down
+		Input.parse_input_event(e)
+		await frames(2)
+	check(main.room_view._k == 1, "Enter devia escolher a resposta selecionada")
 
 
 func test_endings() -> void:

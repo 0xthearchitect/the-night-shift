@@ -308,6 +308,19 @@ Uma possível divisão dos sistemas seria:
 
 Esta é uma proposta de organização, não uma arquitetura obrigatória.
 
+### Build web (itch.io)
+
+- **Exportar:** `godot --headless --export-release "Web" build/web/index.html` (ou Project → Export → Web). Depois faz-se zip do conteúdo de `build/web/` e envia-se para o itch.
+- **Preset:** single-threaded, por isso no itch não é preciso ativar o SharedArrayBuffer. Inclui o `dialogue.json` à mão: não é um recurso do Godot e ficaria de fora da build.
+- **`build/.gdignore`:** impede o Godot de importar a própria build como recursos do jogo.
+- **Templates:** os web do 4.7.1 estão em `~/.local/share/godot/export_templates/4.7.1.stable/`.
+- **Testado no Chromium (3 nov):**
+  - sem erros na consola;
+  - 60 FPS na GPU Intel Iris Xe, a jogar e com o mapa aberto;
+  - ~33 FPS só em renderização por software;
+  - o `.wasm` tem 39 MB (10 MB comprimido).
+- **Tamanho no itch:** `scale_mode = integer`, por isso o jogo só aparece a 1×, 2×, 3×… sem esticar. No embed do itch, usar 960×544 (2× exato) e ativar o botão de ecrã inteiro.
+
 ## 13. Prioridades para um mês de desenvolvimento
 
 Para conseguirmos terminar o jogo, eu dividiria o trabalho em quatro etapas.
