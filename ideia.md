@@ -72,6 +72,18 @@ Esta última regra cria uma escolha importante: observar outra zona significa de
 - **`levels/museum.tscn`: mapa principal.** 4×3 blocos (12 câmaras), 6 guardas, 2 reforços e 16 peças. O cúmplice começa no armazém (CAM 01), a entrada e a sala de segurança ficam no lobby (CAM 11) e a saída de serviço está na doca de carga (CAM 12). O Jewel Vault (CAM 04) é um beco sem saída. Ficou com 12 e não 20 salas porque cada sala vai ser desenhada à mão em pixel art. *(primeira versão, para afinar a jogar)*
 - **`levels/dev.tscn`: mapa de testes e futuro tutorial.** É o protótipo original de 3×2 blocos. Aqui cada guarda tem a sua zona, por isso quando um vai à sala a zona dele fica vazia, o que serve para ensinar.
 - Os dois mapas herdam `main.tscn`, que tem as regras e o HUD. Um mapa novo é só uma cena nova em `levels/`.
+- **Pintar um mapa:**
+  - No editor, abre a cena do nível, seleciona o nó **Walls** (TileMapLayer) e pinta no painel TileMap, em baixo.
+  - Cada bloco tem 30×17 tiles de 16 px, e a grelha de blocos é a propriedade `grid` da cena.
+  - Um tile com polígono de colisão (camada de física 0) é parede: bloqueia o movimento e a lanterna, e os guardas contornam-no. Um tile sem colisão é chão.
+  - As **portas deduzem-se sozinhas**: uma abertura pintada na parede dupla entre dois blocos liga-os no mapa CCTV e no aviso de guarda perto.
+  - Peças, guardas, entrada, saída e sala de segurança continuam a ser nós e propriedades da cena.
+- **Arte:** o tileset é o `art/tiles.tres`. Para já tem a textura provisória `art/placeholder_tiles.png`, com chão em (0,0) e parede em (1,0). Para pôr a arte final, troca a textura ou junta um atlas novo ao mesmo TileSet. Qualquer tile a que dês colisão passa a contar como parede.
+- **Validações dos tiles (testes):**
+  - não há tiles por pintar dentro do museu;
+  - não há nada pintado fora da grelha;
+  - o contorno exterior está fechado;
+  - mais as regras de desenho abaixo (alcançável, patrulhas, cobertura, peças vistas).
 - Cada sala pode ter um nome (`room_names`). O nome aparece no mapa ("07 Greek"), no HUD ("CAM 07 · Greek"), no aviso de guarda perto e nas respostas do "Have you seen X?". Os testes verificam que o nome cabe na célula do mapa e que o texto do HUD não pisa a barra de suspeita.
 - Regras de desenho, verificadas pelos testes:
   - tudo é alcançável;

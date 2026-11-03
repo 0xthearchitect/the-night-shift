@@ -3,10 +3,9 @@ extends Node2D
 
 const TILE := 16
 const ROOM := Vector2i(30, 17)  # tamanho de um bloco em tiles = 480x272 px; o ecrã tem 480x270 (4x exato em 1080p), corta 1 px de parede em cima e em baixo
-# O mapa: cada cena em levels/ herda main.tscn e preenche isto (mais Pieces, Guards, Reserve e a posição do Accomplice).
+# O mapa: cada cena em levels/ herda main.tscn, pinta o TileMapLayer "Walls" (tiles com colisão = parede)
+# e preenche isto (mais Pieces, Guards, Reserve e a posição do Accomplice).
 @export var grid := Vector2i(1, 1)
-@export var doors: Array = []  # [bloco, bloco]; o primeiro fica sempre à esquerda/acima do segundo
-@export var obstacles: Dictionary = {}  # bloco -> [Rect2i em tiles locais]: paredes interiores (tapam a visão)
 @export var exit := Vector2i.ZERO  # saída de serviço (tile global)
 @export var security_door := Vector2i.ZERO  # porta da sala de segurança (tile junto a uma parede de baixo)
 @export var entrance := Vector2i.ZERO  # entrada principal: por onde chegam os reforços
@@ -32,7 +31,8 @@ const ALERT_FLOOR := 0.5  # cada descoberta deixa este mínimo para sempre
 const CALM_TIME := 30.0  # segundos sem incidentes até o alerta começar a descer
 const ALERT_DECAY := 0.02  # nível/s a descer depois disso
 
-var solid := {}  # Vector2i (tile global) -> true
+var solid := {}  # Vector2i (tile global) -> true; lido dos tiles com colisão
+var doors: Array = []  # [bloco, bloco], o 1º à esquerda/acima: deduzidas das aberturas pintadas entre blocos
 var astar := AStarGrid2D.new()
 var room_guard: Node2D = null  # guarda à porta ou dentro da sala de segurança
 var room_phase := ""  # "" | "knock" | "waiting" | "talking"
@@ -63,7 +63,7 @@ var targets: Array[Node2D] = []
 
 
 func _ready() -> void:
-	_build_walls()
+	_read_walls()
 	_build_nav()
 	$HUD/Radio.pressed.connect(call_radio)
 	active_room = room_of(accomplice.global_position)
@@ -358,43 +358,26 @@ func _unhandled_input(e: InputEvent) -> void:
 		$HUD/Objectives.visible = not $HUD/Objectives.visible
 
 
-func _build_walls() -> void:
-	for rx in grid.x:
-		for ry in grid.y:
-			var o := Vector2i(rx, ry) * ROOM
-			for x in ROOM.x:
-				solid[o + Vector2i(x, 0)] = true
-				solid[o + Vector2i(x, ROOM.y - 1)] = true
-			for y in ROOM.y:
-				solid[o + Vector2i(0, y)] = true
-				solid[o + Vector2i(ROOM.x - 1, y)] = true
-			for r: Rect2i in obstacles.get(Vector2i(rx, ry), []):
-				for x in r.size.x:
-					for y in r.size.y:
-						solid[o + r.position + Vector2i(x, y)] = true
-	# Cada porta abre 3 tiles no meio da parede dupla entre os dois blocos.
-	for d in doors:
-		var a: Vector2i = d[0]
-		var b: Vector2i = d[1]
-		for k in range(-1, 2):
-			if a.y == b.y:
-				var t := Vector2i(b.x * ROOM.x, a.y * ROOM.y + ROOM.y / 2 + k)
-				solid.erase(t)
-				solid.erase(t - Vector2i(1, 0))
-			else:
-				var t := Vector2i(a.x * ROOM.x + ROOM.x / 2 + k, b.y * ROOM.y)
-				solid.erase(t)
-				solid.erase(t - Vector2i(0, 1))
-	# ponytail: uma colisão por tile; trocar por TileMapLayer quando houver tileset
-	var body := StaticBody2D.new()
-	var shape := RectangleShape2D.new()
-	shape.size = Vector2(TILE, TILE)
-	for t: Vector2i in solid:
-		var s := CollisionShape2D.new()
-		s.shape = shape
-		s.position = (Vector2(t) + Vector2(0.5, 0.5)) * TILE
-		body.add_child(s)
-	add_child(body)
+func _read_walls() -> void:
+	var walls: TileMapLayer = $Walls
+	for t in walls.get_used_cells():
+		if walls.get_cell_tile_data(t).get_collision_polygons_count(0) > 0:
+			solid[t] = true
+	# Porta = algum par de tiles livres frente a frente na parede dupla entre dois blocos.
+	for x in grid.x:
+		for y in grid.y:
+			var a := Vector2i(x, y)
+			for step in [Vector2i.RIGHT, Vector2i.DOWN]:
+				var b: Vector2i = a + step
+				if b.x >= grid.x or b.y >= grid.y:
+					continue
+				var along := Vector2i(step.y, step.x)  # ao longo da parede
+				var first: Vector2i = b * ROOM  # primeiro tile do bloco b junto à parede
+				for k in (ROOM.y if step == Vector2i.RIGHT else ROOM.x):
+					var t: Vector2i = first + along * k
+					if not solid.has(t) and not solid.has(t - step):
+						doors.append([a, b])
+						break
 
 
 func _build_nav() -> void:
@@ -410,9 +393,6 @@ func _build_nav() -> void:
 
 
 func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, Vector2(grid * ROOM * TILE)), Color(0.32, 0.27, 0.22))
-	for t: Vector2i in solid:
-		draw_rect(Rect2(Vector2(t) * TILE, Vector2(TILE, TILE)), Color(0.13, 0.11, 0.1))
 	draw_rect(Rect2(Vector2(exit) * TILE, Vector2(TILE, TILE)), Color(0.2, 0.6, 0.25))
 	draw_string(ThemeDB.fallback_font, Vector2(exit) * TILE + Vector2(-8, -3), "EXIT", HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color(0.4, 1, 0.4))
 	draw_rect(Rect2(Vector2(entrance) * TILE, Vector2(TILE, TILE)), Color(0.7, 0.6, 0.3))

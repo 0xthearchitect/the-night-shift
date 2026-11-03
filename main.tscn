@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://accomplice.gd" id="2_acc"]
 [ext_resource type="Script" path="res://map.gd" id="4_map"]
 [ext_resource type="Script" path="res://room_view.gd" id="6_room"]
+[ext_resource type="TileSet" path="res://art/tiles.tres" id="7_tiles"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_acc"]
 size = Vector2(10, 10)
@@ -16,6 +17,10 @@ script = ExtResource("1_main")
 
 [node name="CanvasModulate" type="CanvasModulate" parent="."]
 color = Color(0.75, 1, 0.8, 1)
+
+[node name="Walls" type="TileMapLayer" parent="."]
+z_index = -1
+tile_set = ExtResource("7_tiles")
 
 [node name="Pieces" type="Node2D" parent="."]
 
