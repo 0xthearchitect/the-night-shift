@@ -2,7 +2,7 @@ extends Node2D
 # Regras do jogo. O mapa vem da cena do nível (levels/*.tscn).
 
 const TILE := 16
-const ROOM := Vector2i(30, 17)  # tamanho de um bloco em tiles = 480x272 px = um ecrã
+const ROOM := Vector2i(30, 17)  # tamanho de um bloco em tiles = 480x272 px; o ecrã tem 480x270 (4x exato em 1080p), corta 1 px de parede em cima e em baixo
 # O mapa: cada cena em levels/ herda main.tscn e preenche isto (mais Pieces, Guards, Reserve e a posição do Accomplice).
 @export var grid := Vector2i(1, 1)
 @export var doors: Array = []  # [bloco, bloco]; o primeiro fica sempre à esquerda/acima do segundo

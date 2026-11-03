@@ -19,7 +19,8 @@ func _init() -> void:
 	# Visão geral do museu inteiro (sem HUD).
 	var cam: Camera2D = main.get_node("Camera2D")
 	var world := Vector2(main.grid * main.ROOM * main.TILE)
-	var z := minf(480.0 / world.x, 272.0 / world.y)
+	var vp: Vector2 = root.get_visible_rect().size
+	var z := minf(vp.x / world.x, vp.y / world.y)
 	cam.zoom = Vector2(z, z)
 	cam.position = world / 2
 	main.get_node("HUD").hide()
