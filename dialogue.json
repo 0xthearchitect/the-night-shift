@@ -1,0 +1,50 @@
+{
+	"_help": "Cada pergunta: reason = visit | radio | discovery | small_talk. answers = [texto, variação de suspeita]. {piece} = nome da peça (alguns já trazem \"The\", não escrever \"the {piece}\").",
+	"questions": [
+		{"reason": "visit", "text": "Just checking in. All quiet on the monitors?", "answers": [
+			["Quiet as a tomb.", -4],
+			["Uh... yes. Very. Extremely quiet.", 8],
+			["Why? Did you hear something?", 12]
+		]},
+		{"reason": "visit", "text": "You're new, right? Haven't seen you on the night shift before.", "answers": [
+			["Transferred from the day shift. Boss's orders.", -3],
+			["I've always been here. Always.", 14],
+			["New-ish. Long story.", 5]
+		]},
+		{"reason": "visit", "text": "Coffee machine's broken again. You got any?", "answers": [
+			["Drank it all. Long night.", -3],
+			["I don't drink coffee. I don't sleep either.", 10],
+			["Coffee? At a time like this?", 12]
+		]},
+		{"reason": "radio", "text": "You called me over. What's going on?", "answers": [
+			["Thought I saw a flicker on your camera. Probably nothing.", -2],
+			["Just wanted company.", 10],
+			["Wrong button. Sorry.", 6]
+		]},
+		{"reason": "radio", "text": "I was in the middle of my round. What do you need?", "answers": [
+			["Your camera froze for a second. Wanted to check you're okay.", -3],
+			["Nothing. Go back.", 12],
+			["Do you... like paintings?", 9]
+		]},
+		{"reason": "discovery", "text": "{piece} is GONE! How did you not see that on the cameras?!", "answers": [
+			["That camera's been glitching all night. I filed a report.", -2],
+			["I was... in the bathroom.", 10],
+			["What piece? Oh, THAT piece.", 15]
+		]},
+		{"reason": "discovery", "text": "Someone took {piece}. Were you watching that room?", "answers": [
+			["I saw a shadow near the east wing. Check there.", -2],
+			["I watch all rooms. Equally. At all times.", 9],
+			["Maybe it was never there?", 14]
+		]},
+		{"reason": "small_talk", "text": "You look pale. You okay?", "answers": [
+			["Just the screen glow. Occupational hazard.", -3],
+			["Never better!", 6],
+			["Do I? Why? What did you hear?", 12]
+		]},
+		{"reason": "small_talk", "text": "Did you sign the night log yet?", "answers": [
+			["Signed it at the start of the shift.", -3],
+			["The what?", 12],
+			["Later. Busy watching.", 4]
+		]}
+	]
+}

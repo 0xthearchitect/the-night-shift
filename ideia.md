@@ -1,0 +1,399 @@
+# The Night Shift — Game Design Document (GitHub Game Off 2026)
+
+Versão 1.1 · Conceito e mecânicas definidos · Nome: *The Night Shift*
+
+Projeto
+
+Jogo 2D de furtividade e estratégia
+
+Game jam
+
+GitHub Game Off 2026
+
+Tema
+
+SHIFT
+
+Engine
+
+Godot 4 + GDScript
+
+Prazo
+
+\~1 mês
+
+## 1. Conceito
+
+Dois ladrões planeiam assaltar um museu durante a noite. Um deles infiltra-se na sala de segurança, neutraliza o vigilante responsável pelas câmaras e assume a sua identidade. O outro entra no museu para roubar as peças.
+
+O jogador assume o papel do ladrão infiltrado na sala de segurança, controlando remotamente o seu cúmplice através das câmaras CCTV.
+
+O problema? Os restantes seguranças continuam a fazer rondas e podem aparecer na sala de vigilância para fazer perguntas.
+
+O jogador tem de alternar entre guiar o cúmplice pelo museu e fingir ser um segurança legítimo, evitando que qualquer um dos dois seja descoberto.
+
+A premissa central é simples:
+
+Consegues coordenar um assalto enquanto finges que és a pessoa responsável por o impedir?
+
+## 2. Integração do tema SHIFT
+
+O tema manifesta-se diretamente nas principais mecânicas:
+
+- Camera Shift: alternar livremente entre as câmaras CCTV para explorar e vigiar diferentes salas.
+- Perspective Shift: alternar a atenção entre controlar o cúmplice e responder aos seguranças na sala de vigilância.
+- Identity Shift: o protagonista assume a identidade do segurança que neutralizou.
+- Risk Shift: cada roubo altera o estado de alerta do museu e aumenta a pressão sobre o jogador.
+
+Não é apenas um tema visual: a alternância de atenção é o centro da experiência.
+
+## 3. Estrutura do museu
+
+O museu é um único mapa 2D contínuo, construído manualmente, com arquitetura fixa.
+
+O espaço é dividido visualmente em blocos retangulares CCTV, semelhantes à organização das salas de The Binding of Isaac.
+
+Cada bloco pode ter uma a quatro ligações, nas direções cima, baixo, esquerda e direita.
+
+Cada bloco corresponde à imagem de uma câmara de vigilância.
+
+Regras fundamentais:
+
+- O jogador pode selecionar qualquer câmara, mesmo que não seja adjacente à atual.
+- Os guardas continuam a mover-se em todo o museu, independentemente da câmara selecionada.
+- O cúmplice só se movimenta quando está na câmara ativa e o jogador o controla.
+- Quando o cúmplice atravessa para outro bloco, a câmara acompanha-o automaticamente.
+- Se o jogador mudar para uma câmara distante, o cúmplice permanece parado onde está.
+
+Esta última regra cria uma escolha importante: observar outra zona significa deixar o cúmplice temporariamente vulnerável.
+
+### Mapas
+
+- **`levels/museum.tscn`: mapa principal.** 4×3 blocos (12 câmaras), 6 guardas, 2 reforços e 16 peças. O cúmplice começa no armazém (CAM 01), a entrada e a sala de segurança ficam no lobby (CAM 11) e a saída de serviço está na doca de carga (CAM 12). O Jewel Vault (CAM 04) é um beco sem saída. Ficou com 12 e não 20 salas porque cada sala vai ser desenhada à mão em pixel art. *(primeira versão, para afinar a jogar)*
+- **`levels/dev.tscn`: mapa de testes e futuro tutorial.** É o protótipo original de 3×2 blocos. Aqui cada guarda tem a sua zona, por isso quando um vai à sala a zona dele fica vazia, o que serve para ensinar.
+- Os dois mapas herdam `main.tscn`, que tem as regras e o HUD. Um mapa novo é só uma cena nova em `levels/`.
+- Cada sala pode ter um nome (`room_names`). O nome aparece no mapa ("07 Greek"), no HUD ("CAM 07 · Greek"), no aviso de guarda perto e nas respostas do "Have you seen X?". Os testes verificam que o nome cabe na célula do mapa e que o texto do HUD não pisa a barra de suspeita.
+- Regras de desenho, verificadas pelos testes:
+  - tudo é alcançável;
+  - as patrulhas nunca atravessam paredes nem expositores;
+  - todas as peças são vistas por alguma patrulha, senão roubá-las nunca seria descoberto;
+  - o cúmplice parado no início está seguro;
+  - no museu, cada bloco tem pelo menos 2 guardas.
+- Nos blocos do museu, a linha e a coluna do meio (as que ligam as portas) ficam livres: são os corredores das patrulhas. Os cantos ficam para as paredes interiores, as peças e os esconderijos.
+
+## 4. Exploração e interface
+
+### Mapa CCTV
+
+O jogador pode abrir um mapa com a disposição dos blocos do museu.
+
+O mapa apresenta as ligações entre salas, a localização do cúmplice e a saída de serviço.
+
+Não revela onde estão as peças a roubar.
+
+Ao clicar num bloco, o jogador muda imediatamente para a respetiva câmara e o mapa fecha.
+
+Enquanto o mapa está aberto, o cúmplice não se move, mas os guardas continuam as suas patrulhas.
+
+Tecla provisória: `Tab`.
+
+### Lista de objetivos
+
+No início de cada partida, o jogo seleciona aleatoriamente um conjunto de peças entre os objetos disponíveis no museu.
+
+A lista mostra os nomes das peças a roubar, mas não as suas localizações.
+
+Nas câmaras, cada peça selecionada tem um marcador com o respetivo nome por cima.
+
+Quando uma peça é roubada, o objetivo é marcado como concluído e o marcador desaparece.
+
+Só as peças da lista podem ser roubadas. *(decisão provisória)*
+
+A lista é um painel no canto, começa fechada e não congela o cúmplice (ao contrário do mapa). *(decisão provisória)*
+
+Tecla provisória: `L`.
+
+## 5. Roubo das peças
+
+O cúmplice aproxima-se de uma peça e utiliza uma tecla de interação para a roubar.
+
+Tecla provisória: `E`.
+
+O roubo demora aproximadamente 1,5 a 2 segundos, durante os quais o cúmplice fica imóvel numa animação que não pode ser cancelada.
+
+Os guardas continuam a mover-se normalmente durante esse período.
+
+Se o jogador mudar de câmara a meio, o roubo continua: o cúmplice já está a fazê-lo e só precisa de ajuda para se mover. *(decisão provisória)*
+
+Isto transforma cada roubo numa decisão de risco: não basta chegar à peça; é necessário escolher o momento certo para a retirar.
+
+Roubar uma peça não desencadeia automaticamente um alarme.
+
+O perigo começa quando alguém repara que a peça desapareceu.
+
+## 6. Guardas e deteção
+
+Os guardas patrulham o museu autonomamente.
+
+A deteção depende da direção para onde estão virados, da linha de visão e dos obstáculos existentes.
+
+Os guardas andam de lanterna. O feixe de luz **é** o campo de visão: é cortado pelas paredes e obstáculos exatamente como a deteção. Não há cones artificiais desenhados no chão; o que se vê iluminado é o que o guarda vê.
+
+O mapa e as patrulhas devem ter cantos seguros, fora das rotas, onde valha a pena deixar o cúmplice parado.
+
+Quando um guarda se aproxima do cúmplice numa câmara que não está a ser vista, o jogador recebe um aviso (o bloco pisca no mapa / ícone no canto / som). Só conta se o guarda estiver no mesmo bloco ou num bloco ligado por porta.
+
+Os guardas nunca atravessam paredes nem expositores (há um teste que verifica todas as rotas de patrulha).
+
+Os expositores são sólidos para o cúmplice e para os guardas, mas não bloqueiam a visão. *(decisão provisória: se quisermos usá-los como esconderijo, basta pô-los a bloquear a lanterna)*
+
+Se um guarda avistar o cúmplice, a captura é imediata. Não existe uma fase de perseguição.
+
+### Descoberta de peças desaparecidas
+
+Quando um guarda encontra um expositor vazio:
+
+1. A suspeita sobre o protagonista aumenta ligeiramente.
+2. Um segurança dirige-se à sala de vigilância para pedir explicações.
+3. Podem chegar guardas adicionais ao museu.
+4. As patrulhas tornam-se progressivamente mais atentas e móveis.
+
+O alerta aumenta à medida que novas peças desaparecidas são descobertas.
+
+Se passar algum tempo sem incidentes, os guardas podem ficar ligeiramente menos atentos. No entanto, os reforços que chegaram permanecem no museu.
+
+O estado de alerta nunca regressa completamente ao inicial.
+
+## 7. A sala de segurança
+
+O protagonista está sentado na sala de vigilância, disfarçado de segurança.
+
+Periodicamente, os seguranças podem aparecer para fazer perguntas, sobretudo quando algo suspeito acontece.
+
+O jogador escolhe respostas em diálogos para manter o disfarce.
+
+### Duas perspetivas (ver `conceito_prespetivas.png`)
+
+- **Câmaras:** o protagonista olha para os monitores. É aqui que se guia o cúmplice.
+- **Sala:** vista lateral 2D da sala de segurança. O protagonista vira-se na cadeira para falar com o guarda; os monitores ficam atrás dele.
+
+### Sequência de uma abordagem
+
+1. O guarda entra na sala → aviso (porta / passos).
+2. O jogador continua nas câmaras e escolhe quando se vira. Enquanto continuar a guiar o cúmplice, está a "falar sozinho" e a ignorar o guarda → a suspeita sobe.
+3. O jogador vira-se → passa para a vista da sala. **Deixa de ver as câmaras.**
+4. O museu continua a correr em segundo plano: os guardas patrulham, o cúmplice fica parado onde ficou. O jogador não vê nada disto.
+5. Fim da conversa → volta às câmaras, na câmara do cúmplice, e descobre o que aconteceu entretanto.
+
+A mudança de perspetiva é decidida pelo jogador: arrumar o cúmplice num sítio seguro custa suspeita; virar-se logo deixa-o exposto.
+
+As conversas são curtas (2–3 trocas), porque o jogador está cego enquanto fala.
+
+Ideia opcional (depois do protótipo): os monitores ao fundo da vista da sala mostram em miniatura a câmara do cúmplice — vê-se de canto do olho, mas não se pode agir.
+
+### Sistema de suspeita
+
+Existe uma única barra global de suspeita, partilhada por todos os seguranças.
+
+A suspeita aumenta quando:
+
+- O jogador ignora um segurança que espera na sala.
+- O protagonista "fala sozinho": continua a guiar o cúmplice (pelo rádio) com um guarda presente na sala.
+- O jogador escolhe respostas pouco convincentes.
+- Um guarda descobre uma peça desaparecida.
+
+Respostas convincentes podem reduzir ligeiramente a suspeita.
+
+Quando a barra atinge 100%, os dois ladrões são descobertos.
+
+Não existem temporizadores para escolher respostas. A pressão vem do facto de o museu continuar em funcionamento enquanto o jogador está ocupado a conversar.
+
+## 8. Chamar guardas pelo rádio
+
+O jogador pode selecionar um guarda visível numa câmara CCTV e utilizar a opção «Chamar pelo rádio».
+
+O guarda interrompe a sua atividade e dirige-se à sala de vigilância.
+
+Isto permite, por exemplo, afastar um segurança de uma sala antes que descubra um expositor vazio.
+
+Contudo, quando o guarda chega, espera uma justificação para ter sido chamado.
+
+O jogador terá de responder através de diálogo, arriscando aumentar a suspeita.
+
+Só é possível chamar um guarda de cada vez.
+
+Esta mecânica permite manipular as patrulhas, mas transfere parte do risco do museu para a sala de segurança.
+
+## 9. Condições de vitória e derrota
+
+### Vitória
+
+O jogador tem de:
+
+1. Encontrar e roubar todas as peças da lista.
+2. Guiar o cúmplice até à saída de serviço.
+3. Sair sem que o cúmplice seja capturado nem o disfarce do protagonista descoberto.
+
+A saída de serviço está assinalada no mapa desde o início, mas só permite concluir o assalto depois de todas as peças terem sido roubadas.
+
+### Derrota
+
+Busted!
+
+Os dois ladrões são capturados. Acontece quando a suspeita chega a 100% ou quando o cúmplice é apanhado enquanto está um guarda na sala de vigilância (o guarda ouve o alerta pelo rádio e percebe tudo).
+
+Empty Pockets
+
+O cúmplice é capturado quando não há nenhuma conversa em curso na sala de vigilância. O protagonista consegue escapar, mas sem o saque.
+
+## 10. Dificuldades
+
+| Dificuldade                   | Objetivos      | Guardas                                   |
+| ----------------------------- | -------------- | ----------------------------------------- |
+| Like Taking Candy from a Baby | 1 peça         | Poucos, lentos, rotas previsíveis         |
+| Just Another Tuesday          | 2–3 peças      | Patrulhas com pequenas variações e pausas |
+| High Risk, High Reward        | Mais peças     | Mais rápidos, atentos e móveis            |
+| You're Gonna Need a Lawyer    | Desafio máximo | Patrulhas e pressão mais exigentes        |
+
+A última dificuldade é opcional, dependendo do tempo disponível.
+
+A intenção é utilizar um único sistema de IA com parâmetros diferentes, em vez de programar quatro sistemas independentes.
+
+## 11. Direção artística
+
+[museum stardew valley | Stardew valley, Stardew valley tips, Stardew valley layout](https://images.openai.com/static-rsc-4/VImvqrgTy9nvKHWlo2Dr6oAYrI6SL2ctVlMSn8m6UwFIteZ0nT0gZEiebfM3an3IWDNSTrrKp2KLAIGHfsxynLdq_9sJBURtFyeW6tAK4eAcfhma6Q9QpFrbl6CeIp2XRYy79px_BRJ3Q79cG6gkfKqr6AtzDv8Hg4m8ZIz0eOg?purpose=inline)
+
+Jogabilidade
+
+Pixel art detalhada mas acessível, com Stardew Valley como referência de escala e legibilidade.
+
+[RPG Maker MZ - KR Art and History Museum Tileset on Steam](https://images.openai.com/static-rsc-4/twuWzQ0v-VEssalg_B0FU5cBmWX0EmXqwmFciNEUH_oOYtiAh1otiEtd8jyohxN5gohA7eQ6VeUgFsHiK-dT0ATrQjBRR98oRySrCUXaHzqPbMQujwfE2n5RyLQjXtuN4hVbyT9-uBj4sZpaas7v-ik_K9EIWrI_eF7OpjNmlbc?purpose=inline)
+
+Ambiente
+
+Museu clássico, com grandes quadros, esculturas, molduras douradas, mármore, madeira escura e iluminação noturna.
+
+[ShelfLife: Art School Detective game revenue and stats on Steam – Steam Marketing Tool](https://images.openai.com/static-rsc-4/ZAXTV-1uMD3_GQpiKq5imYOIlNpcLTDKvdKIwx4C-iXaq8xBO-SeT4AuVX0Fb55Ekd1r_dNIbPTDju2aU4zneoni0GEs4BUkW7N_SDQhFFkd2rrgIjKu8VEruLb0tuQ23IkOoukWTM42qRrVHPqG7_M3eu8XjDyr4esQ1aUAb8s?purpose=inline)
+
+Diálogos e cutscenes
+
+Estilo cartoon 2D, com personagens mais expressivas.
+
+Para caber no prazo: a vista da sala é **um fundo fixo** com as duas personagens e poucas poses. Intro e finais são 2–3 imagens estáticas com texto, não cutscenes animadas.
+
+As imagens CCTV terão um filtro ligeiramente esverdeado, para reforçar a sensação de vigilância, sem comprometer a legibilidade.
+
+A direção artística detalhada, o desenho das personagens e o aspeto final da interface ficam para a fase de produção visual.
+
+## 12. Tecnologia e implementação
+
+Engine: Godot 4\
+Linguagem: GDScript\
+Dimensão: 2D\
+Mapa: construído manualmente\
+Rejogabilidade: seleção aleatória de objetivos, dificuldade e comportamento das patrulhas
+
+Uma possível divisão dos sistemas seria:
+
+| Sistema               | Responsabilidade                  |
+| --------------------- | --------------------------------- |
+| Museum                | Mapa, salas e objetos             |
+| CCTV Manager          | Seleção e transição entre câmaras |
+| Accomplice Controller | Movimento, interação e roubo      |
+| Guard AI              | Patrulhas, visão e reações        |
+| Alert System          | Descobertas, reforços e escalada  |
+| Security Room         | Interrogatórios e rádio           |
+| Suspicion System      | Barra global de suspeita          |
+| Heist Manager         | Objetivos, vitória e finais       |
+
+Esta é uma proposta de organização, não uma arquitetura obrigatória.
+
+## 13. Prioridades para um mês de desenvolvimento
+
+Para conseguirmos terminar o jogo, eu dividiria o trabalho em quatro etapas.
+
+SEMANA
+
+# 01
+
+Protótipo jogável
+
+Museu simples, movimento do cúmplice, troca de câmaras, guardas com patrulhas e deteção.
+
+SEMANA
+
+# 02
+
+Assalto completo
+
+Peças roubáveis, lista de objetivos, mapa CCTV, saída de serviço e condições de vitória e derrota.
+
+SEMANA
+
+# 03
+
+Sala de segurança
+
+Diálogos, suspeita, chamadas pelo rádio, descoberta de roubos e escalada de alerta.
+
+SEMANA
+
+# 04
+
+Arte, som e acabamento
+
+Pixel art final, ilustrações cartoon, cutscenes, dificuldades, testes, correção de erros e exportação.
+
+Esta divisão é uma referência inicial. O mais importante é conseguir uma partida completa, mesmo com arte provisória, antes de começar o acabamento visual.
+
+## 14. O que ainda falta definir
+
+Não precisamos de resolver tudo antes de começar, mas ficam algumas decisões em aberto:
+
+**Mecânica — decidido:**
+
+1. **Visitas à sala:** de tempos a tempos, um guarda sai da patrulha e vai verificar a sala de segurança (além das visitas por peça desaparecida e por chamada de rádio). A sala tem uma porta no mapa e o guarda caminha até lá.
+2. **Chegada:** o guarda bate à porta («knock, knock»), passam ~3 s e entra. A partir daí, ignorá-lo faz subir a suspeita.
+3. **Dois guardas ao mesmo tempo:** entra o primeiro a chegar; o outro vê que alguém já está a tratar do assunto e segue caminho (volta à patrulha).
+4. **Sair a meio de uma conversa:** não é possível. A conversa tem de acabar.
+5. **Respostas convincentes:** as perguntas referem o que se passa no museu («Viste alguém na ala leste?»). Quem esteve atento às câmaras sabe responder; quem não esteve, arrisca.
+6. **Descoberta de peças roubadas:** o guarda tem de entrar na sala da peça e iluminar o expositor vazio com a lanterna.
+7. **Reforços:** entram pela entrada principal, um bloco fixo do mapa.
+
+**Produção — decidido:**
+
+- Língua: inglês primeiro (traduções depois, se houver tempo).
+- Plataforma: build web para itch.io (renderer Compatibility).
+- Arte e som: feitos pelo Samu. Nas primeiras semanas o foco é o código; usam-se assets livres (ex.: Kenney, CC0) como provisórios.
+
+**Semana 3 — decisões provisórias (a confirmar a jogar):**
+
+- Virar para o guarda: `Space`. Durante o «knock, knock» (3 s) ainda não dá.
+- Suspeita: +4/s com um guarda à espera; +10/s extra enquanto se guia o cúmplice ("falar sozinho"); +5 por peça descoberta; respostas entre −5 e +15.
+- Conversa: 2 perguntas — uma do motivo (visita / rádio / descoberta) e outra «Onde está o guarda X?» (certa = câmara onde ele está agora) ou conversa de circunstância. Textos em `dialogue.json`.
+- Visitas de rotina: a cada 40–70 s, se ninguém estiver na sala nem a caminho.
+- Rádio: clicar num guarda visível na câmara ativa → botão «Call X on radio». Ocupado enquanto o chamado vai a caminho ou está na sala.
+- Descoberta: quem descobre vai à sala falar da peça; se já ia, o assunto passa a ser a peça. Cada descoberta traz um reforço (há 2 na reserva).
+- Alerta: cada nível dá +15% velocidade, +10% alcance da lanterna e pausas mais curtas. Após 30 s sem incidentes desce 0,02/s, mas nunca abaixo de 0,5 por descoberta.
+- Finais: guarda à porta ou dentro da sala quando o cúmplice é apanhado → Busted; sala vazia → Empty Pockets; suspeita a 100% → Busted.
+
+**Ainda em aberto:**
+
+- Aspeto definitivo das personagens e da interface.
+- Quantidade e disposição das salas do museu.
+- Número exato de guardas e peças por dificuldade.
+- Conteúdo dos diálogos e respetivas consequências.
+- Introdução e apresentação dos finais.
+- Música, efeitos sonoros e pequenos detalhes de ambiente.
+
+## Resumo final
+
+O jogo é um assalto furtivo em tempo real, em que o jogador coordena um cúmplice através de câmaras CCTV enquanto se faz passar pelo segurança responsável pela vigilância do museu.
+
+O desafio não é apenas evitar os guardas: é gerir a própria atenção. Cada vez que o jogador se concentra numa parte do assalto, pode estar a deixar outra desprotegida.
+
+A combinação entre controlo remoto, mudança de câmaras, interrogatórios, suspeita e patrulhas dinâmicas dá-nos uma identidade mecânica bastante clara.
+
+O objetivo para a game jam deve ser uma experiência curta, completa, rejogável e bem acabada — não um museu gigantesco.
+
+Com isto, já temos uma base suficientemente definida para começar a desenvolver o primeiro protótipo em Godot.

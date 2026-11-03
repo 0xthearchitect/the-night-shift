@@ -1,0 +1,167 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://main.gd" id="1_main"]
+[ext_resource type="Script" path="res://accomplice.gd" id="2_acc"]
+[ext_resource type="Script" path="res://map.gd" id="4_map"]
+[ext_resource type="Script" path="res://room_view.gd" id="6_room"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_acc"]
+size = Vector2(10, 10)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_susp"]
+bg_color = Color(0.85, 0.25, 0.2, 1)
+
+[node name="Main" type="Node2D"]
+script = ExtResource("1_main")
+
+[node name="CanvasModulate" type="CanvasModulate" parent="."]
+color = Color(0.75, 1, 0.8, 1)
+
+[node name="Pieces" type="Node2D" parent="."]
+
+[node name="Accomplice" type="CharacterBody2D" parent="."]
+collision_layer = 2
+collision_mask = 5
+script = ExtResource("2_acc")
+
+[node name="Shape" type="CollisionShape2D" parent="Accomplice"]
+shape = SubResource("RectangleShape2D_acc")
+
+[node name="Guards" type="Node2D" parent="."]
+
+[node name="Reserve" type="Node2D" parent="."]
+process_mode = 4
+visible = false
+
+[node name="Camera2D" type="Camera2D" parent="."]
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="Cam" type="Label" parent="HUD"]
+offset_left = 4.0
+offset_top = 2.0
+theme_override_font_sizes/font_size = 8
+text = "CAM 01"
+
+[node name="RoomView" type="Control" parent="HUD"]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("6_room")
+
+[node name="Msg" type="Label" parent="HUD"]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -230.0
+offset_top = -40.0
+offset_right = 230.0
+offset_bottom = 40.0
+theme_override_font_sizes/font_size = 14
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Objectives" type="Label" parent="HUD"]
+visible = false
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -110.0
+offset_top = 14.0
+offset_right = -4.0
+offset_bottom = 60.0
+grow_horizontal = 0
+theme_override_font_sizes/font_size = 8
+text = "OBJECTIVES"
+
+[node name="Warn" type="Label" parent="HUD"]
+visible = false
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 4.0
+offset_top = -16.0
+offset_right = 160.0
+offset_bottom = -4.0
+grow_vertical = 0
+theme_override_colors/font_color = Color(1, 0.3, 0.25, 1)
+theme_override_font_sizes/font_size = 8
+text = "! GUARD NEAR"
+
+[node name="Map" type="Control" parent="HUD"]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("4_map")
+
+[node name="Suspicion" type="ProgressBar" parent="HUD"]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -110.0
+offset_top = 3.0
+offset_right = -4.0
+offset_bottom = 12.0
+grow_horizontal = 0
+theme_override_font_sizes/font_size = 7
+theme_override_styles/fill = SubResource("StyleBoxFlat_susp")
+tooltip_text = "Suspicion"
+
+[node name="SuspicionLabel" type="Label" parent="HUD"]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -160.0
+offset_top = 2.0
+offset_right = -114.0
+offset_bottom = 13.0
+grow_horizontal = 0
+theme_override_font_sizes/font_size = 7
+text = "SUSPICION"
+horizontal_alignment = 2
+
+[node name="Door" type="Label" parent="HUD"]
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -220.0
+offset_top = -16.0
+offset_right = -4.0
+offset_bottom = -4.0
+grow_horizontal = 0
+grow_vertical = 0
+theme_override_colors/font_color = Color(0.55, 0.65, 1, 1)
+theme_override_font_sizes/font_size = 8
+horizontal_alignment = 2
+
+[node name="Radio" type="Button" parent="HUD"]
+visible = false
+offset_right = 90.0
+offset_bottom = 14.0
+theme_override_font_sizes/font_size = 8
+text = "Call on radio"
+
+[node name="News" type="Label" parent="HUD"]
+visible = false
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 4.0
+offset_top = -30.0
+offset_right = 300.0
+offset_bottom = -18.0
+grow_vertical = 0
+theme_override_colors/font_color = Color(1, 0.75, 0.3, 1)
+theme_override_font_sizes/font_size = 8
