@@ -33,6 +33,6 @@ func _init() -> void:
 	main.map.hide()
 	main.active_room = main.room_of(main.tile_center(main.entrance))
 	await snap(out + "/lobby.png")
-	main.active_room = Vector2i(2, 0)  # nome mais comprido
+	main.active_room = Vector2i(1, 2)  # nome mais comprido
 	await snap(out + "/longest.png")
 	quit()

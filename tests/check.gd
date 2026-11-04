@@ -737,25 +737,24 @@ func test_level() -> void:
 	var area := Rect2i(Vector2i.ZERO, main.grid * main.ROOM)
 	for d in main.doors:
 		check(d[0] in [d[1] + Vector2i.LEFT, d[1] + Vector2i.UP], "porta %s: o 1º bloco tem de estar à esquerda/acima do 2º" % [d])
-	# Tiles: tudo pintado, nada fora da grelha, contorno do museu fechado.
+	# Tiles: salas todas pintadas, nada fora da grelha, nenhum chão encostado ao vazio (museu fechado).
 	var walls: TileMapLayer = main.get_node("Walls")
 	var holes := 0
-	for x in area.size.x:
-		for y in area.size.y:
-			if walls.get_cell_source_id(Vector2i(x, y)) == -1:
-				holes += 1
-	check(holes == 0, "%d tiles por pintar dentro do museu" % holes)
+	for r in main.rooms:
+		for x in main.ROOM.x:
+			for y in main.ROOM.y:
+				if walls.get_cell_source_id(r * main.ROOM + Vector2i(x, y)) == -1:
+					holes += 1
+	check(holes == 0, "%d tiles por pintar dentro das salas" % holes)
 	check(walls.get_used_cells().all(func(t): return area.has_point(t)), "tiles pintados fora da grelha")
 	var open_edge := []
-	for x in area.size.x:
-		for t in [Vector2i(x, 0), Vector2i(x, area.size.y - 1)]:
-			if not main.solid.has(t):
-				open_edge.append(t)
-	for y in area.size.y:
-		for t in [Vector2i(0, y), Vector2i(area.size.x - 1, y)]:
-			if not main.solid.has(t):
-				open_edge.append(t)
-	check(open_edge.is_empty(), "o contorno do museu tem aberturas: %s" % [open_edge])
+	for t in walls.get_used_cells():
+		if not main.solid.has(t):
+			for d in DIRS:
+				if walls.get_cell_source_id(t + d) == -1:
+					open_edge.append(t)
+	check(open_edge.is_empty(), "chão encostado ao vazio (o cúmplice sairia do museu): %s" % [open_edge.slice(0, 5)])
+	check(main.rooms.size() >= 2, "o mapa precisa de salas pintadas")
 	for t in [main.exit, main.security_door, main.entrance]:
 		check(area.has_point(t) and not main.solid.has(t), "saída/entrada/sala dentro de parede ou fora do mapa: %s" % t)
 	check(main.solid.has(main.security_door + Vector2i.DOWN), "a porta da sala de segurança tem de estar junto a uma parede de baixo")
@@ -769,7 +768,7 @@ func test_level() -> void:
 	var font: Font = main.map.get_theme_default_font()
 	var hud_room: float = main.get_node("HUD/SuspicionLabel").position.x
 	for r in main.room_names:
-		check(Rect2i(Vector2i.ZERO, main.grid).has_point(r), "nome de sala num bloco fora da grelha: %s" % r)
+		check(r in main.rooms, "nome para um bloco que não é sala: %s" % r)
 		check(font.get_string_size(main.map.title(r), HORIZONTAL_ALIGNMENT_LEFT, -1, main.map.NAME_SIZE).x <= main.map.CELL.x - 6, "nome não cabe no mapa: " + main.map.title(r))
 		main.active_room = r
 		var cam: Label = main.get_node("HUD/Cam")
@@ -822,9 +821,8 @@ func test_coverage() -> void:
 			rooms[main.room_of(s[0])] = true
 		for r in rooms:
 			count[r] = count.get(r, 0) + 1
-	for x in main.grid.x:
-		for y in main.grid.y:
-			check(count.get(Vector2i(x, y), 0) >= 2, "bloco CAM %02d patrulhado por %d guarda(s)" % [main.cam_number(Vector2i(x, y)), count.get(Vector2i(x, y), 0)])
+	for r in main.rooms:
+		check(count.get(r, 0) >= 2, "bloco CAM %02d patrulhado por %d guarda(s)" % [main.cam_number(r), count.get(r, 0)])
 
 
 # Cúmplice parado no sítio inicial (sem visitas à sala): ninguém o vê durante 2 min.

@@ -69,7 +69,20 @@ Esta última regra cria uma escolha importante: observar outra zona significa de
 
 ### Mapas
 
-- **`levels/museum.tscn`: mapa principal.** 4×3 blocos (12 câmaras), 6 guardas, 2 reforços e 16 peças. O cúmplice começa no armazém (CAM 01), a entrada e a sala de segurança ficam no lobby (CAM 11) e a saída de serviço está na doca de carga (CAM 12). O Jewel Vault (CAM 04) é um beco sem saída. Ficou com 12 e não 20 salas porque cada sala vai ser desenhada à mão em pixel art. *(primeira versão, para afinar a jogar)*
+- **`levels/museum.tscn`: mapa principal.** É o esboço `mapa.png`: 14 salas numa grelha de 6×5 blocos (os blocos sem sala ficam vazios), com 7 guardas, 2 reforços e 19 peças. *(primeira versão, para afinar a jogar)*
+
+  ```
+             [Jewel Vault]
+  [Storage]-[Egypt]-[Great Gallery]-[Sculpture]-[Armory]
+               |                        |
+       [Natural History]-[Rotunda]-[Grand Hall]-[Modern Art]-[Loading Dock]
+                            |           |
+                       [Asian Art]---[Greek]
+                                        |
+                                     [Lobby]  <- entrada
+  ```
+  O cúmplice começa no Storage (ponta esquerda) e a saída fica na Loading Dock (ponta direita). A entrada e a sala de segurança ficam no Lobby. Há quatro becos sem saída: Jewel Vault, Storage, Armory e Loading Dock.
+- **Blocos vazios:** um bloco sem nada pintado não é sala. As câmaras são numeradas só pelas salas que existem, por ordem de leitura (CAM 01–14), e o mapa CCTV desenha só essas.
 - **`levels/dev.tscn`: mapa de testes e futuro tutorial.** É o protótipo original de 3×2 blocos. Aqui cada guarda tem a sua zona, por isso quando um vai à sala a zona dele fica vazia, o que serve para ensinar.
 - Os dois mapas herdam `main.tscn`, que tem as regras e o HUD. Um mapa novo é só uma cena nova em `levels/`.
 - **Pintar um mapa:**

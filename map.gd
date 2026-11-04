@@ -34,12 +34,11 @@ func to_map(p: Vector2) -> Vector2:
 
 func _gui_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
-		for x in owner.grid.x:
-			for y in owner.grid.y:
-				if cell(Vector2i(x, y)).has_point(e.position):
-					owner.active_room = Vector2i(x, y)
-					hide()
-					return
+		for r: Vector2i in owner.rooms:
+			if cell(r).has_point(e.position):
+				owner.active_room = r
+				hide()
+				return
 
 
 func _draw() -> void:
@@ -48,13 +47,11 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.8))
 	for d in m.doors:
 		draw_line(cell(d[0]).get_center(), cell(d[1]).get_center(), LINE, 3)
-	for x in m.grid.x:
-		for y in m.grid.y:
-			var r := Vector2i(x, y)
-			var c := cell(r)
-			draw_rect(c, Color(0.08, 0.16, 0.1))
-			draw_rect(c, LINE if r == m.active_room else LINE.darkened(0.5), false, 1)
-			draw_string(font, c.position + Vector2(3, 9), title(r), HORIZONTAL_ALIGNMENT_LEFT, -1, NAME_SIZE, LINE)
+	for r: Vector2i in m.rooms:
+		var c := cell(r)
+		draw_rect(c, Color(0.08, 0.16, 0.1))
+		draw_rect(c, LINE if r == m.active_room else LINE.darkened(0.5), false, 1)
+		draw_string(font, c.position + Vector2(3, 9), title(r), HORIZONTAL_ALIGNMENT_LEFT, -1, NAME_SIZE, LINE)
 	if blink:
 		draw_rect(cell(m.room_of(m.accomplice.global_position)).grow(1), DANGER, false, 2)
 	var exit := to_map((Vector2(m.exit) + Vector2(0.5, 0.5)) * m.TILE)

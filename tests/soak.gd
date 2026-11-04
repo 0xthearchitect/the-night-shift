@@ -64,7 +64,7 @@ func play_step(i: int) -> void:
 				break
 	# Câmaras e rádio ao acaso.
 	if i % 97 == 0:
-		main.active_room = Vector2i(randi() % main.grid.x, randi() % main.grid.y)
+		main.active_room = main.rooms.pick_random()
 	if i % 131 == 0:
 		var gs: Array = main.get_node("Guards").get_children().filter(func(g): return g.visible)
 		if gs:

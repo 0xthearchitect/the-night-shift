@@ -32,6 +32,7 @@ const CALM_TIME := 30.0  # segundos sem incidentes até o alerta começar a desc
 const ALERT_DECAY := 0.02  # nível/s a descer depois disso
 
 var solid := {}  # Vector2i (tile global) -> true; lido dos tiles com colisão
+var rooms: Array[Vector2i] = []  # blocos que são salas (têm chão pintado), por ordem de leitura = nº da câmara
 var doors: Array = []  # [bloco, bloco], o 1º à esquerda/acima: deduzidas das aberturas pintadas entre blocos
 var astar := AStarGrid2D.new()
 var room_guard: Node2D = null  # guarda à porta ou dentro da sala de segurança
@@ -220,14 +221,10 @@ func conversation(g: Node2D) -> Array:
 
 func where_is(o: Node2D) -> Dictionary:
 	var right := room_of(o.global_position)
-	var rooms := []
-	for x in grid.x:
-		for y in grid.y:
-			if Vector2i(x, y) != right:
-				rooms.append(Vector2i(x, y))
-	rooms.shuffle()
+	var wrong := rooms.filter(func(r): return r != right)
+	wrong.shuffle()
 	var ans := [["On %s." % cam_label(right), WHERE_RIGHT]]
-	for r in rooms.slice(0, 2):
+	for r in wrong.slice(0, 2):
 		ans.append(["On %s." % cam_label(r), WHERE_WRONG])
 	return {"text": "Have you seen %s? Not answering the radio." % o.guard_name, "answers": ans}
 
@@ -320,7 +317,7 @@ func cam_label(r: Vector2i) -> String:
 
 
 func cam_number(r: Vector2i) -> int:
-	return r.y * grid.x + r.x + 1
+	return rooms.find(r) + 1
 
 
 # Com um guarda na sala (à porta ou dentro), ele ouve o alerta pelo rádio: apanham os dois.
@@ -360,24 +357,29 @@ func _unhandled_input(e: InputEvent) -> void:
 
 func _read_walls() -> void:
 	var walls: TileMapLayer = $Walls
-	for t in walls.get_used_cells():
-		if walls.get_cell_tile_data(t).get_collision_polygons_count(0) > 0:
-			solid[t] = true
+	# Parede = tile com colisão. Tile por pintar (blocos vazios entre salas) também conta como parede.
+	for x in grid.x * ROOM.x:
+		for y in grid.y * ROOM.y:
+			var t := Vector2i(x, y)
+			var d := walls.get_cell_tile_data(t)
+			if d == null or d.get_collision_polygons_count(0) > 0:
+				solid[t] = true
+			elif not Vector2i(x / ROOM.x, y / ROOM.y) in rooms:
+				rooms.append(Vector2i(x / ROOM.x, y / ROOM.y))
+	rooms.sort_custom(func(a, b): return a.y < b.y or (a.y == b.y and a.x < b.x))
 	# Porta = algum par de tiles livres frente a frente na parede dupla entre dois blocos.
-	for x in grid.x:
-		for y in grid.y:
-			var a := Vector2i(x, y)
-			for step in [Vector2i.RIGHT, Vector2i.DOWN]:
-				var b: Vector2i = a + step
-				if b.x >= grid.x or b.y >= grid.y:
-					continue
-				var along := Vector2i(step.y, step.x)  # ao longo da parede
-				var first: Vector2i = b * ROOM  # primeiro tile do bloco b junto à parede
-				for k in (ROOM.y if step == Vector2i.RIGHT else ROOM.x):
-					var t: Vector2i = first + along * k
-					if not solid.has(t) and not solid.has(t - step):
-						doors.append([a, b])
-						break
+	for a in rooms:
+		for step in [Vector2i.RIGHT, Vector2i.DOWN]:
+			var b: Vector2i = a + step
+			if not b in rooms:
+				continue
+			var along := Vector2i(step.y, step.x)  # ao longo da parede
+			var first: Vector2i = b * ROOM  # primeiro tile do bloco b junto à parede
+			for k in (ROOM.y if step == Vector2i.RIGHT else ROOM.x):
+				var t: Vector2i = first + along * k
+				if not solid.has(t) and not solid.has(t - step):
+					doors.append([a, b])
+					break
 
 
 func _build_nav() -> void:
