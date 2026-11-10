@@ -1,0 +1,72 @@
+extends SceneTree
+# Joga partidas inteiras com um ladrão automático e imprime uma linha JSON por partida.
+# godot --headless -s tests/thief_tournament.gd -- --bot=mestre --games=10 [--fixed] [--minutes=15] [--role=Nome:funcao] [chave=valor] [função.chave=valor]
+# Para ver a tabela: python3 dev/tournament.py
+
+const Bot := preload("res://dev/thief_bot.gd")
+const Stats := preload("res://dev/patrol_stats.gd")
+const DT := 1.0 / 20.0
+
+
+func _init() -> void:
+	var opts := {"bot": "mestre", "games": "5", "minutes": "15", "level": "res://levels/museum.tscn"}
+	var fixed := false
+	var tweaks := {}
+	var roster := {}
+	for a in OS.get_cmdline_user_args():
+		if a == "--fixed":
+			fixed = true
+		elif a.begins_with("--role="):
+			roster[a.substr(7).get_slice(":", 0)] = a.get_slice(":", 1)
+		elif a.begins_with("--"):
+			opts[a.substr(2).get_slice("=", 0)] = a.get_slice("=", 1)
+		else:
+			tweaks[a.get_slice("=", 0)] = float(a.get_slice("=", 1))
+	await process_frame
+	for n in int(opts.games):
+		print(JSON.stringify(await _game(opts, fixed, tweaks, roster)))
+	quit()
+
+
+func _game(opts: Dictionary, fixed: bool, tweaks: Dictionary, roster: Dictionary) -> Dictionary:
+	var main: Node2D = load(opts.level).instantiate()
+	main.smart_guards = true
+	root.add_child(main)
+	await physics_frame
+	for k: String in tweaks:
+		if "." in k:
+			main.brain.tune.roles[k.get_slice(".", 0)][k.get_slice(".", 1)] = tweaks[k]
+		else:
+			main.brain.tune[k] = tweaks[k]
+	main.brain.tune.roster = roster
+	main.brain.apply_tune()
+	if fixed:
+		Stats.set_smart(main, false)
+	var bot: RefCounted = Bot.new(main, opts.bot)
+	var t := 0.0
+	var limit: float = float(opts.minutes) * 60.0
+	var catcher: Node2D = null
+	while not main.over and t < limit:
+		bot.tick(DT)
+		main._physics_process(DT)
+		for g: Node2D in main.get_node("Guards").get_children():
+			g._physics_process(DT)
+			if main.over and catcher == null:
+				catcher = g
+		main._process(DT)
+		t += DT
+	var text: String = main.get_node("HUD/Msg").text
+	var result := "timeout"
+	if main.over:
+		result = "win" if "HEIST" in text else "cover_blown" if "cover" in text else "busted" if "BUSTED" in text else "caught"
+	var out := {
+		"bot": opts.bot, "result": result, "t": snappedf(t, 0.1),
+		"stolen": main.targets.filter(func(p): return p.stolen).size(),
+		"discoveries": main.discoveries, "suspicion": snappedf(main.suspicion, 1.0),
+		"doing": bot.doing,
+		"room": main.room_names.get(main.room_of(main.accomplice.global_position), "?"),
+		"by": catcher.guard_name if catcher else "", "role": catcher.role if catcher else "",
+	}
+	main.free()
+	await process_frame
+	return out

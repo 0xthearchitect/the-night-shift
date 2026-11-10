@@ -86,12 +86,14 @@ Esta última regra cria uma escolha importante: observar outra zona significa de
 - **`levels/dev.tscn`: mapa de testes e futuro tutorial.** É o protótipo original de 3×2 blocos. Aqui cada guarda tem a sua zona, por isso quando um vai à sala a zona dele fica vazia, o que serve para ensinar.
 - Os dois mapas herdam `main.tscn`, que tem as regras e o HUD. Um mapa novo é só uma cena nova em `levels/`.
 - **Pintar um mapa:**
-  - No editor, abre a cena do nível, seleciona o nó **Walls** (TileMapLayer) e pinta no painel TileMap, em baixo.
+  - No editor, abre a cena do nível, seleciona o nó **Walls** (TileMapLayer) e pinta no painel TileMap, em baixo. Basta marcar o que é parede e o que é chão, com qualquer tile (os do atlas provisório servem).
+  - Depois corre `python3 tools/tiles.py paint levels/<mapa>.tscn` com a cena fechada no editor: escolhe a face, o topo, os cantos, o tapete, as sombras e os quadros, sem mudar o que é parede ou chão.
   - Cada bloco tem 30×17 tiles de 16 px, e a grelha de blocos é a propriedade `grid` da cena.
   - Um tile com polígono de colisão (camada de física 0) é parede: bloqueia o movimento e a lanterna, e os guardas contornam-no. Um tile sem colisão é chão.
   - As **portas deduzem-se sozinhas**: uma abertura pintada na parede dupla entre dois blocos liga-os no mapa CCTV e no aviso de guarda perto.
   - Peças, guardas, entrada, saída e sala de segurança continuam a ser nós e propriedades da cena.
-- **Arte:** o tileset é o `art/tiles.tres`. Para já tem a textura provisória `art/placeholder_tiles.png`, com chão em (0,0) e parede em (1,0). Para pôr a arte final, troca a textura ou junta um atlas novo ao mesmo TileSet. Qualquer tile a que dês colisão passa a contar como parede.
+- **Arte:** o estilo de referência é `art/museum_room.pxo`. O tileset é o `art/tiles.tres`, com o atlas `art/tiles_museum.png` (fonte editável: `art/tiles_museum.pxo`) e o provisório `art/placeholder_tiles.png`. As sombras, os quadros e a rosácea ficam na camada **Decor**, sem colisão. Se retocares o atlas no Pixelorama, exporta por cima do PNG e não corras `tools/tiles.py art`, que o gera de novo e apaga os retoques. Qualquer tile a que dês colisão passa a contar como parede.
+- **Teste da Great Gallery:** `levels/museum_gallery_test.tscn` é uma cópia do museu com a sala (2,1) refeita, noite média e lanterna suave; o código e a arte dela estão em `art/gallery_test/`, e o gerador em `art/concepts/src/gallery.py`. Abre-se com `godot --path . levels/museum_gallery_test.tscn`. Não substitui o mapa do jogo.
 - **Validações dos tiles (testes):**
   - não há tiles por pintar dentro do museu;
   - não há nada pintado fora da grelha;
@@ -101,9 +103,9 @@ Esta última regra cria uma escolha importante: observar outra zona significa de
 - Regras de desenho, verificadas pelos testes:
   - tudo é alcançável;
   - as patrulhas nunca atravessam paredes nem expositores;
-  - todas as peças são vistas por alguma patrulha, senão roubá-las nunca seria descoberto;
-  - o cúmplice parado no início está seguro;
-  - no museu, cada bloco tem pelo menos 2 guardas.
+  - com a IA ligada, as vigias veem todos os tiles, e a memória dos guardas bate certo com o que a lanterna vê;
+  - todas as peças são vistas por alguma patrulha, senão roubá-las nunca seria descoberto (no museu, a IA tem de encontrar uma peça roubada);
+  - o cúmplice parado no início está seguro (no museu, durante os primeiros 90 s).
 - Nos blocos do museu, a linha e a coluna do meio (as que ligam as portas) ficam livres: são os corredores das patrulhas. Os cantos ficam para as paredes interiores, as peças e os esconderijos.
 
 ## 4. Exploração e interface
@@ -160,11 +162,49 @@ O perigo começa quando alguém repara que a peça desapareceu.
 
 Os guardas patrulham o museu autonomamente.
 
+**IA das rondas (`guard_brain.gd`, ligada no museu com `smart_guards`).** Os guardas partilham uma memória de quando cada tile foi iluminado. Nunca sabem onde está o cúmplice: só sabem o que as lanternas já viram.
+
+- **Vigias:** ao carregar o nível, calcula-se um conjunto pequeno de sítios de onde se vê todo o chão, as portas e as peças. É por isto que ninguém entra num canto que já se vê da porta. Tudo é deduzido dos tiles, por isso acompanha as alterações ao mapa.
+- **Próxima vigia:** cada guarda escolhe a que tem mais para ver por segundo gasto a lá chegar. O que outro guarda já vai ver não conta.
+- **Cantos atrasados:** o valor de um tile cresce muito depressa com o tempo sem ser visto, por isso um canto esquecido acaba por ganhar a uma sala meio vista.
+- **Na vigia:** o guarda só varre com a lanterna o que ainda precisa de ser visto.
+- **A caminho:** se outro guarda já viu tudo o que ia ver, muda de destino.
+- **Uma sala, um guarda de revista:** quando um guarda vai revistar uma sala, os outros procuram noutro sítio, e quem já ia a caminho muda de destino. Só o porteiro entra na mesma, porque é lá o posto dele.
+- **Territórios:** cada guarda só escolhe salas de que nenhum outro esteja mais perto (conta-se em portas, a partir do destino do outro). Uma sala atrasada chama o guarda mais próximo, não todos, e assim o museu nunca fica com um canto cheio de guardas e o resto vazio. Quem não tem trabalho no seu lado vai ajudar onde houver. O detalhista segue as peças-alvo onde quer que estejam, por isso não fica preso a um território, e o porteiro vai sempre para o posto dele.
+
+**Funções dos guardas** (`role` em cada guarda; valores afináveis no laboratório):
+
+| Função | No museu | Como se comporta |
+|---|---|---|
+| **Equilibrado** (`balanced`) | Frank, Marge, Walt, Pearl | Faz a ronda normal e cobre os cantos que os outros deixam. |
+| **Corredor** (`runner`) | Gus, Rookie | Vai de sala em sala em linha reta, pelo centro de cada uma. É mais rápido, tem a lanterna mais estreita e não para a varrer. |
+| **Detalhista** (`inspector`) | Dolores, Night Owl | É lento e minucioso, e volta sempre às peças que o jogador quer roubar. Tem a lanterna mais aberta. |
+| **Porteiro** (`doorman`) | Big Tony | Alterna entre a entrada e a porta da sala de segurança (Lobby) e a saída (Loading Dock). É ele quem faz a maioria das visitas à sala de segurança. |
+
+Os guardas com função têm também falas próprias em `dialogue.json` (campo `role`). Os reforços trazem mais especialistas. O aspeto de cada função ainda é só um esboço: `art/concepts/guardas_funcoes.png`. Até ser aprovado, no jogo muda apenas a cor do marcador provisório.
+
+O `levels/dev.tscn` continua com patrulhas fixas, porque são mais fáceis de ler num tutorial.
+
+**Laboratório (`dev/guard_lab.tscn`, fora da build web).** Corre o jogo a sério com o museu inteiro à vista: calor de cada tile, vigias, rotas e medidas ao vivo. Abre com F6 no editor, ou com `godot --path . res://dev/guard_lab.tscn`. Os valores afinam-se nos sliders e o botão Guardar escreve `guard_tuning.json`, que o jogo lê. Sem janela: `godot --headless -s tests/guard_sim.gd -- [--fixed] [--min=20] [--guards=7] [chave=valor]`.
+
+**Alarme.** Quando um guarda dá pela falta de uma peça, as outras peças valiosas e os caminhos entre a entrada, as peças e a saída passam a ser o mais urgente, e o porteiro vai para a saída. Valor em `alarm`; 0 desliga.
+
+**Ladrões automáticos (`dev/thief_bot.gd`, fora da build web).** Seis níveis jogam o jogo com as regras do jogador: só veem a câmara ativa, e o cúmplice para enquanto olham para outra sala. A exceção é o `oraculo`, que vê todos os guardas e o caminho deles, para medir o limite do que os guardas deixam passar. No laboratório, o menu "Ladrão automático" põe um a jogar noite após noite e conta as vitórias. Sem janela: `python3 dev/tournament.py [--games=40] [--bots=mestre,oraculo] [--fixed] [--role=Nome:funcao] [chave=valor]`.
+
+| Ladrão | Vitórias com a equipa atual |
+|---|---|
+| `burro`, `novato`, `cauteloso` | 0 a 1% |
+| `profissional` | cerca de 8% |
+| `mestre` | cerca de 12% |
+| `oraculo` | cerca de 41% |
+
+*(medido em 2026-11-05 com 240 a 400 jogos por ladrão, exceto os três primeiros, com 80. Os bots não aprendem o ritmo dos guardas nem substituem o teste com pessoas.)*
+
 A deteção depende da direção para onde estão virados, da linha de visão e dos obstáculos existentes.
 
 Os guardas andam de lanterna. O feixe de luz **é** o campo de visão: é cortado pelas paredes e obstáculos exatamente como a deteção. Não há cones artificiais desenhados no chão; o que se vê iluminado é o que o guarda vê.
 
-O mapa e as patrulhas devem ter cantos seguros, fora das rotas, onde valha a pena deixar o cúmplice parado.
+Não há cantos seguros para sempre: um canto só é seguro até chegar a sua vez de ser revisto. Com 7 guardas, o cúmplice parado num tile ao calhas dura menos de 1 minuto (mediana, a meio do turno). *(a afinar a jogar: `revisit_floor` e o número de guardas)*
 
 Quando um guarda se aproxima do cúmplice numa câmara que não está a ser vista, o jogador recebe um aviso (o bloco pisca no mapa / ícone no canto / som). Só conta se o guarda estiver no mesmo bloco ou num bloco ligado por porta.
 

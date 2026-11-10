@@ -5,3 +5,6 @@
 # Exportações (web, etc.)
 build/*
 !build/.gdignore
+
+# Cache do Python (tools/, art/concepts/src/)
+__pycache__/

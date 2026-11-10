@@ -1,6 +1,7 @@
 extends SceneTree
 # godot --headless -s tests/check.gd
 
+const ThiefBot := preload("res://dev/thief_bot.gd")
 const DEV := "res://levels/dev.tscn"
 const MUSEUM := "res://levels/museum.tscn"
 
@@ -105,9 +106,27 @@ func _init() -> void:
 	await test_piece_is_solid()
 	await test_guard_to_room()
 	await test_reinforcements()
-	await test_pieces_seen()
-	await test_start_safe()
-	await test_coverage()
+	await test_brain_map()
+	await test_brain_line_of_sight()
+	await test_brain_covers_everything()
+	await test_brain_finds_stolen_piece()
+	await test_brain_room_visits()
+	await test_brain_start_grace()
+	await test_brain_drops_pointless_trip()
+	await test_one_searcher_per_room()
+	await test_territory()
+	await test_territory_by_role()
+	await test_guards_stay_apart()
+	await test_roles_behave_differently()
+	await test_role_rules()
+	await test_doorman_visits_the_room()
+	await test_role_dialogue()
+	await test_bot_sees_only_active_camera()
+	await test_bot_danger_follows_alert()
+	await test_bot_leaves_the_beam()
+	await test_bots_win_empty_museum()
+	await test_routes_link_the_stops()
+	await test_alarm_after_discovery()
 	print("OK" if failures == 0 else "FAILED: %d" % failures)
 	quit(1 if failures else 0)
 
@@ -231,7 +250,7 @@ func test_guard_to_room() -> void:
 		check(main.room_guard == null and g.visible)
 		var back := sim(g, func(): return g.state == g.State.PATROL)
 		check(back, gname + " não voltou à patrulha")
-		check(g.global_position == g._point(g._i), gname + " devia retomar a patrulha num ponto da rota")
+		check(main.smart_guards or g.global_position == g._point(g._i), gname + " devia retomar a patrulha num ponto da rota")
 		check(sim(g, func(): return false, 600) == false and not main.over, gname + " a patrulhar depois de voltar")
 
 
@@ -812,20 +831,6 @@ func test_pieces_seen() -> void:
 
 
 # Cada bloco tem pelo menos 2 guardas a patrulhar: um ir à sala de segurança nunca deixa uma zona vazia.
-func test_coverage() -> void:
-	await fresh()
-	var count := {}
-	for g in main.get_node("Guards").get_children():
-		var rooms := {}
-		for s in patrol_samples(g):
-			rooms[main.room_of(s[0])] = true
-		for r in rooms:
-			count[r] = count.get(r, 0) + 1
-	for r in main.rooms:
-		check(count.get(r, 0) >= 2, "bloco CAM %02d patrulhado por %d guarda(s)" % [main.cam_number(r), count.get(r, 0)])
-
-
-# Cúmplice parado no sítio inicial (sem visitas à sala): ninguém o vê durante 2 min.
 func test_start_safe() -> void:
 	await fresh()
 	guards_off()
@@ -978,3 +983,565 @@ func test_detection() -> void:
 	check(not main.map.visible, "captura fecha o mapa")
 	await press("cctv_map")
 	check(not main.map.visible, "depois de apanhado o mapa não abre")
+
+
+# --- IA dos guardas (guard_brain.gd). Os testes dizem respeito ao museu, onde ela está ligada.
+func sim_shift(seconds: float, each_tick := Callable()) -> void:
+	var dt := 1.0 / 20.0
+	for i in int(seconds / dt):
+		main._physics_process(dt)
+		for g in main.get_node("Guards").get_children():
+			g._physics_process(dt)
+		if each_tick.is_valid() and each_tick.call():
+			return
+		if main.room_phase == "waiting":
+			main.guard_leaves()
+
+
+func test_brain_map() -> void:
+	await fresh()
+	var b: RefCounted = main.brain
+	check(b != null, "o museu devia ter a IA ligada")
+	var covered := {}
+	for v in b.vantages:
+		check(b.kind[v] != b.PIECE and not main.astar.is_point_solid(b.tiles[v]), "vigia %s não é pisável" % b.tiles[v])
+		for j in b.view(v):
+			covered[j] = true
+	for i in b.tiles.size():
+		check(covered.has(i), "nenhuma vigia vê o tile %s" % b.tiles[i])
+	# Poucos sítios: se isto crescer, os guardas voltam a parar em todo o lado.
+	check(b.vantages.size() < b.tiles.size() / 15, "demasiadas vigias: %d" % b.vantages.size())
+	for p in main.get_node("Pieces").get_children():
+		check(b.kind[b.tile_index(p.global_position)] == b.PIECE, "%s devia contar como peça" % p.title)
+
+
+# A memória dos guardas tem de bater certo com o que a lanterna vê mesmo.
+func test_brain_line_of_sight() -> void:
+	await fresh()
+	guards_off()
+	acc.global_position = Vector2(-1000, -1000)
+	var b: RefCounted = main.brain
+	var g: Node2D = main.get_node("Guards").get_child(0)
+	var space: PhysicsDirectSpaceState2D = main.get_world_2d().direct_space_state
+	var total := 0
+	var wrong := 0
+	for v in b.vantages:
+		g.global_position = b.center[v]
+		var a: Vector2i = b.tiles[v]
+		var visible_from := {}
+		for j in b.view(v):
+			visible_from[j] = true
+		for dx in range(-5, 6):
+			for dy in range(-5, 6):
+				var j: int = b.index.get(a + Vector2i(dx, dy), -1)
+				if j < 0 or j == v or dx * dx + dy * dy >= 36:
+					continue
+				total += 1
+				if (g._ray(space, b.center[j]) == b.center[j]) != visible_from.has(j):
+					wrong += 1
+	check(total > 5000, "amostra pequena demais: %d" % total)
+	check(float(wrong) / total < 0.02, "memória e lanterna discordam em %d de %d" % [wrong, total])
+
+
+func test_brain_covers_everything() -> void:
+	await fresh()
+	acc.global_position = Vector2(-1000, -1000)
+	main._visit_t = INF
+	var b: RefCounted = main.brain
+	var guards: Array = main.get_node("Guards").get_children()
+	var at: Dictionary = {}
+	await sim_shift(900.0, func():
+		for g in guards:
+			at[main.tile_of(g.global_position)] = true
+		return false)
+	for t in at:
+		check(not main.solid.has(t), "um guarda pisou a parede %s" % t)
+	var never := 0
+	for i in b.tiles.size():
+		if b.seen_at[i] < 0.0:
+			never += 1
+	check(never == 0, "%d tiles sem nenhum olhar em 15 minutos" % never)
+	# As funções especializadas deixam cantos para os outros, mas sem ninguém ficar esquecido.
+	var late := 0
+	for i in b.tiles.size():
+		if b.staleness(i) > 2.5:
+			late += 1
+	check(late < b.tiles.size() / 50, "%d tiles muito fora do prazo" % late)
+
+
+func test_brain_finds_stolen_piece() -> void:
+	await fresh()
+	acc.global_position = Vector2(-1000, -1000)
+	main._visit_t = INF
+	var p: Node2D = main.targets[0]
+	p.stolen = true
+	await sim_shift(main.brain.revisit[main.brain.tile_index(p.global_position)] * 3.0, func(): return p.discovered)
+	check(p.discovered, "ninguém reparou que %s desapareceu" % p.title)
+	check(main.alert > 0.0, "a descoberta devia subir o alerta")
+
+
+func test_brain_room_visits() -> void:
+	await fresh()
+	acc.global_position = Vector2(-1000, -1000)
+	main._visit_t = INF
+	await sim_shift(10.0)
+	# Todos a meio de uma viagem, nenhum parado: ainda assim alguém tem de ir.
+	for o in main.get_node("Guards").get_children():
+		o.goal = 0
+		o._travel(main.path_to(o.global_position, main.brain.tiles[0]))
+	main.send_visit()
+	var gs: Array = main.get_node("Guards").get_children().filter(func(g): return g.heading_to_room())
+	check(gs.size() == 1, "um guarda a meio de uma ronda também devia poder ir à sala")
+	if gs.is_empty():
+		return
+	var g: Node2D = gs[0]
+	check(g.goal == -1, "quem vai à sala larga a vigia")
+	await sim_shift(120.0, func(): return g.state == g.State.IN_ROOM)
+	check(g.state == g.State.IN_ROOM, "%s não chegou à sala" % g.guard_name)
+	main.guard_leaves()
+	await sim_shift(5.0)
+	check(g.state != g.State.IN_ROOM and g.goal >= 0, "%s devia retomar a ronda ao sair da sala" % g.guard_name)
+
+
+# O cúmplice parado no início tem de ter tempo para o jogador perceber o que está a acontecer.
+func test_brain_start_grace() -> void:
+	for run in 5:
+		await fresh()
+		main._visit_t = INF
+		await sim_shift(90.0, func(): return main.over)
+		check(not main.over, "cúmplice apanhado parado nos primeiros 90 s")
+
+
+func test_brain_drops_pointless_trip() -> void:
+	await fresh()
+	acc.global_position = Vector2(-1000, -1000)
+	var b: RefCounted = main.brain
+	var g: Node2D = main.get_node("Guards").get_child(0)
+	await sim_shift(5.0, func(): return g.goal >= 0 and g._route.size() > 3)
+	check(g.goal >= 0 and g._route.size() > 3, "%s devia estar a caminho de uma vigia" % g.guard_name)
+	var goal: int = g.goal
+	for j in b.view(goal):
+		b.seen_at[j] = b.now
+	await sim_shift(1.0)
+	check(g.goal != goal or g._route.is_empty(), "%s continuou a viagem para uma vigia já vista" % g.guard_name)
+
+
+# Em cada sala basta um guarda a revistar: o outro vai ser útil noutro lado.
+func test_one_searcher_per_room() -> void:
+	await fresh()
+	acc.global_position = Vector2(-1000, -1000)
+	main._visit_t = INF
+	var b: RefCounted = main.brain
+	var guards: Array = main.get_node("Guards").get_children()
+	var by_role := func(r): return guards.filter(func(g): return g.role == r)[0]
+	var vault := Vector2i(2, 0)
+	var in_vault: Array = Array(b.vantages).filter(func(v): return main.room_of(b.center[v]) == vault)
+	var a: Node2D = by_role.call("balanced")
+	var other: Node2D = by_role.call("inspector")
+	var runner: Node2D = by_role.call("runner")
+	var doorman: Node2D = by_role.call("doorman")
+	# A sala está muito atrasada: sem a regra, era para lá que ele ia.
+	for i in b.tiles.size():
+		b.seen_at[i] = b.now - 1000.0 if main.room_of(b.center[i]) == vault else b.now
+	for g in guards:
+		g.goal = -1
+	check(main.room_of(b.center[b.pick(other)]) == vault, "sem dono, a sala atrasada devia ser a escolhida")
+	a.goal = in_vault[0]
+	check(b.claimed(vault, other), "com um guarda a caminho, a sala tem dono")
+	check(not b.claimed(vault, a), "não se bloqueia a si próprio")
+	var chosen: int = b.pick(other)
+	check(chosen < 0 or main.room_of(b.center[chosen]) != vault, "o segundo guarda devia procurar noutro sítio")
+	check(not b.claimed(vault, doorman), "o doorman não fica de fora dos postos")
+	# Quem já ia a caminho desiste assim que a sala ganha dono.
+	runner.goal = b.hubs[vault]
+	check(b.pointless(runner), "o runner devia mudar de destino")
+	a.goal = -1
+	check(not b.claimed(vault, other), "sem ninguém a caminho, a sala fica livre")
+	check(not b.pointless(runner), "com a sala livre, o runner pode continuar")
+	# Um turno inteiro: nunca dois de revista na mesma sala, e ninguém fica lá para sempre.
+	await fresh()
+	acc.global_position = Vector2(-1000, -1000)
+	main._visit_t = INF
+	b = main.brain
+	guards = main.get_node("Guards").get_children()
+	var stuck := {}
+	var worst := [0.0]
+	await sim_shift(600.0, func():
+		var holders := {}
+		for g in guards:
+			if g.goal >= 0 and g.role in ["balanced", "inspector"]:
+				var r: Vector2i = main.room_of(b.center[g.goal])
+				check(not holders.has(r), "dois guardas de revista em %s" % main.room_names[r])
+				holders[r] = true
+				# A sala sem saída é onde um guarda preso bloquearia mais.
+				if main.doors.filter(func(d): return r in d).size() == 1:
+					stuck[g] = stuck.get(g, 0.0) + 0.05
+					worst[0] = maxf(worst[0], stuck[g])
+					continue
+			stuck[g] = 0.0
+		return false)
+	check(worst[0] < 240.0, "um guarda ficou %d s preso numa sala sem saída" % worst[0])
+
+
+# Uma sala atrasada chama o guarda mais perto, não todos.
+func test_territory() -> void:
+	await fresh()
+	guards_off()
+	acc.global_position = Vector2(-1000, -1000)
+	var b: RefCounted = main.brain
+	var guards: Array = main.get_node("Guards").get_children()
+	var balanced: Array = guards.filter(func(g): return g.role == "balanced")
+	var a: Node2D = balanced[0]
+	var c: Node2D = balanced[1]
+	var put := func(g: Node2D, r: Vector2i):
+		g.global_position = b.center[b.hubs[r]]
+		g.goal = -1
+	var dock := Vector2i(5, 2)
+	var modern := Vector2i(4, 2)
+	var grand := Vector2i(3, 2)
+	var storage := Vector2i(0, 1)
+	var egypt := Vector2i(1, 1)
+	check(b.hops[dock][modern] == 1 and b.hops[dock][grand] == 2 and b.hops[storage][dock] > 2, "contagem de portas errada")
+	# Os outros ficam longe, num canto: só contam estes dois.
+	for g in guards:
+		if g != a and g != c:
+			g.state = g.State.IN_ROOM
+	put.call(a, storage)
+	put.call(c, dock)
+	var mine: Dictionary = b.territory(a)
+	check(mine.has(storage) and mine.has(egypt), "as salas perto são dele")
+	check(not mine.has(dock) and not mine.has(modern), "a Loading Dock está mais perto do outro")
+	check(b.territory(c).has(dock) and not b.territory(c).has(storage), "e o outro tem o seu lado")
+	# Conta para onde o outro já vai, não onde ele está agora.
+	c.goal = b.hubs[egypt]
+	check(not b.territory(a).has(modern) or b.hops[storage][modern] <= b.hops[egypt][modern], "mede a partir do destino do outro")
+	check(not b.territory(a).has(egypt) or b.hops[storage][egypt] <= 0, "o destino do outro deixa de ser território")
+	c.goal = -1
+	# Quem está dentro da sala de segurança não ocupa território.
+	c.state = c.State.IN_ROOM
+	check(b.territory(a).has(dock), "com o outro na sala de segurança, o território é todo dele")
+	c.state = c.State.PATROL
+	# A sala mais atrasada do museu fica para quem está perto dela.
+	b.now = 5000.0
+	for i in b.tiles.size():
+		b.seen_at[i] = b.now - (2000.0 if main.room_of(b.center[i]) == dock else 200.0)
+	var chosen: int = b.pick(a)
+	check(chosen >= 0 and mine.has(main.room_of(b.center[chosen])), "o guarda longe devia ficar no seu lado, foi para %s" % main.room_names.get(main.room_of(b.center[chosen]), "?"))
+	chosen = b.pick(c)
+	check(chosen >= 0 and main.room_of(b.center[chosen]) == dock, "o guarda perto é que vai à sala atrasada")
+	# Sem trabalho no território, ajuda onde houver.
+	for i in b.tiles.size():
+		b.seen_at[i] = b.now - (2000.0 if main.room_of(b.center[i]) == dock else 0.0)
+	chosen = b.pick(a)
+	check(chosen >= 0 and main.room_of(b.center[chosen]) == dock, "sem trabalho no território devia ir ajudar")
+
+
+# Funções com sítio certo para ir, e o corredor, que usa as salas em vez das vigias.
+func test_territory_by_role() -> void:
+	await fresh()
+	guards_off()
+	acc.global_position = Vector2(-1000, -1000)
+	var b: RefCounted = main.brain
+	var guards: Array = main.get_node("Guards").get_children()
+	var by_role := func(r): return guards.filter(func(g): return g.role == r)[0]
+	var other: Node2D = by_role.call("balanced")
+	var put := func(g: Node2D, r: Vector2i):
+		g.global_position = b.center[b.hubs[r]]
+		g.goal = -1
+		g.state = g.State.PATROL
+	for g in guards:
+		g.state = g.State.IN_ROOM
+		g.goal = -1
+	b.now = 5000.0
+	# O porteiro vai para o posto mesmo com outro guarda mais perto dele.
+	var doorman: Node2D = by_role.call("doorman")
+	var post_room: Vector2i = b.post_rooms[1]
+	put.call(doorman, b.post_rooms[0])
+	put.call(other, post_room)
+	doorman.post = 1
+	doorman.post_since = b.now
+	for i in b.tiles.size():
+		b.seen_at[i] = 0.0
+	check(not b.territory(doorman).has(post_room), "o posto devia estar no lado do outro, para o teste valer")
+	var chosen: int = b.pick(doorman)
+	check(chosen >= 0 and main.room_of(b.center[chosen]) == post_room, "o porteiro devia ir para o posto")
+	doorman.state = doorman.State.IN_ROOM
+	# O detalhista vai às peças-alvo mesmo que estejam do lado de outro guarda.
+	var inspector: Node2D = by_role.call("inspector")
+	var piece_room: Vector2i = main.room_of(main.targets[0].global_position)
+	var far_room: Vector2i = main.rooms[0]
+	for r in main.rooms:
+		if b.hops[piece_room][r] > b.hops[piece_room][far_room]:
+			far_room = r
+	put.call(inspector, far_room)
+	put.call(other, piece_room)
+	for i in b.tiles.size():
+		# Também tem trabalho no lado dele: tem de preferir a peça.
+		b.seen_at[i] = b.now - (1000.0 if b.valuable.has(i) and main.room_of(b.center[i]) == piece_room else 300.0)
+	check(not b.territory(inspector).has(piece_room), "a peça devia estar no lado do outro, para o teste valer")
+	chosen = b.pick(inspector)
+	check(chosen >= 0 and main.room_of(b.center[chosen]) == piece_room, "o detalhista devia ir à peça-alvo")
+	inspector.state = inspector.State.IN_ROOM
+	# O corredor respeita o território: a sala mais atrasada do outro lado não o chama.
+	var runner: Node2D = by_role.call("runner")
+	var storage := Vector2i(0, 1)
+	var dock := Vector2i(5, 2)
+	put.call(runner, storage)
+	put.call(other, dock)
+	for i in b.tiles.size():
+		b.seen_at[i] = b.now - (4000.0 if main.room_of(b.center[i]) == dock else 100.0)
+	chosen = b.pick(runner)
+	check(chosen >= 0 and b.territory(runner).has(main.room_of(b.center[chosen])), "o corredor devia ficar no seu lado")
+	# Encurralado na sala dele, ainda assim tem de sair.
+	put.call(other, Vector2i(1, 1))
+	check(b.territory(runner).keys() == [storage], "o corredor devia ficar só com a sala dele, para o teste valer")
+	chosen = b.pick(runner)
+	check(chosen >= 0 and main.room_of(b.center[chosen]) != storage, "sem território para onde ir, o corredor não pode ficar parado")
+
+
+# O que o jogador sente: o museu nunca fica com um canto cheio de guardas e o resto vazio.
+func test_guards_stay_apart() -> void:
+	await fresh()
+	acc.global_position = Vector2(-1000, -1000)
+	main._visit_t = INF
+	var stats: RefCounted = preload("res://dev/patrol_stats.gd").new(main.brain)
+	var guards: Array = main.get_node("Guards").get_children()
+	await sim_shift(900.0, func():
+		stats.sample_guards(guards, 0.05)
+		return false)
+	check(stats.same_room(3) < 0.05, "3+ guardas na mesma sala %d%% do tempo" % (stats.same_room(3) * 100))
+	check(stats.crowded(5) < 0.14, "5+ guardas juntos %d%% do tempo" % (stats.crowded(5) * 100))
+	check(stats.shared_search == 0.0, "dois a revistar a mesma sala durante %.1f s" % stats.shared_search)
+
+
+func test_roles_behave_differently() -> void:
+	await fresh()
+	acc.global_position = Vector2(-1000, -1000)
+	main._visit_t = INF
+	var stats: RefCounted = preload("res://dev/patrol_stats.gd").new(main.brain)
+	var guards: Array = main.get_node("Guards").get_children()
+	await sim_shift(600.0, func():
+		stats.sample_guards(guards, 0.05)
+		return false)
+	var avg := func(role: String, data: Dictionary) -> float:
+		var some: Array = guards.filter(func(g): return g.role == role)
+		check(not some.is_empty(), "o museu devia ter um guarda " + role)
+		var total := 0.0
+		for g in some:
+			total += float(data.get(g, 0))
+		return total / maxi(some.size(), 1)
+	var rooms_runner: float = avg.call("runner", stats.rooms_entered)
+	var rooms_balanced: float = avg.call("balanced", stats.rooms_entered)
+	check(rooms_runner > rooms_balanced * 1.5, "runner %d salas contra %d" % [rooms_runner, rooms_balanced])
+	var value_inspector: float = avg.call("inspector", stats.at_value)
+	var value_balanced: float = avg.call("balanced", stats.at_value)
+	check(value_inspector > value_balanced * 2.0, "inspector %d s junto às peças-alvo contra %d" % [value_inspector, value_balanced])
+	var post_doorman: float = avg.call("doorman", stats.at_post)
+	check(post_doorman > 600.0 * 0.5, "doorman só %d s nos postos em 600" % post_doorman)
+	var doorman: Node2D = guards.filter(func(g): return g.role == "doorman")[0]
+	check(doorman.goal < 0 or main.room_of(main.brain.center[doorman.goal]) in main.brain.post_rooms, "o doorman só devia ir para os postos")
+	check(doorman.post_since > 0.0, "o doorman devia trocar de posto")
+	check(doorman.speed < guards.filter(func(g): return g.role == "runner")[0].speed, "o runner é o mais rápido")
+	# Peças à vista dos dois: os tiles especiais existem mesmo.
+	check(main.brain.valuable.size() > 10 and main.brain.posts.size() > 10, "tiles especiais vazios")
+	for p in main.targets:
+		check(main.brain.valuable.has(main.brain.tile_index(p.global_position)), "%s devia contar como peça-alvo" % p.title)
+
+
+# Regras que só se veem com tudo em atraso: cada função reage à mesma situação à sua maneira.
+func test_role_rules() -> void:
+	await fresh()
+	guards_off()
+	acc.global_position = Vector2(-1000, -1000)
+	var b: RefCounted = main.brain
+	var guards: Array = main.get_node("Guards").get_children()
+	var by_role := func(r): return guards.filter(func(g): return g.role == r)[0]
+	var runner: Node2D = by_role.call("runner")
+	var balanced: Node2D = by_role.call("balanced")
+	var doorman: Node2D = by_role.call("doorman")
+	for g in guards:
+		g.goal = -1
+	b.now = 5000.0
+	# O runner não para a varrer; os outros param.
+	check(b.stale_dir(runner) == Vector2.ZERO, "o runner não devia varrer")
+	check(b.stale_dir(balanced) != Vector2.ZERO, "o equilibrado devia varrer")
+	# O destino do runner não conta como visto: ele passa sem olhar para os lados.
+	for i in b.tiles.size():
+		b.seen_at[i] = b.now
+	var v: int = b.vantages[0]
+	for j in b.view(v):
+		b.seen_at[j] = 0.0
+	runner.goal = v
+	var chosen: int = b.pick(balanced)
+	check(chosen >= 0 and b.view(chosen).has(b.view(v)[0]), "o destino do runner não devia tirar trabalho aos outros")
+	runner.goal = -1
+	# O doorman fica no posto atual, mesmo com o outro em atraso.
+	check(b.post_rooms.size() >= 2, "o museu devia ter pelo menos 2 postos")
+	doorman.post = 0
+	doorman.post_since = b.now
+	for i in b.tiles.size():
+		b.seen_at[i] = 0.0
+	chosen = b.pick(doorman)
+	check(chosen >= 0 and main.room_of(b.center[chosen]) == b.post_rooms[0], "o doorman devia ficar no posto atual")
+	# Passado o tempo, muda.
+	doorman.post_since = b.now - b.tune.post_time - 1.0
+	chosen = b.pick(doorman)
+	check(doorman.post == 1 and doorman.post_since == b.now, "o doorman devia trocar de posto")
+	check(chosen >= 0 and main.room_of(b.center[chosen]) == b.post_rooms[1], "o doorman devia ir para o posto seguinte")
+
+
+func test_doorman_visits_the_room() -> void:
+	await fresh()
+	guards_off()
+	acc.global_position = Vector2(-1000, -1000)
+	var guards: Array = main.get_node("Guards").get_children()
+	var doorman: Node2D = guards.filter(func(g): return g.role == "doorman")[0]
+	var count := 0
+	for i in 200:
+		for g in guards:
+			g.reason = ""
+			g.state = g.State.PATROL
+		main.send_visit()
+		if doorman.heading_to_room():
+			count += 1
+	# 70%, mais a parte dele quando a escolha cai em qualquer um.
+	check(count > 120, "o doorman só foi à sala %d vezes em 200" % count)
+	check(count < 200, "os outros também têm de visitar a sala")
+
+
+func test_role_dialogue() -> void:
+	await fresh()
+	var g: Node2D = main.get_node("Guards").get_child(0)
+	var with_role: Array = main.questions.filter(func(q): return q.has("role"))
+	for role in ["runner", "inspector", "doorman"]:
+		check(with_role.any(func(q): return q.role == role), "falta fala do " + role)
+	for role in main.brain.ROLE_NAMES:
+		g.role = role
+		for q in main._lines("small_talk", g):
+			check(q.get("role", role) == role, "%s disse uma fala que não é dele: %s" % [role, q.text])
+		check(not main._lines("visit", g).is_empty(), "%s sem falas de visita" % role)
+	g.role = "runner"
+	check(main._lines("small_talk", g).any(func(q): return q.get("role", "") == "runner"), "o runner devia poder dizer as dele")
+	check(main._lines("small_talk", g).any(func(q): return not q.has("role")), "as falas gerais continuam")
+
+
+# --- Os ladrões automáticos (dev/thief_bot.gd) e o que os guardas aprenderam com eles
+func a_guard_in_the_open(g: Node2D) -> Vector2:
+	var b: RefCounted = main.brain
+	var reach := floori(g.sight() / main.TILE)
+	while reach * main.TILE >= g.sight():
+		reach -= 1
+	for t: Vector2i in b.tiles:
+		var far: Vector2i = t + Vector2i.RIGHT * reach
+		if b.index.has(far) and b._clear(t, far) and not main.astar.is_point_solid(far):
+			g.global_position = main.tile_center(t)
+			g.facing = Vector2.RIGHT
+			return main.tile_center(far)
+	check(false, "não há nenhuma linha aberta tão comprida")
+	return Vector2.ZERO
+
+
+func test_bot_sees_only_active_camera() -> void:
+	await fresh()
+	guards_off()
+	var g: Node2D = main.get_node("Guards").get_child(0)
+	var there: Vector2i = main.room_of(g.global_position)
+	var elsewhere: Vector2i = main.rooms.filter(func(r): return r != there)[0]
+	var bot: RefCounted = ThiefBot.new(main, "mestre")
+	main.active_room = elsewhere
+	bot._look(0.05)
+	check(not bot.known.has(g), "o bot não devia ver um guarda fora da câmara ativa")
+	main.active_room = there
+	bot._look(0.05)
+	check(bot.known.has(g), "o bot devia ver o guarda da câmara ativa")
+	main.active_room = elsewhere
+	var cheat: RefCounted = ThiefBot.new(main, "oraculo")
+	cheat._look(0.05)
+	check(cheat.known.has(g), "o oráculo vê todos")
+
+
+func test_bot_danger_follows_alert() -> void:
+	await fresh()
+	guards_off()
+	var g: Node2D = main.get_node("Guards").get_child(0)
+	main.alert = 3.0
+	var far: Vector2 = a_guard_in_the_open(g)
+	check(g.global_position.distance_to(far) > g.view_range, "o teste precisa de um tile para lá do alcance sem alerta")
+	var bot: RefCounted = ThiefBot.new(main, "mestre")
+	main.active_room = main.room_of(g.global_position)
+	bot._look(0.05)
+	check(bot._danger_tiles().has(main.tile_of(far)), "em alerta a lanterna chega mais longe e o bot tem de contar com isso")
+
+
+func test_bot_leaves_the_beam() -> void:
+	await fresh()
+	guards_off()
+	var g: Node2D = main.get_node("Guards").get_child(0)
+	var far: Vector2 = a_guard_in_the_open(g)
+	acc.global_position = g.global_position.lerp(far, 0.5)
+	var start: Vector2 = acc.global_position
+	var bot: RefCounted = ThiefBot.new(main, "oraculo")
+	bot._look(0.05)
+	check(bot._danger_tiles().has(main.tile_of(start)), "o teste precisa do bot dentro do feixe")
+	for i in 120:
+		bot.tick(0.05)
+	check(acc.global_position != start, "o bot devia fugir do feixe")
+	check(not bot._danger_tiles().has(main.tile_of(acc.global_position)), "o bot devia acabar fora do feixe")
+
+
+func test_bots_win_empty_museum() -> void:
+	for bot_level: String in ThiefBot.LEVELS:
+		await fresh()
+		guards_off()
+		for g: Node2D in main.get_node("Guards").get_children():
+			g.hide()
+		var bot: RefCounted = ThiefBot.new(main, bot_level)
+		var t := 0.0
+		while not main.over and t < 400.0:
+			bot.tick(0.05)
+			main._physics_process(0.05)
+			main._process(0.05)
+			t += 0.05
+		var state := "%s acc=%s route=%d goal=%s blocked=%s phase=%s found=%d stolen=%d rooms=%d" % [bot.doing, main.tile_of(acc.global_position), bot._route.size(), bot._goal, bot._blocked, main.room_phase, bot._found.size(), bot._stolen_count(), bot._rooms_left.size()]
+		check("HEIST" in main.get_node("HUD/Msg").text, "%s devia ganhar num museu sem guardas: %s" % [bot_level, state])
+
+
+func test_routes_link_the_stops() -> void:
+	await fresh()
+	guards_off()
+	var b: RefCounted = main.brain
+	check(b.routes.has(b.index[main.entrance]) and b.routes.has(b.index[main.exit]), "a entrada e a saída fazem parte dos caminhos")
+	for point: Vector2 in main.astar.get_point_path(main.entrance, main.exit):
+		check(b.routes.has(b.tile_index(point)), "falta um tile do caminho entre a entrada e a saída")
+	check(b.routes.size() < b.tiles.size() / 3, "os caminhos deviam ser poucos tiles, não o museu todo")
+
+
+func test_alarm_after_discovery() -> void:
+	await fresh()
+	guards_off()
+	var b: RefCounted = main.brain
+	var doorman: Node2D = main.get_node("Guards").get_children().filter(func(g): return g.role == "doorman")[0]
+	b.now = 1000.0
+	for i in b.tiles.size():
+		b.seen_at[i] = b.now
+	var way_out: int = b.post_rooms.find(main.room_of(main.tile_center(main.exit)))
+	doorman.post = (way_out + 1) % b.post_rooms.size()
+	var target: int = b.valuable.keys()[0]
+	var route: int = b.routes.keys()[0]
+	b.tune.alarm = 0.0
+	b.on_discovery()
+	check(b.staleness(target) == 0.0, "com o alarme a zero nada muda")
+	check(doorman.post != way_out, "com o alarme a zero o porteiro fica onde está")
+	b.tune.alarm = 1.0
+	b.on_discovery()
+	check(b.staleness(target) >= 1.0, "as outras peças devem ficar urgentes")
+	check(b.staleness(route) >= 1.0, "os caminhos para a saída devem ficar urgentes")
+	check(doorman.post == way_out, "o porteiro deve ir para a saída")
+	check(doorman.post_since == b.now, "o porteiro deve ficar o turno inteiro na saída")
+	# E é o jogo que avisa o cérebro, quando um guarda dá pela falta de uma peça.
+	for i in b.tiles.size():
+		b.seen_at[i] = b.now
+	var p: Node2D = main.targets[0]
+	main.steal(p)
+	main.discover(p, doorman)
+	check(b.staleness(target) >= 1.0, "a descoberta devia soar o alarme")

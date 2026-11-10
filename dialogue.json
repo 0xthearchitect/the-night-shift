@@ -1,5 +1,5 @@
 {
-	"_help": "Cada pergunta: reason = visit | radio | discovery | small_talk. answers = [texto, variação de suspeita]. {piece} = nome da peça (alguns já trazem \"The\", não escrever \"the {piece}\").",
+	"_help": "Cada pergunta: reason = visit | radio | discovery | small_talk. answers = [texto, variação de suspeita]. {piece} = nome da peça (alguns já trazem \"The\", não escrever \"the {piece}\"). role (opcional) = só esse tipo de guarda diz esta fala: runner | inspector | doorman.",
 	"questions": [
 		{"reason": "visit", "text": "Just checking in. All quiet on the monitors?", "answers": [
 			["Quiet as a tomb.", -4],
@@ -45,6 +45,36 @@
 			["Signed it at the start of the shift.", -3],
 			["The what?", 12],
 			["Later. Busy watching.", 4]
+		]},
+		{"reason": "small_talk", "role": "runner", "text": "Can't stop long, I've got six more rooms. Anything on the cameras?", "answers": [
+			["All clear. Keep moving.", -3],
+			["Why are you always running?", 7],
+			["Six? I count seven. Eight? Hold on.", 11]
+		]},
+		{"reason": "small_talk", "role": "runner", "text": "I did the whole west wing in four minutes. New record. You timing me?", "answers": [
+			["Four flat. Very impressive.", -4],
+			["Did you actually look at anything?", 8],
+			["I wasn't watching the west wing.", 14]
+		]},
+		{"reason": "small_talk", "role": "inspector", "text": "A display case was two centimetres off last night. Did you notice?", "answers": [
+			["I logged it. Cleaner's cart, probably.", -4],
+			["Two whole centimetres? Call the police.", 8],
+			["Which one? Who told you?", 13]
+		]},
+		{"reason": "small_talk", "role": "inspector", "text": "I check the valuable pieces twice a round. Can you zoom in on them for me?", "answers": [
+			["Already on it. Everything's in place.", -3],
+			["They're just old things, relax.", 9],
+			["Which pieces are the valuable ones, exactly?", 15]
+		]},
+		{"reason": "small_talk", "role": "doorman", "text": "Twenty years on these doors. Nobody gets in or out without me knowing.", "answers": [
+			["That's why I sleep well at night. Well, I don't sleep.", -3],
+			["What about the loading dock?", 12],
+			["Nobody? Not even for a minute?", 14]
+		]},
+		{"reason": "small_talk", "role": "doorman", "text": "This door's been opening a lot tonight. Who else has been in here?", "answers": [
+			["Just the rounds. It's in the log.", -3],
+			["Only you. And... only you.", 8],
+			["Why, who did you see?", 12]
 		]}
 	]
 }

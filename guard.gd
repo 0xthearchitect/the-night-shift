@@ -1,17 +1,26 @@
 extends Node2D
-# Guarda: patrulha por pontos e, quando precisa, vai à sala de segurança pelo A* e volta.
+# Guarda: patrulha (pontos fixos, ou vigias escolhidas pelo guard_brain.gd) e, quando precisa, vai à sala de segurança pelo A* e volta.
 # A lanterna desenhada é exatamente o que ele vê.
 
 const RAYS := 16
 
 enum State { PATROL, TRAVEL, IN_ROOM }
 
+const ROLE_COLOR := {"balanced": Color(0.25, 0.4, 0.9), "runner": Color(0.95, 0.55, 0.15), "inspector": Color(0.7, 0.35, 0.9), "doorman": Color(0.15, 0.7, 0.6)}
+
 @export var guard_name := "Guard"
+@export_enum("balanced", "runner", "inspector", "doorman") var role := "balanced"  # como decide a ronda (guard_brain.gd)
 @export var patrol: PackedVector2Array  # pontos em tiles globais
 @export var speed := 40.0
 @export var pause := 1.0
 @export var view_range := 96.0
 @export var fov_deg := 70.0
+@export var turn_speed := 150.0  # graus/s ao varrer com a lanterna
+
+var goal := -1  # vigia para onde vai (guard_brain.gd)
+var post := 0  # doorman: em qual dos postos está agora
+var post_since := 0.0
+var fresh := 0  # tiles que precisavam de ser vistos e a lanterna apanhou agora
 
 var facing := Vector2.DOWN
 var state := State.PATROL
@@ -48,13 +57,14 @@ func go_to_room(why: String) -> void:
 		push_error("%s: sem caminho para a sala de segurança" % name)
 		return
 	reason = why
+	goal = -1
 	_travel(route)
 
 
 func return_to_patrol() -> void:
 	reason = ""
 	show()
-	_travel(owner.path_to(global_position, Vector2i(patrol[_i])))
+	_travel(PackedVector2Array() if owner.smart_guards else owner.path_to(global_position, Vector2i(patrol[_i])))
 
 
 func enter_room() -> void:
@@ -80,13 +90,17 @@ func _physics_process(delta: float) -> void:
 	if _wait > 0.0:
 		_wait -= delta
 	elif state == State.PATROL:
-		if _step(_point(_i), delta):
+		if owner.smart_guards:
+			_watch(delta)
+		elif _step(_point(_i), delta):
 			_i = (_i + 1) % patrol.size()
 			facing = global_position.direction_to(_point(_i))
 			_wait = pause / (1.0 + owner.alert * owner.ALERT_PAUSE)
 	else:
 		if not _route.is_empty() and _step(_route[0], delta):
 			_route.remove_at(0)
+			if goal >= 0 and owner.brain.pointless(self):
+				_route.clear()  # outro guarda já lá vai, ou já viu aquilo
 		if _route.is_empty():
 			if reason != "":
 				owner.guard_at_door(self)
@@ -94,6 +108,19 @@ func _physics_process(delta: float) -> void:
 				state = State.PATROL
 	if visible:
 		_look()
+
+
+# Na vigia: varre o que falta ver daqui e depois escolhe a seguinte.
+func _watch(delta: float) -> void:
+	var look: Vector2 = owner.brain.stale_dir(self)
+	if look != Vector2.ZERO:
+		var turn := deg_to_rad(turn_speed) * delta
+		facing = facing.rotated(clampf(facing.angle_to(look), -turn, turn))
+		return
+	goal = owner.brain.pick(self)
+	if goal >= 0:
+		_travel(owner.path_to(global_position, owner.brain.tiles[goal]))
+	_wait = pause / (1.0 + owner.alert * owner.ALERT_PAUSE)
 
 
 # Avança para `target`; devolve true quando lá chega.
@@ -127,6 +154,8 @@ func _look() -> void:
 		var end := global_position + facing.rotated(lerpf(-half, half, float(k) / RAYS)) * sight()
 		_cone.append(_ray(space, end) - global_position)
 	queue_redraw()
+	if owner.brain:
+		fresh = owner.brain.see(global_position, facing, half)
 
 	if sees(owner.accomplice.global_position, space):
 		owner.caught()
@@ -146,5 +175,5 @@ func _draw() -> void:
 	var c := Color(1, 0.95, 0.6, 0.25)
 	for k in range(1, _cone.size() - 1):
 		draw_primitive([Vector2.ZERO, _cone[k], _cone[k + 1]], [c, c, c], [])
-	draw_circle(Vector2.ZERO, 5, Color(0.25, 0.4, 0.9))
+	draw_circle(Vector2.ZERO, 5, ROLE_COLOR[role])
 	draw_line(Vector2.ZERO, facing * 7, Color.WHITE, 2)

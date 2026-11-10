@@ -19,6 +19,7 @@ const KNOCK_TIME := 3.0  # "knock, knock" -> o guarda entra
 const IGNORE_RATE := 4.0  # suspeita/s com um guarda à espera e o jogador nas câmaras
 const TALK_RATE := 10.0  # suspeita/s extra enquanto guia o cúmplice ("fala sozinho")
 const VISIT_EVERY := Vector2(40, 70)  # segundos entre visitas de rotina
+const DOORMAN_VISITS := 0.7
 const WHERE_RIGHT := -5.0
 const WHERE_WRONG := 15.0
 
@@ -55,6 +56,9 @@ var active_room := Vector2i.ZERO:
 		$HUD/Radio.hide()
 
 @export var objective_count := 3  # ponytail: fixo até haver dificuldades
+@export var smart_guards := false  # false: patrulhas fixas (mapa tutorial); true: decide o guard_brain.gd
+var brain: RefCounted = null
+var on_caught := Callable()  # laboratório da IA: conta a captura em vez de acabar o jogo
 
 var targets: Array[Node2D] = []
 
@@ -74,6 +78,8 @@ func _ready() -> void:
 		p.target = true
 		targets.append(p)
 	_update_objectives()
+	if smart_guards:
+		brain = preload("res://guard_brain.gd").new(self)
 
 
 func piece_near(p: Vector2) -> Node2D:
@@ -165,6 +171,8 @@ func discover(p: Node2D, g: Node2D) -> void:
 	alert += 1.0
 	_calm_t = 0.0
 	add_suspicion(DISCOVERY_SUSPICION)
+	if brain:
+		brain.on_discovery()
 	news("%s noticed: %s is missing!" % [g.guard_name, p.title])
 	g.found_piece = p.title
 	if g.heading_to_room():
@@ -207,16 +215,21 @@ func end_talk() -> void:
 # 1 pergunta do motivo da visita + 1 "onde está X?" (estado real do museu) ou conversa.
 func conversation(g: Node2D) -> Array:
 	var lines := []
-	var own := questions.filter(func(q): return q.reason == g.reason)
+	var own := _lines(g.reason, g)
 	if own.is_empty():
-		own = questions.filter(func(q): return q.reason == "visit")
+		own = _lines("visit", g)
 	lines.append(_fill(own.pick_random(), g))
 	var others := $Guards.get_children().filter(func(o): return o != g and o.visible)
 	if others and randf() < 0.6:
 		lines.append(where_is(others.pick_random()))
 	else:
-		lines.append(_fill(questions.filter(func(q): return q.reason == "small_talk").pick_random(), g))
+		lines.append(_fill(_lines("small_talk", g).pick_random(), g))
 	return lines
+
+
+# As falas marcadas com "role" só saem desse tipo de guarda.
+func _lines(why: String, g: Node2D) -> Array:
+	return questions.filter(func(q): return q.reason == why and q.get("role", g.role) == g.role)
 
 
 func where_is(o: Node2D) -> Dictionary:
@@ -245,6 +258,8 @@ func unwatched_acc() -> bool:
 func _physics_process(delta: float) -> void:
 	if over:
 		return
+	if brain:
+		brain.now += delta
 	_visit_t -= delta
 	_calm_t += delta
 	if _calm_t > CALM_TIME:
@@ -269,9 +284,11 @@ func send_visit() -> void:
 	var gs := $Guards.get_children()
 	if room_guard or gs.any(func(g): return g.heading_to_room()):
 		return
-	var free := gs.filter(func(g): return g.state == g.State.PATROL)
+	var free := gs.filter(func(g): return g.state == g.State.PATROL or g.goal >= 0)
 	if free:
-		free.pick_random().go_to_room("visit")
+		# O doorman está de olho na sala: é quase sempre ele a passar por lá.
+		var posted := free.filter(func(g): return g.role == "doorman")
+		(posted if posted and randf() < DOORMAN_VISITS else free).pick_random().go_to_room("visit")
 
 
 func exit_pos() -> Vector2:
@@ -322,7 +339,9 @@ func cam_number(r: Vector2i) -> int:
 
 # Com um guarda na sala (à porta ou dentro), ele ouve o alerta pelo rádio: apanham os dois.
 func caught() -> void:
-	if room_guard:
+	if on_caught.is_valid():
+		on_caught.call()
+	elif room_guard:
 		_end("BUSTED!\nYour partner was caught while a guard was with you.")
 	else:
 		_end("EMPTY POCKETS\nYour partner was caught. You slip away with nothing.")
