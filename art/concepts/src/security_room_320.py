@@ -197,6 +197,29 @@ def figures():
     return im
 
 
+def chrome(d):
+    """O que não muda durante a conversa: a placa da suspeita, vazia, e o painel das respostas."""
+    mf.plate(d, *SUSP)  # a mesma placa da vista das câmaras, na parede
+    stamp_c(d, SUSP[0], SUSP[2], SUSP[1] + 3, 'SUSPICION', PAPER[1])
+    box(d, SUSP[0] + 3, SUSP[1] + 12, SUSP[2] - 3, SUSP[3] - 3, GLASS)
+    d.rectangle((0, PANEL, W, H), SHELL[0])
+    d.line((0, PANEL, W, PANEL), INK)
+    d.line((0, PANEL + 1, W, PANEL + 1), SHELL[3])
+
+
+def game_background(layers):
+    """Fundo para o jogo: a sala sem texto. O jogo escreve as horas, o balão, as respostas e a suspeita,
+    e põe estática no monitor, porque a conversar o jogador não vê as câmaras."""
+    im = Image.new('RGBA', (W, H))
+    for name in ('Parede', 'Mobilia', 'Secretaria', 'Personagens'):
+        im.alpha_composite(layers[name])
+    d = ImageDraw.Draw(im)
+    d.rectangle((11, 9, 43, 20), GLASS)  # mostrador do relógio
+    d.rectangle((MON[0] + 3, MON[1] + 3, MON[2] - 3, MON[3] - 5), GLASS)  # ecrã do monitor
+    chrome(d)
+    return im
+
+
 def ui():
     im, d = layer()
     bx0, by0, by1 = 58, 8, 42
@@ -213,16 +236,9 @@ def ui():
     stamp(d, bx0 + 6, by0 + 3, 'FRANK', RED)
     for i, line in enumerate(QUESTION):
         stamp(d, bx0 + 6, by0 + 13 + i * 10, line, INK)
-    # a mesma placa da suspeita da vista das câmaras, na parede
-    mf.plate(d, *SUSP)
-    stamp_c(d, SUSP[0], SUSP[2], SUSP[1] + 3, 'SUSPICION', PAPER[1])
-    box(d, SUSP[0] + 3, SUSP[1] + 12, SUSP[2] - 3, SUSP[3] - 3, GLASS)
+    chrome(d)
     d.rectangle((SUSP[0] + 4, SUSP[1] + 13, SUSP[0] + 4 + 16, SUSP[3] - 4), RED)
     stamp_c(d, SUSP[0] + 3, SUSP[2] - 3, SUSP[1] + 14, '23%', PAPER[3])
-    # respostas
-    d.rectangle((0, PANEL, W, H), SHELL[0])
-    d.line((0, PANEL, W, PANEL), INK)
-    d.line((0, PANEL + 1, W, PANEL + 1), SHELL[3])
     for i, text_ in enumerate(ANSWERS):
         y = PANEL + 3 + i * 13
         sel = i == 0
@@ -235,6 +251,7 @@ if __name__ == '__main__':
     layers = {'Parede': wall(), 'Mobilia': furniture(), 'Secretaria': desk(), 'Personagens': figures(), 'Dialogo': ui()}
     mf.W, mf.H = W, H
     mf.write_pxo(layers, ROOT / 'art/concepts/sala_seguranca_320.pxo')
+    game_background(layers).save(ROOT / 'art/gallery_test/security_room.png')
     flat = Image.new('RGBA', (W, H))
     for im in layers.values():
         flat.alpha_composite(im)

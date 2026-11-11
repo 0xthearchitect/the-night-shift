@@ -20,7 +20,6 @@ const KEY_OFF := Color("34323f")
 const KEYS := Rect2(FEED.position.x, 309, FEED.size.x, 13)
 const KEY_GAP := 2
 const SUSPICION_AT := Vector2(514, 109)
-const SUSPICION_TALKING := Vector2(514, 314)  # no chão da sala, longe dos monitores desenhados nela
 const NOISE_TIME := 0.18  # dura o salto de câmara, curto para não tapar quem está a fugir
 const SHIFT_STARTS_AT := 6420.0  # 01:47:00
 
@@ -136,9 +135,11 @@ func _ready() -> void:
 	door.add_theme_constant_override("line_spacing", 1)
 	door.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	door.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	# Virado para o guarda já não se olha para o monitor: a sala enche o ecrã todo (4x, como antes).
-	var talk: Control = _place("RoomView", Rect2(Vector2.ZERO, FEED.size))
-	talk.scale = Vector2(SCREEN) / FEED.size
+	# Virado para o guarda já não se olha para o monitor: a sala de 320x180 enche o ecrã a 2x.
+	var talk: Control = _place("RoomView", Rect2(Vector2.ZERO, Vector2(SCREEN) / 2))
+	talk.scale = Vector2(2, 2)
+	# por cima de tudo o que é das câmaras (notícias, avisos, porta): a conversar não se vê o monitor
+	talk.get_parent().move_child.call_deferred(talk, -1)
 
 
 func _process(delta: float) -> void:
@@ -162,9 +163,9 @@ func _process(delta: float) -> void:
 	var list: Label = main.get_node("HUD/Objectives")
 	list.visible = not main.room_view.visible
 	list.text = list.text.replace("  [L]", "")
-	var at := SUSPICION_TALKING if main.room_view.visible else SUSPICION_AT
-	main.get_node("HUD/SuspicionLabel").position = at
-	main.get_node("HUD/Suspicion").position = at + Vector2(0, 9)
+	# a conversar, a suspeita está na placa da parede da sala
+	for path in ["HUD/SuspicionLabel", "HUD/Suspicion"]:
+		main.get_node(path).visible = not main.room_view.visible
 	queue_redraw()
 
 

@@ -67,5 +67,22 @@ func _init() -> void:
 	await process_frame
 	await process_frame
 	assert(mon.FEED.encloses(msg.get_global_rect()), "a mensagem final sai do ecrã")
+	# Cada fala do guarda cabe em 2 linhas no balão da sala de segurança, senão tapa o boné do Frank;
+	# a reação ("Hm. Okay.") vai na linha do nome. E cada resposta cabe numa linha.
+	var rv = main.room_view
+	var longest_piece: String = titles[0]
+	var longest_name: String = ""
+	for guard in main.get_node("Guards").get_children() + main.get_node("Reserve").get_children():
+		if guard.guard_name.length() > longest_name.length():
+			longest_name = guard.guard_name
+	var said: Array = main.questions.map(func(q): return q.text.format({"piece": longest_piece}))
+	said.append("Have you seen %s? Not answering the radio." % longest_name)
+	said.append("Alright. Back to my rounds.")
+	for text: String in said:
+		assert(rv._wrap(text).size() <= rv.MAX_LINES, "não cabe no balão: " + text)
+	assert(rv.width(longest_name.to_upper() + "  ...Right.") <= rv.TEXT_W, "nome e reação não cabem numa linha")
+	for q in main.questions:
+		for a in q.answers:
+			assert(rv.width(a[0]) <= rv.ANSWER_W, "resposta não cabe numa linha: " + a[0])
 	print("GALLERY MONITOR OK")
 	quit()

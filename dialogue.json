@@ -22,16 +22,16 @@
 			["Wrong button. Sorry.", 6]
 		]},
 		{"reason": "radio", "text": "I was in the middle of my round. What do you need?", "answers": [
-			["Your camera froze for a second. Wanted to check you're okay.", -3],
+			["Your camera froze. Just checking you're okay.", -3],
 			["Nothing. Go back.", 12],
 			["Do you... like paintings?", 9]
 		]},
-		{"reason": "discovery", "text": "{piece} is GONE! How did you not see that on the cameras?!", "answers": [
+		{"reason": "discovery", "text": "{piece} is GONE! How did you miss it?!", "answers": [
 			["That camera's been glitching all night. I filed a report.", -2],
 			["I was... in the bathroom.", 10],
 			["What piece? Oh, THAT piece.", 15]
 		]},
-		{"reason": "discovery", "text": "Someone took {piece}. Were you watching that room?", "answers": [
+		{"reason": "discovery", "text": "Someone took {piece}. Were you watching?", "answers": [
 			["I saw a shadow near the east wing. Check there.", -2],
 			["I watch all rooms. Equally. At all times.", 9],
 			["Maybe it was never there?", 14]
@@ -46,32 +46,32 @@
 			["The what?", 12],
 			["Later. Busy watching.", 4]
 		]},
-		{"reason": "small_talk", "role": "runner", "text": "Can't stop long, I've got six more rooms. Anything on the cameras?", "answers": [
+		{"reason": "small_talk", "role": "runner", "text": "Six more rooms to go. Anything on the cameras?", "answers": [
 			["All clear. Keep moving.", -3],
 			["Why are you always running?", 7],
 			["Six? I count seven. Eight? Hold on.", 11]
 		]},
-		{"reason": "small_talk", "role": "runner", "text": "I did the whole west wing in four minutes. New record. You timing me?", "answers": [
+		{"reason": "small_talk", "role": "runner", "text": "West wing in four minutes. New record! You timing me?", "answers": [
 			["Four flat. Very impressive.", -4],
 			["Did you actually look at anything?", 8],
 			["I wasn't watching the west wing.", 14]
 		]},
-		{"reason": "small_talk", "role": "inspector", "text": "A display case was two centimetres off last night. Did you notice?", "answers": [
+		{"reason": "small_talk", "role": "inspector", "text": "A case was two centimetres off last night. Did you notice?", "answers": [
 			["I logged it. Cleaner's cart, probably.", -4],
 			["Two whole centimetres? Call the police.", 8],
 			["Which one? Who told you?", 13]
 		]},
-		{"reason": "small_talk", "role": "inspector", "text": "I check the valuable pieces twice a round. Can you zoom in on them for me?", "answers": [
+		{"reason": "small_talk", "role": "inspector", "text": "I check the valuables twice a round. Zoom in on them?", "answers": [
 			["Already on it. Everything's in place.", -3],
 			["They're just old things, relax.", 9],
 			["Which pieces are the valuable ones, exactly?", 15]
 		]},
-		{"reason": "small_talk", "role": "doorman", "text": "Twenty years on these doors. Nobody gets in or out without me knowing.", "answers": [
+		{"reason": "small_talk", "role": "doorman", "text": "Twenty years on these doors. Nobody slips past me.", "answers": [
 			["That's why I sleep well at night. Well, I don't sleep.", -3],
 			["What about the loading dock?", 12],
 			["Nobody? Not even for a minute?", 14]
 		]},
-		{"reason": "small_talk", "role": "doorman", "text": "This door's been opening a lot tonight. Who else has been in here?", "answers": [
+		{"reason": "small_talk", "role": "doorman", "text": "This door's been busy tonight. Who else came in?", "answers": [
 			["Just the rounds. It's in the log.", -3],
 			["Only you. And... only you.", 8],
 			["Why, who did you see?", 12]

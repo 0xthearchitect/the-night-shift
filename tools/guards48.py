@@ -219,7 +219,12 @@ kSTSszzzzzzzsssk.
 000.mM..Mm.000
 .....MmMm.....
 ..yi......333.
-..Yy..........""", up=SEAM_NARROW, side="""
+..Yy..........""", ddown="""
+......MmMmM..
+000...mM.Mm00
+.......MmM...
+..yi.........
+..Yy.........""", dup=SEAM_NARROW, up=SEAM_NARROW, side="""
 ..........
 ...0000...
 ......MmM.
@@ -292,7 +297,13 @@ kZZZZtt0000kszzzzzk
 .....v..v.....
 wwwwwwwwwwwwww
 EEEEEEEEEEEEEE
-..............""", up="""
+..............""", ddown="""
+.......kvvk...
+......v...v...
+.......v.v....
+wwwwwwwwwwwwww
+EEEEEEEEEEEEEE
+..............""", dup=None, up="""
 ..............
 ..............
 ..............
@@ -427,7 +438,16 @@ k9999999999999999k
 ......cC......
 ......cC......
 ....LLLLLL....
-....LLyyLL....""", up="""
+....LLyyLL....""", ddown="""
+.......cCCc...
+........cC....
+........cC....
+..yi....cC....
+..Yy....cC....
+........cC....
+........cC....
+....LLLLLLLL..
+....LLLLyyLL..""", dup=None, up="""
 .....cCCc.....
 ..............
 ..............
@@ -519,7 +539,22 @@ GGGGGGGzsGGGGGGG
 ......00......
 ......00......
 ......00......
-......00......""", up="""
+......00......""", ddown="""
+333........333
+.333...yi.333.
+...3...Yy.3...
+........00....
+........00....
+........00....
+........00....
+......33003...
+........00....
+........00....
+........00....
+........00....
+........00....
+........00....
+........00....""", dup=None, up="""
 333......333..
 .333333333333.
 ..............
@@ -600,7 +635,17 @@ yyyy...........yyyy
 .....Yy............
 .........y.y.......
 ...................
-.........y.y.......""", up="""
+.........y.y.......""", ddown="""
+.................
+yyyy...........yy
+.....yi...y.y....
+.....Yy..........
+..........y.y....
+.................
+..........y.y....""", dup="""
+...............
+...............
+333333333333333""", up="""
 ................
 ................
 3333333333333333""", side="""
@@ -666,7 +711,285 @@ kShhhhhhDDDDDDDDTk
 .....kkkkkkkkkkkkkk..""")),
 }
 
-NAVY_TRIM = {v: getattr(rig, f'DECO_{v.upper()}').replace('0', 'n') for v in ('down', 'up', 'side')}
+# Diagonais (três quartos), com a mesma lógica das do Frank: a cara desliza para a direita, o olho de lá fica com duas colunas
+# e o nariz vai para a borda; de costas aparece só a ponta da cara do lado para onde olha.
+DIAG = dict(
+    walt=dict(ddown="""
+....kkkkkkkk.....
+..kkZZZZZZttkk...
+.kZZZZZZZiyttt0k.
+.kZZZZZZZyYtt00k.
+.kZZZZZZttt0000k.
+.kyYyYyYyYyYyYYk.
+.k99999999999999k
+.k89999999999999k
+.k8SShhhhSShhhSk.
+.k8zssssssssssSk.
+kSTzsssssssssssSk
+kSTzsssssssssSSSk
+.kSz8888sSSs8888k
+..kS888888888888k
+...kqq88888888qk.
+....kkkkkkkkkkk..""", dup="""
+....kkkkkkkk.....
+..kkZZZZZtttkk...
+.kZZZZZZZttt00k..
+.kZZZZZZttt000k..
+.kZZZZZttt0000k..
+.kYYYYYYYYYYYYk..
+.k0000000000099kk
+.khhhhhhhhhhq999k
+SkhhhhhhhhhqqSk..
+SkqhqhhqhqqSqSSk.
+.ksqssqssqSSSSSk.
+..kssssssSSSSS8k.
+..kssssssSSST88k.
+...kSSSSSSST88k..
+....kkkkkkkkkk..."""),
+    pearl=dict(ddown="""
+.....kkkkkkkk......
+...kkZZZZZZtttkk...
+..kZZZZZZZZtttt0k..
+.kZZZZZZZZZtttt000k
+.kZZZZZZnNNNnnn000k
+kZZZZZZZNNNiynn000k
+kZZZZZZnnnnnnnn000k
+kZZZZkkkkkkkkkkkk0k
+kZZZZkShhhSShhSSk0k
+kZZZZkzssssssssSk0k
+kZZZZkzssssssssSk0k
+.kZZMkzssssSSssSk0k
+.kZZZkzssssssssSk0k
+..kZZkzsssuuuusSkk.
+....kkkSSSSSSSSSk..
+......kkkkkkkkkk...""", dup="""
+.....kkkkkkkk......
+...kkZZZZZZtttkk...
+..kZZZZZZZZtttt0k..
+.kZZZZZZZZtttt0000k
+.kZZZZZnNNNnnn0000k
+kZZZZZZNNNNnnn0000k
+kZZZZZnnnnnnnn0000k
+kZZZZZZZZZtttt0000k
+kZZZZZZZZtttt00000k
+kZZZZZZZtttt00000Sk
+kZZZZZZtttt000000Sk
+.kZZZZZttt000000MSk
+.kZZZZttt0000000Sk.
+..kZZZtt000000kkk..
+...kkkkkkkkkkkk...."""),
+    gus=dict(ddown="""
+....kkkkkkkk.....
+..kkZZZZZZtttkk..
+.kZZZZZZZZZttt0k.
+.kZZZZZZkkkkt00k.
+.kZZZZZkhhhhk00k.
+.kZZZZZkkkkkkt0k.
+kkyyyyyyyyyyyyYYk
+k000hhhhhhhhhhDk.
+kkhSSShhhSSShhSk.
+.khzssssssssssSk.
+.kTzsssssssssssSk
+.kTzsssssssssSSSk
+..kzssTsssssTsSk.
+..kzssswwwwssSk..
+...kSSSSSSSSSk...
+....kkkkkkkkk....""", dup="""
+....kkkkkkkk.....
+..kkZZZZZtttkk...
+.kZZZZZZZZttt0k..
+.kZZZZZZZttt00k..
+.kZZZZZZttt000k..
+.kyyyyyyyyyyYYk..
+k00000000000000k.
+kk000000000000k..
+.khhhhhhhhhhDDSk.
+.khhhhhhhhhDDDSk.
+SkhhhhhhhhDDDDSSk
+.khhhhhhhDDDDDSk.
+..khhhhhDDDDDSk..
+..kSsssssssSTk...
+...kSSSSSSSTk....
+....kkkkkkkk....."""),
+    rookie=dict(ddown="""
+.....kkkkkkkk......
+...kkZZZZZZZttkk...
+..kZZZZZZZZZZttt0k.
+.kZZZZZZZZiiZttt0k.
+.kZZZZZZZZyyZtt00k.
+.kZZZZZZZZZZttt00k.
+.kZZZZZZZZZttt000k.
+kyyyyyyyyyyyyyyyYYk
+k99999999999999999k
+.kkhzssssssssssSkk.
+..khzssssssssssSk..
+..kTzsssssssssssSk.
+..kTzsssssssssSSSk.
+..khzss8s8ss8ssSk..
+..khzssssTTTTssSk..
+...kSSSSSSSSSSSk...
+....kkkkkkkkkkk....""", dup="""
+.....kkkkkkkk......
+...kkZZZZZZtttkk...
+..kZZZZZZZZZttt0k..
+.kZZZZZZZZZZttt0k..
+.kZZZZZZZZZZttt0k..
+.kZZZZZZZZZttt00k..
+.kZZZZZZZZttt000k..
+.kYYYYYYYYYYYYYYk..
+.k00000000000099kk.
+..kk00000000000999k
+..khhhhhhhhhDDDSk..
+..khhDhhhhDhhDDSSk.
+..khhhhhhhhDDDDSk..
+...khhhhhhDDDDSk...
+...kSssssssSTk.....
+....kkkkkkkkk......"""),
+    dolores=dict(ddown="""
+.....kkkk........
+....kZZt0k.......
+....kZt00k.......
+...kkkkkkkkkkk...
+..kZZZZZZZttt0k..
+.kZZZZZZZZttt00k.
+.kZZZZZZZttt000k.
+.kZZZZtttt00000k.
+.kZtSGGGGGGGGGGGG
+.kZGGGsssGGssGSk.
+.kZTzGsssGGssGSk.
+.kZtzGGGGGGGGGSSk
+..kZzssssssssSk..
+..ktzsssuuuusSk..
+...kSSSSSSSSSk...
+....kkkkkkkkk....""", dup="""
+.....kkkk........
+....kZZt0k.......
+....kZt00k.......
+...kkkkkkkkkk....
+..kZZZZZZttt0k...
+.kZZZZZZZttt00k..
+.kZZZZZZttt000k..
+.kZZZZZttt0000k..
+.kZZZZttt00000k..
+.kZZZZtt00000GGGk
+.kZZZtt000000SSk.
+.kZZtt0000000Sk..
+..kt00000000Sk...
+...kSSSSSSTk.....
+....kkkkkkkk....."""),
+    night_owl=dict(ddown="""
+......k..k.k.....
+....kkZkkZkZkk...
+..kkZZZZZZZZZZk..
+.kZZZZZZZZZttttk.
+.kZZZZZZZZZZttt0k
+kZZZZZZZtttt0000k
+.kZZZZtttt000000k
+.kkZZZtt0000000kk
+.kZzSSSSSSSSSSSk.
+.kZzssGGGssGGsSk.
+.kZGGGBBBGGBBGSk.
+.kZTzGBBBGGBBGSSk
+.kZtzsGGGssGGSSSk
+..kzssDDDssDDsSk.
+..kzsssaaaassSk..
+...kSSSSSSSSSk...
+....kkkkkkkkk....""", dup="""
+......k..k.k.....
+....kkZkkZkZkk...
+..kkZZZZZZZZZZk..
+.kZZZZZZZZttttk..
+.kZZZZZZZZZttt0k.
+kZZZZZZtttt0000k.
+.kZZZtttt000000k.
+.kZZZttt000000k..
+.kZZtttZ00000tk..
+.kZZZtt000t00GGk.
+.kZZtt000000tSSk.
+.kZZtt00000t0Sk..
+..kZt00t0000Sk...
+..kSsssssssSTk...
+...kSSSSSSSTk....
+....kkkkkkkk....."""),
+    big_tony=dict(ddown="""
+......kkkkkkkk.....
+....kkZZZZZZtttkk..
+...kZZZZZZZZZttt0k.
+...kZZZZZZZiitt00k.
+...kZZZZZZZyytt00k.
+...kZZZZZZZZttt00k.
+...kyyyyyyyyyyyYYk.
+.k9999999999999999k
+..kh9999999999999k.
+..khzsssssssssssSk.
+..khkkkkkkkkkkkkkk.
+..kTkkkvkkkkkvkkkk.
+..kTzskkkksskkkSSk.
+..k88sssssssSSSs8k.
+..k88888888888888k.
+..k8888888qq88888k.
+...k88888888888qk..
+....kkkkkkkkkkkk...""", dup="""
+.....kkkkkkkk......
+...kkZZZZZZtttkk...
+..kZZZZZZZZZttt0k..
+..kZZZZZZZZZtt00k..
+..kZZZZZZZZZtt00k..
+..kZZZZZZZttt000k..
+..kYYYYYYYYYYYYYk..
+.k000000000000099kk
+.khhhhhhhhhhDDD999k
+.khhhhhhhhhDDDDDSk.
+.khhhhhhhhDDDDDDSk.
+kShhhhhhhDDDDDDDTSk
+kShhhhhhDDDDDDDDT8k
+.khhhhhhDDDDDDDD88k
+..kSSsssssssSST88k.
+...kkkkkkkkkkkkkk.."""),
+    marge=dict(ddown="""
+.......kkkkkk......
+......kNNNNnnk.....
+.....kNNNiyNnnk....
+...kkkkkkkkkkkkkk..
+..kZZkZZZZZttkttk..
+.kZZZZZZZZZttttt0k.
+kZZZZZZZZZttttt000k
+kZZZZZtttttt000000k
+kZZtZZZttt00000t00k
+kZtZZZZttt0000t000k
+kZZtkSShhSSShhSSktk
+kZZtkzsssssssssSk0k
+kZtZkzsssssssssSk0k
+kZtZkzsspsSSpssSk0k
+.kZtkzsssssssssSk0k
+.kZtkzsssuuuussSk0k
+..kkkkSSSSSSSSSkkk.
+......kkkkkkkkk....""", dup="""
+......kkkkkk.......
+.....kNNNNnnk......
+....kNNNNNnnnk.....
+..kkkkkkkkkkkkkkk..
+..kZZkZZZZttkZttk..
+.kZZZZZZZZtttttt0k.
+kZZZZZZZZttttt0000k
+kZZZZtZZZtttt0t000k
+kZZtZZZttZtt00t000k
+kZZZZtZZZtt0t00000k
+kZZtZZZttZtt00t00Sk
+kZZZZtZZZtt0t0000Sk
+kZtZZZttZtt00t000Sk
+.kZZtZZZtt0t000tSk.
+.kZtZZttZt00t000Sk.
+..kkZZtZZtt00kkkk..
+....kkkkkkkkkk....."""),
+)
+for _n, _h in DIAG.items():
+    ROSTER[_n]['head'] = {**ROSTER[_n]['head'], **_h}
+for _spec in ROSTER.values():
+    if _spec.get('deco', {}).get('dup', 0) is None:  # de costas o tronco em três quartos é igual ao de costas
+        _spec['deco']['dup'] = _spec['deco']['up']
+
+NAVY_TRIM = {v: getattr(rig, f'DECO_{v.upper()}').replace('0', 'n') for v in ('down', 'up', 'side', 'ddown', 'dup')}
 ROSTER['marge']['deco'] = NAVY_TRIM
 ROSTER['pearl']['pal']['n'] = '1f2b55'
 COMMON = dict(pelvis=True, up_sym=True, up_swap=True, seal=True)

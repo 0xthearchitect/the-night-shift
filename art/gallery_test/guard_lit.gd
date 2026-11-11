@@ -11,13 +11,18 @@ const ANIMS := {  # linha da folha e número de frames
 	"idle_down": [0, 24], "idle_up": [1, 24], "idle_side": [2, 24],
 	"walk_down": [3, 8], "walk_up": [4, 8], "walk_side": [5, 8],
 	"alert_down": [6, 9], "alert_up": [7, 9], "alert_side": [8, 9],
+	# três quartos, virado à direita; só quem já as tem desenhadas (a folha é mais alta)
+	"idle_ddown": [9, 24], "idle_dup": [10, 24], "walk_ddown": [11, 8], "walk_dup": [12, 8], "alert_ddown": [13, 9], "alert_dup": [14, 9],
 }
-const TORCH := {"down": Vector2(9, -2), "up": Vector2(-9, -7), "side": Vector2(15, -8)}  # onde está a lente no Frank; de costas é a outra mão
+const TORCH := {"down": Vector2(9, -2), "up": Vector2(-9, -7), "side": Vector2(15, -8), "ddown": Vector2(17, -4), "dup": Vector2(5, -12)}  # onde está a lente no Frank; de costas é a outra mão, e na diagonal de costas a luz sai à frente dele, junto ao ombro
 const BUILD := {  # ombros mais largos (x) e pernas mais compridas (y) que o Frank mudam a lente; tem de bater com tools/guards48.py
 	"marge": Vector2(1, 0), "pearl": Vector2(0, 1), "gus": Vector2(-1, 2), "rookie": Vector2(0, -2),
 	"dolores": Vector2(-1, -1), "night_owl": Vector2(-1, 1), "big_tony": Vector2(2, 2),
 }
-const TURN_MARGIN := 1.2  # a varrer na diagonal, sem isto o sprite ficava a saltar entre direções
+# Ângulo do desenho (0 = direita, 90 = baixo), vista e se se espelha. Sem diagonais ficam só as quatro retas.
+const DIRS := [[0.0, "side", false], [45.0, "ddown", false], [90.0, "down", false], [135.0, "ddown", true],
+	[180.0, "side", true], [-135.0, "dup", true], [-90.0, "up", false], [-45.0, "dup", false]]
+const TURN_MARGIN := 5.0  # graus a mais antes de trocar: a varrer, sem isto o sprite ficava a saltar entre direções
 const VIS_RAYS := 48
 const PAST := 5.0  # a luz pinta um pouco do obstáculo onde bate; só visual
 const NIGHT := Vector3(0.46, 0.58, 0.50)  # tem de ser a cor do CanvasModulate do nível
@@ -41,6 +46,7 @@ var caught_thief := false
 var _last := Vector2.ZERO
 var _moving := false
 var _face := "down"
+var _diag := false
 var _t := 0.0
 
 
@@ -49,6 +55,7 @@ func _ready() -> void:
 	var id := guard_name.to_lower().replace(" ", "_")
 	sheet = load("res://art/gallery_test/guards/%s.png" % id)
 	_build = BUILD.get(id, Vector2.ZERO)
+	_diag = sheet.get_height() > 9 * CELL
 	_beam = Beam.new()
 	_beam.z_as_relative = false
 	_beam.z_index = 2  # por cima de tudo o que a luz toca: lê o ecrã e devolve-lhe a cor
@@ -77,17 +84,22 @@ func _process(delta: float) -> void:
 
 
 func _turn() -> void:
-	var x := absf(facing.x)
-	var y := absf(facing.y)
-	if _face == "side":
-		if y > x * TURN_MARGIN:
-			_face = "down" if facing.y > 0 else "up"
-	elif x > y * TURN_MARGIN:
-		_face = "side"
-	elif y > 0:
-		_face = "down" if facing.y > 0 else "up"
-	if _face == "side" and x > 0.01:
-		flip = facing.x < 0
+	if facing.length() < 0.01:
+		return
+	var dirs := DIRS if _diag else DIRS.filter(func(d): return not d[1].begins_with("d") or d[1] == "down")
+	var half := 180.0 / dirs.size()
+	var now := facing.angle()
+	for d in dirs:  # continua na mesma vista enquanto a luz não sair dela com folga
+		if d[1] == _face and (d[2] == flip or _face in ["down", "up"]):
+			if absf(angle_difference(deg_to_rad(d[0]), now)) <= deg_to_rad(half + TURN_MARGIN):
+				return
+	var best: Array = dirs[0]
+	for d in dirs:
+		if absf(angle_difference(deg_to_rad(d[0]), now)) < absf(angle_difference(deg_to_rad(best[0]), now)):
+			best = d
+	_face = best[1]
+	if _face not in ["down", "up"]:
+		flip = best[2]
 
 
 func _frame() -> int:
@@ -103,9 +115,9 @@ func _look() -> void:
 	var space := get_world_2d().direct_space_state
 	var half := deg_to_rad(fov_deg) / 2.0
 	var r := sight()
-	var wider: float = {"down": _build.x, "up": -_build.x, "side": 0.0}[_face]
+	var wider: float = {"down": _build.x, "up": -_build.x, "side": 0.0, "ddown": _build.x, "dup": -_build.x}[_face]
 	var apex: Vector2 = TORCH[_face] + Vector2(wider, -_build.y)
-	var mirrored := flip and _face == "side"  # só o desenho de lado é que se espelha
+	var mirrored := flip and _face not in ["down", "up"]  # de frente e de costas não se espelha
 	var fan := PackedVector2Array([Vector2(-apex.x if mirrored else apex.x, apex.y)])  # só o desenho: vê a partir da origem
 	for k in VIS_RAYS + 1:
 		var dir := facing.rotated(lerpf(-half, half, float(k) / VIS_RAYS))
@@ -121,10 +133,10 @@ func _look() -> void:
 
 
 func _draw() -> void:
-	var side := _face == "side"
-	if side and flip:
+	if flip and _face not in ["down", "up"]:
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2(-1, 1))
-	# de lado o corpo está na coluna 22, porque a lanterna pesa à direita
+	# o corpo está na coluna 22 de lado e 23 nas diagonais, porque a lanterna pesa à direita
 	var src := Rect2(_frame() * CELL, ANIMS[anim][0] * CELL, CELL, CELL)
-	draw_texture_rect_region(sheet, Rect2(-22 if side else -24, TOP, CELL, CELL), src)
+	var x: int = {"side": -22, "ddown": -23, "dup": -23}.get(_face, -24)
+	draw_texture_rect_region(sheet, Rect2(x, TOP, CELL, CELL), src)
 	draw_set_transform(Vector2.ZERO)
