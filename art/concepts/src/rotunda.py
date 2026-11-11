@@ -230,6 +230,7 @@ ns['plant'](4*T + 8, 11*T + 14); ns['plant'](25*T + 8, 11*T + 14)
 celestial_globe(11, 10); armillary(17, 10)
 long_bench(2, 14, 4); long_bench(24, 14, 4)
 
+TOPDOWN = True  # lógica top-down: objetos altos só bloqueiam na base e passa-se por trás deles; estrados bloqueiam inteiros
 extra = mitre(L, 11, 5, 2, 2) + mitre(L, 17, 5, 2, 2) + mitre(L, 11, 10, 2, 2) + mitre(L, 17, 10, 2, 2)
 extra += mitre(L, 2, 14, 4, 1) + mitre(L, 24, 14, 4, 1) + [(3, 4), (26, 4), (4, 11), (25, 11)]
 pieces = [(7, 5)]  # The Crying Moon, no espaço livre entre o relógio e o planetário (no jogo original estava em (13,6), colada ao estrado)

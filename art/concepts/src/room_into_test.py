@@ -20,10 +20,12 @@ floor_im = L['Chao'].copy(); floor_im.alpha_composite(L['Tapete'])
 wall_im = Image.new('RGBA', floor_im.size)
 for k in ('Paredes', 'Quadros', 'Sombras'): wall_im.alpha_composite(L[k])
 over_im = Image.new('RGBA', floor_im.size)
+topdown = ns.get('TOPDOWN', False)
 for y in range(17):
     for x in range(30):
         cell = L['Objetos'].crop((x*T, y*T, x*T+T, y*T+T))
-        (wall_im if (x, y) in solid else over_im).alpha_composite(cell, (x*T, y*T))
+        # TOPDOWN: o objeto inteiro é objeto alto (passa-se por trás dele); a colisão fica só na base, no extra da sala
+        (over_im if topdown or (x, y) not in solid else wall_im).alpha_composite(cell, (x*T, y*T))
 
 OUTD = REPO/'art/gallery_test'
 ACOLS, SRC = 32, 2

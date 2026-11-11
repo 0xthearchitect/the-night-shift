@@ -167,7 +167,10 @@ frame_rack(24, 12, 4)
 pallet(15, 4)
 long_crate(11, 14, 4)
 
-extra = mitre(L, 2, 4, 4, 2) + mitre(L, 8, 4, 3, 2) + mitre(L, 20, 4, 6, 2)
-extra += mitre(L, 6, 11, 2, 3) + mitre(L, 19, 11, 3, 2) + mitre(L, 24, 12, 4, 2) + mitre(L, 15, 4, 2, 2) + mitre(L, 11, 14, 4, 1)
+# Lógica top-down: cada objeto só bloqueia na base, onde assenta no chão; por trás da parte de cima passa-se,
+# e o objeto desenha-se por cima de quem lá está (o over_fade.gd trata disso). As linhas de cima ficam livres.
+TOPDOWN = True
+extra = mitre(L, 2, 5, 4, 1) + mitre(L, 8, 5, 3, 1) + mitre(L, 20, 5, 6, 1)  # estantes: a base é a linha de baixo
+extra += mitre(L, 6, 13, 2, 1) + mitre(L, 19, 12, 3, 1) + mitre(L, 24, 13, 4, 1) + mitre(L, 15, 5, 2, 1) + mitre(L, 11, 14, 4, 1)
 finish('storage', 'CAM 02 · Storage', L, g, extra, [], [(29, 8)])
 PIECES = {}

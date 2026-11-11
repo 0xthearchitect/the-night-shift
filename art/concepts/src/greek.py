@@ -206,6 +206,7 @@ broken_column(19, 38, capital=True)
 broken_column(23, 18)
 broken_column(27, 28, vase=(KYLIX, (0, 1, 8), None))
 
+TOPDOWN = True  # lógica top-down: objetos altos só bloqueiam na base e passa-se por trás deles; estrados bloqueiam inteiros
 extra = mitre(L, 5, 5, 6, 1) + mitre(L, 19, 11, 6, 1) + [(c, 14) for c in COLS if c != 7]
 pieces = [(7, 14)]  # Amphora of Regret: a pedido, no lugar do toco da coluna 7 (no jogo estava em (13,10))
 finish('greek', 'CAM 13 · Greek', L, g, extra, pieces, [(0, 8), (15, 0), (15, 16)])

@@ -189,6 +189,7 @@ def handscroll_case(x0, y0, w):
 
 handscroll_case(4, 13, 6)
 
+TOPDOWN = True  # lógica top-down: objetos altos só bloqueiam na base e passa-se por trás deles; estrados bloqueiam inteiros
 extra = mitre(L, 4, 4, 1, 3) + mitre(L, 9, 4, 1, 3) + mitre(L, 20, 10, 1, 5) + mitre(L, 25, 10, 1, 5) + mitre(L, 4, 13, 6, 1)
 pieces = [(13, 6), (17, 10)]  # Jade Noodle e Ming-ish Vase, onde estão no jogo
 finish('asian', 'CAM 12 · Asian Art', L, g, extra, pieces, [(15, 0), (29, 8)])

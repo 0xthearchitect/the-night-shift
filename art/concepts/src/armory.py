@@ -380,6 +380,7 @@ for x, pal, ex in ((3, STEEL, 'halberd'), (6, BLACK, None), (9, STEEL, 'plume'),
     armour(x, 14, pal, ex, -1)
     armour(29 - x, 14, pal, ex, 1)  # simétricas em relação ao centro da sala  # depois do estrado: estão à frente dele
 
+TOPDOWN = True  # lógica top-down: objetos altos só bloqueiam na base e passa-se por trás deles; estrados bloqueiam inteiros
 extra = mitre(L, 18, 5, 8, 1) + mitre(L, 4, 11, 8, 1) + [(x, 14) for x in (3, 6, 9, 12, 18, 21, 24, 27)]
 extra += [(4, 5), (5, 5), (7, 5), (27, 8)] + mitre(L, 21, 11, 4, 2)
 pieces = [(13, 10), (17, 6)]  # Sword of Mild Damage e Helmet of Sir Lancelittle, onde estão no jogo

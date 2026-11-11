@@ -252,8 +252,9 @@ for k, (dx, lid) in enumerate(((-11, 'wig'), (-4, 'ochre'), (3, 'gold'), (10, 't
     outlined(jar)
 ns['plant'](12*T + 8, 15*T + 14); ns['plant'](18*T + 8, 15*T + 14)
 
+TOPDOWN = True  # lógica top-down: objetos altos só bloqueiam na base e passa-se por trás deles; estrados bloqueiam inteiros
 extra = cells2([(3, 4), (25, 4)]) + mitre(L, 13, 4, 4, 2) + [(10, 5), (19, 5), (8, 6), (21, 6), (8, 10), (21, 10), (12, 15), (18, 15)]
-extra += mitre(L, 2, 12, 8, 2) + mitre(L, 18, 12, 6, 2) + mitre(L, 25, 12, 2, 2)
+extra += mitre(L, 2, 13, 8, 1) + mitre(L, 18, 12, 6, 2) + mitre(L, 25, 12, 2, 2)
 pieces = [(12, 6), (17, 10)]  # Grumpy Cat Mummy e The Golden Duck, onde estão no jogo
 
 finish('egypt', 'CAM 03 · Egypt', L, g, extra, pieces, [(0, 8), (29, 8), (15, 16)])

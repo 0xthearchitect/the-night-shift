@@ -138,6 +138,7 @@ for x0 in (4, 23):  # e na da frente
 vitrine(4*T+2, 13*T-6, 44, ns['coins'], 26); vitrine(23*T+2, 13*T-6, 44, necklace, 26)
 chest(2, 15); chest(26, 15)
 
+TOPDOWN = True  # lógica top-down: objetos altos só bloqueiam na base e passa-se por trás deles; estrados bloqueiam inteiros
 extra = mitre(L, 4, 4, 3, 2) + mitre(L, 23, 4, 3, 2) + mitre(L, 4, 11, 3, 2) + mitre(L, 23, 11, 3, 2)
 extra += [(10, 5), (19, 5), (2, 15), (3, 15), (26, 15), (27, 15)]
 pieces = [(13, 6), (17, 10)]  # Ruby Scarab e The Duchess's Tiara, onde estão no jogo

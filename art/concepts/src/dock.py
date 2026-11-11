@@ -185,6 +185,7 @@ wrapped_pallet(3, 12, 3, 3)
 forklift(19, 12, 4, 3)
 bust_crate(25, 12, 3, 3)
 
-extra = mitre(L, 3, 4, 4, 1) + mitre(L, 3, 12, 3, 3) + mitre(L, 19, 12, 4, 3) + mitre(L, 25, 12, 3, 3)
+TOPDOWN = True  # lógica top-down: objetos altos só bloqueiam na base e passa-se por trás deles; estrados bloqueiam inteiros
+extra = mitre(L, 3, 4, 4, 1) + mitre(L, 3, 14, 3, 1) + mitre(L, 19, 14, 4, 1) + mitre(L, 25, 14, 3, 1)
 extra += [(29, 7), (29, 8), (29, 9)]  # o portão desenha-se aberto, mas continua a ser parede: sai-se em (28,8)
 finish('dock', 'CAM 11 · Loading Dock', L, g, extra, [(28, 8)], [(0, 8)])

@@ -125,6 +125,7 @@ ns['amphora'](*spot(BLOCKS[6]))
 ns['statue'](*spot(BLOCKS[7]), M)
 ns['plant'](12*T + 8, 15*T + 14); ns['plant'](18*T + 8, 15*T + 14)
 
+TOPDOWN = True  # lógica top-down: objetos altos só bloqueiam na base e passa-se por trás deles; estrados bloqueiam inteiros
 extra = cells2(BLOCKS) + [(12, 15), (18, 15)]
 pieces = [(12, 6), (18, 10)]  # Bust of Nobody e The Tired Thinker, onde estão no jogo
 finish('sculpture', 'CAM 05 · Sculpture', L, g, extra, pieces, [(0, 8), (29, 8), (15, 16)])

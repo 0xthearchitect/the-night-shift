@@ -187,5 +187,6 @@ for x in range(24*T + 2, 25*T - 2):  # tapete cinzento de serviço
     for y in range(15*T + 4, 16*T):
         px(L['Tapete'], x, y, C['steel'] if (x + y) % 3 else C['stone3'])
 
-extra = mitre(L, 3, 4, 6, 1) + mitre(L, 21, 4, 6, 1) + mitre(L, 3, 12, 2, 2) + mitre(L, 10, 12, 2, 2) + mitre(L, 19, 11, 2, 2)
+TOPDOWN = True  # lógica top-down: objetos altos só bloqueiam na base e passa-se por trás deles; estrados bloqueiam inteiros
+extra = mitre(L, 3, 4, 6, 1) + mitre(L, 21, 4, 6, 1) + mitre(L, 3, 13, 2, 1) + mitre(L, 10, 13, 2, 1) + mitre(L, 19, 12, 2, 1)
 finish('lobby', 'CAM 14 · Lobby', L, g, extra, [(15, 15), (24, 15)], [(15, 0)])

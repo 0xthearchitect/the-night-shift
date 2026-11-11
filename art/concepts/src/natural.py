@@ -272,8 +272,9 @@ def mammoth(x0, y0, w, h):
 dais(19, 11, 8, 3)
 mammoth(19, 11, 8, 3)
 
+TOPDOWN = True  # lógica top-down: objetos altos só bloqueiam na base e passa-se por trás deles; estrados bloqueiam inteiros
 extra = mitre(L, 3, 4, 8, 2) + mitre(L, 19, 11, 8, 3) + [(22, 4)] + mitre(L, 25, 4, 3, 2) + [(5, 12), (5, 13), (5, 14)]
-extra += mitre(L, 9, 12, 2, 2) + [(1, 15), (12, 15)]
+extra += mitre(L, 9, 13, 2, 1) + [(1, 15), (12, 15)]
 pieces = [(13, 6), (17, 10)]  # Dodo Egg e Meteorite (Small), onde estão no jogo
 finish('natural', 'CAM 07 · Natural History', L, g, extra, pieces, [(15, 0), (29, 8)])
 

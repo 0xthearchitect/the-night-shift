@@ -178,7 +178,8 @@ dais(19, 10, 2, 2); traffic_cone(19, 10, 2, 2)
 gallery_bench(4, 11, 6)
 dais(24, 11, 3, 4); balloon_dog(24, 11, 3, 4)
 
-extra = mitre(L, 3, 4, 3, 2) + mitre(L, 20, 4, 1, 2) + mitre(L, 23, 4, 4, 2) + mitre(L, 19, 10, 2, 2)
+TOPDOWN = True  # lógica top-down: objetos altos só bloqueiam na base e passa-se por trás deles; estrados bloqueiam inteiros
+extra = mitre(L, 3, 4, 3, 2) + [(20, 5)] + mitre(L, 23, 4, 4, 2) + mitre(L, 19, 10, 2, 2)
 extra += mitre(L, 4, 11, 6, 1) + mitre(L, 24, 11, 3, 4)
 pieces = [(12, 6), (17, 11)]  # Blue Square on Blue e Untitled (Again), onde estão no jogo
 finish('modern', 'CAM 10 · Modern Art', L, g, extra, pieces, [(0, 8), (29, 8)])

@@ -145,6 +145,7 @@ for x0 in (4, 23): dais(x0, 11, 3, 3)
 lion(4, 11, 1); lion(23, 11, -1)
 for x0 in (1, 28): ns['plant'](x0*T + 8, 15*T + 14)
 
+TOPDOWN = True  # lógica top-down: objetos altos só bloqueiam na base e passa-se por trás deles; estrados bloqueiam inteiros
 extra = mitre(L, 4, 4, 8, 2) + mitre(L, 18, 4, 8, 2) + mitre(L, 4, 11, 3, 3) + mitre(L, 23, 11, 3, 3)
 extra += [(12, 4), (17, 4), (1, 15), (28, 15)]
 pieces = [(13, 10)]  # Chandelier Crystal, onde está no jogo
