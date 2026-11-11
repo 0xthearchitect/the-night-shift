@@ -55,7 +55,18 @@ var active_room := Vector2i.ZERO:
 		$HUD/Cam.text = "%s   [Tab] map  [L] list  [WASD] move  [E] steal  [Click] radio" % cam_label(r)
 		$HUD/Radio.hide()
 
-@export var objective_count := 3  # ponytail: fixo até haver dificuldades
+@export var objective_count := 3  # a dificuldade escolhida manda mais do que isto
+# Os quatro níveis do GDD: o mesmo museu e a mesma IA, com mais ou menos peças, guardas e pressão.
+# Afinados com os ladrões automáticos (python3 dev/tournament.py --difficulty=...).
+const DIFFICULTIES := {
+	"Like Taking Candy from a Baby": {"pieces": 1, "guards": 4, "reserve": 0, "speed": 0.8, "sight": 0.85},
+	"Just Another Tuesday": {"pieces": 2, "guards": 5, "reserve": 1, "speed": 0.9, "sight": 0.9},
+	"High Risk, High Reward": {"pieces": 3, "guards": 5, "reserve": 1, "speed": 0.9, "sight": 0.9},
+	"You're Gonna Need a Lawyer": {"pieces": 3, "guards": 6, "reserve": 2, "speed": 1.0, "sight": 1.0},
+}
+const LEAVE_FIRST := ["Pearl", "Walt", "Marge", "Gus"]  # com menos guardas, estes ficam em casa
+static var picked := ""  # a escolha do jogador: sobrevive ao [R]
+var difficulty := ""  # vazio: a cena tal como está (testes e laboratório)
 @export var smart_guards := false  # false: patrulhas fixas (mapa tutorial); true: decide o guard_brain.gd
 var brain: RefCounted = null
 var on_caught := Callable()  # laboratório da IA: conta a captura em vez de acabar o jogo
@@ -68,8 +79,18 @@ var targets: Array[Node2D] = []
 
 
 func _ready() -> void:
+	if difficulty == "":
+		difficulty = picked
+	if difficulty == "" and get_tree().current_scene == self:
+		_pick_difficulty()
+		return
 	_read_walls()
 	_build_nav()
+	var level: Dictionary = DIFFICULTIES.get(difficulty, {})
+	if level:
+		objective_count = level.pieces
+		_trim($Guards, level.guards)
+		_trim($Reserve, level.reserve)
 	$HUD/Radio.pressed.connect(call_radio)
 	active_room = room_of(accomplice.global_position)
 	var pool := $Pieces.get_children()
@@ -80,6 +101,60 @@ func _ready() -> void:
 	_update_objectives()
 	if smart_guards:
 		brain = preload("res://guard_brain.gd").new(self)
+	if level:
+		_scale_guards(level.speed, level.sight)
+
+
+func _trim(group: Node, keep: int) -> void:
+	var order := func(g: Node) -> int:
+		var k := LEAVE_FIRST.find(g.guard_name)
+		return k if k >= 0 else LEAVE_FIRST.size()
+	var out: Array = group.get_children()
+	out.sort_custom(func(a, b): return order.call(a) < order.call(b))
+	for g: Node in out.slice(0, maxi(out.size() - keep, 0)):
+		group.remove_child(g)
+		g.queue_free()
+
+
+func _scale_guards(speed: float, sight: float) -> void:
+	if brain:
+		brain.tune.speed *= speed
+		brain.tune.view_range *= sight
+		brain.apply_tune()
+		return
+	for g: Node2D in $Guards.get_children() + $Reserve.get_children():
+		g.speed *= speed
+		g.view_range *= sight
+
+
+# Ainda sem ecrã de título: a escolha aparece por cima do jogo parado e recomeça a noite.
+func _pick_difficulty() -> void:
+	get_tree().paused = true
+	var screen := ColorRect.new()
+	screen.color = Color(0.02, 0.04, 0.03, 0.92)
+	screen.set_anchors_preset(Control.PRESET_FULL_RECT)
+	screen.process_mode = Node.PROCESS_MODE_ALWAYS
+	$HUD.add_child(screen)
+	var box := VBoxContainer.new()
+	box.set_anchors_preset(Control.PRESET_CENTER)
+	box.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	box.grow_vertical = Control.GROW_DIRECTION_BOTH
+	box.add_theme_constant_override("separation", 6)
+	screen.add_child(box)
+	var title := Label.new()
+	title.text = "HOW HARD IS TONIGHT?"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(title)
+	for name: String in DIFFICULTIES:
+		var level: Dictionary = DIFFICULTIES[name]
+		var b := Button.new()
+		b.text = "%s\n%d %s, %d guards" % [name, level.pieces, "piece" if level.pieces == 1 else "pieces", level.guards]
+		b.pressed.connect(func():
+			picked = name
+			get_tree().paused = false
+			get_tree().reload_current_scene())
+		box.add_child(b)
+	box.get_child(2).grab_focus.call_deferred()
 
 
 func piece_near(p: Vector2) -> Node2D:
@@ -355,11 +430,14 @@ func _end(text: String) -> void:
 	room_view.hide()
 	$HUD/Radio.hide()
 	active_room = room_of(accomplice.global_position)  # mostra onde foi apanhado
-	$HUD/Msg.text = text + "\n[R] restart"
+	$HUD/Msg.text = text + "\n[R] restart   [D] difficulty"
 
 
 func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_R:
+		get_tree().reload_current_scene()
+	elif e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_D and over:
+		picked = ""
 		get_tree().reload_current_scene()
 	elif e.is_action_pressed("turn_around") and room_phase == "waiting" and not over:
 		turn_around()

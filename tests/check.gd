@@ -127,6 +127,7 @@ func _init() -> void:
 	await test_bots_win_empty_museum()
 	await test_routes_link_the_stops()
 	await test_alarm_after_discovery()
+	await test_difficulties()
 	print("OK" if failures == 0 else "FAILED: %d" % failures)
 	quit(1 if failures else 0)
 
@@ -1545,3 +1546,32 @@ func test_alarm_after_discovery() -> void:
 	main.steal(p)
 	main.discover(p, doorman)
 	check(b.staleness(target) >= 1.0, "a descoberta devia soar o alarme")
+
+
+func test_difficulties() -> void:
+	var levels: Dictionary = load("res://main.gd").DIFFICULTIES
+	await fresh()
+	var full_guards: int = main.get_node("Guards").get_child_count()
+	var full_speed: float = main.brain.tune.speed
+	check(main.targets.size() == main.objective_count, "sem dificuldade a cena fica como está")
+	for name: String in levels:
+		var d: Dictionary = levels[name]
+		main.free()
+		main = load(level).instantiate()
+		main.difficulty = name
+		root.add_child(main)
+		acc = main.accomplice
+		await frames(2)
+		var names: Array = main.get_node("Guards").get_children().map(func(g): return g.guard_name)
+		check(names.size() == mini(d.guards, full_guards), "%s: %d guardas em vez de %d" % [name, names.size(), d.guards])
+		check(main.get_node("Reserve").get_child_count() == d.reserve, "%s: reforços errados" % name)
+		check(main.targets.size() == d.pieces, "%s: %d peças em vez de %d" % [name, main.targets.size(), d.pieces])
+		check(is_equal_approx(main.brain.tune.speed, full_speed * d.speed), "%s: velocidade errada" % name)
+		check(is_equal_approx(main.get_node("Guards").get_child(0).speed, main.brain.tune.speed * main.brain.tune.roles[main.get_node("Guards").get_child(0).role].speed), "%s: os guardas não receberam a velocidade" % name)
+		# As funções todas ficam enquanto houver guardas para elas: quem sai primeiro são os equilibrados.
+		if d.guards >= 4:
+			for role in ["balanced", "inspector", "doorman", "runner"]:
+				check(main.get_node("Guards").get_children().any(func(g): return g.role == role), "%s: ficou sem %s" % [name, role])
+	main.free()
+	main = null
+	await fresh()

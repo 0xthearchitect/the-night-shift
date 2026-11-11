@@ -1,6 +1,6 @@
 extends SceneTree
 # Joga partidas inteiras com um ladrão automático e imprime uma linha JSON por partida.
-# godot --headless -s tests/thief_tournament.gd -- --bot=mestre --games=10 [--fixed] [--minutes=15] [--role=Nome:funcao] [chave=valor] [função.chave=valor]
+# godot --headless -s tests/thief_tournament.gd -- --bot=mestre --games=10 [--fixed] [--minutes=15] [--role=Nome:funcao] [--difficulty="Just Another Tuesday"] [chave=valor] [função.chave=valor]
 # Para ver a tabela: python3 dev/tournament.py
 
 const Bot := preload("res://dev/thief_bot.gd")
@@ -31,6 +31,7 @@ func _init() -> void:
 func _game(opts: Dictionary, fixed: bool, tweaks: Dictionary, roster: Dictionary) -> Dictionary:
 	var main: Node2D = load(opts.level).instantiate()
 	main.smart_guards = true
+	main.difficulty = opts.get("difficulty", "")
 	root.add_child(main)
 	await physics_frame
 	for k: String in tweaks:

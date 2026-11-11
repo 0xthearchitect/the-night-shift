@@ -325,6 +325,19 @@ A última dificuldade é opcional, dependendo do tempo disponível.
 
 A intenção é utilizar um único sistema de IA com parâmetros diferentes, em vez de programar quatro sistemas independentes.
 
+**No jogo (`DIFFICULTIES` em `main.gd`).** A escolha aparece por cima do jogo parado (ainda não há ecrã de título); [R] recomeça no mesmo nível e [D], no fim da noite, volta à escolha. Com menos guardas, ficam em casa primeiro Pearl, Walt, Marge e Gus, para não faltar nenhuma função.
+
+| Nível | Peças | Guardas | Reforços | Velocidade / lanterna | Mestre ganha | Profissional | Cauteloso |
+|---|---|---|---|---|---|---|---|
+| Like Taking Candy from a Baby | 1 | 4 | 0 | 80% / 85% | 80% | 71% | 18% |
+| Just Another Tuesday | 2 | 5 | 1 | 90% / 90% | 47% | 28% | 9% |
+| High Risk, High Reward | 3 | 5 | 1 | 90% / 90% | 34% | 20% | – |
+| You're Gonna Need a Lawyer | 3 | 6 | 2 | 100% / 100% | 8% | 5% | 2% |
+
+O que mais pesa é o número de peças: com 4 peças e 7 guardas, nem o mestre passava dos 2%.
+
+*(160 jogos por ladrão, 2026-11-11, mapa novo. Falta jogar com pessoas.)*
+
 ## 11. Direção artística
 
 [museum stardew valley | Stardew valley, Stardew valley tips, Stardew valley layout](https://images.openai.com/static-rsc-4/VImvqrgTy9nvKHWlo2Dr6oAYrI6SL2ctVlMSn8m6UwFIteZ0nT0gZEiebfM3an3IWDNSTrrKp2KLAIGHfsxynLdq_9sJBURtFyeW6tAK4eAcfhma6Q9QpFrbl6CeIp2XRYy79px_BRJ3Q79cG6gkfKqr6AtzDv8Hg4m8ZIz0eOg?purpose=inline)
