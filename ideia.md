@@ -329,10 +329,10 @@ A intenção é utilizar um único sistema de IA com parâmetros diferentes, em 
 
 | Nível | Peças | Distância entre peças | Guardas | Reforços | Velocidade / lanterna | Margem | Mestre ganha | Profissional | Cauteloso |
 |---|---|---|---|---|---|---|---|---|---|
-| Like Taking Candy from a Baby | 1 | – | 4 | 0 | 80% / 85% | 0,3 s | 87% | 83% | 33% |
-| Just Another Tuesday | 2 | salas diferentes | 5 | 1 | 90% / 90% | 0,2 s | 61% | 46% | 11% |
-| High Risk, High Reward | 3 | uma sala pelo meio | 5 | 1 | 90% / 90% | 0,1 s | 41% | 28% | 8% |
-| You're Gonna Need a Lawyer | 3 | uma sala pelo meio | 6 | 2 | 100% / 100% | 0 | 5% | 6% | 0% |
+| Like Taking Candy from a Baby | 1 | – | 4 | 0 | 80% / 85% | 0,3 s | 83% | 85% | 36% |
+| Just Another Tuesday | 2 | salas diferentes | 5 | 1 | 90% / 90% | 0,2 s | 55% | 49% | 12% |
+| High Risk, High Reward | 3 | uma sala pelo meio | 5 | 1 | 90% / 90% | 0,1 s | 37% | 26% | 4% |
+| You're Gonna Need a Lawyer | 3 | uma sala pelo meio | 6 | 2 | 100% / 100% | 0 | 4% | 3% | 1% |
 
 **Sala de segurança.** Quando o guarda entra, há 2 s de tolerância antes de a suspeita subir (`DOOR_GRACE`); depois sobe 3/s a ignorá-lo e mais 7/s a guiar o cúmplice.
 
@@ -340,7 +340,7 @@ A intenção é utilizar um único sistema de IA com parâmetros diferentes, em 
 
 O que mais pesa é o número de peças: com 4 peças e 7 guardas, nem o mestre passava dos 2%.
 
-*(160 jogos por ladrão, 2026-11-11, mapa novo. Falta jogar com pessoas.)*
+*(160 jogos por ladrão, 2026-11-12, mapa novo, com a fila à porta da sala de segurança e visitas de 30 a 55 s. Falta jogar com pessoas.)*
 
 ## 11. Direção artística
 
