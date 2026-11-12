@@ -5639,6 +5639,11 @@ texture = ExtResource("3_gal")
 16:121/0 = 0
 17:121/0 = 0
 18:121/0 = 0
+19:121/0 = 0
+20:121/0 = 0
+21:121/0 = 0
+22:121/0 = 0
+23:121/0 = 0
 
 [resource]
 physics_layer_0/collision_layer = 1

@@ -7,7 +7,7 @@ const RAYS := 16
 
 enum State { PATROL, TRAVEL, IN_ROOM }
 
-const ROLE_COLOR := {"balanced": Color(0.25, 0.4, 0.9), "runner": Color(0.95, 0.55, 0.15), "inspector": Color(0.7, 0.35, 0.9), "doorman": Color(0.15, 0.7, 0.6)}
+const ROLE_COLOR := {"balanced": Color(0.25, 0.4, 0.9), "runner": Color(0.94, 0.8, 0.18), "inspector": Color(0.7, 0.35, 0.9), "doorman": Color(0.15, 0.7, 0.6)}
 
 @export var guard_name := "Guard"
 @export_enum("balanced", "runner", "inspector", "doorman") var role := "balanced"  # como decide a ronda (guard_brain.gd)
@@ -201,4 +201,12 @@ func _draw() -> void:
 # O "?" por cima da cabeça enquanto decide se viu mesmo alguém.
 func draw_notice(at: Vector2) -> void:
 	if noticing > 0.0 and not owner.over:
-		draw_string(ThemeDB.fallback_font, at + Vector2(-2, 0), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color(1, 0.85, 0.2))
+		outlined(self, at + Vector2(-2, 0), "?", Color(1, 0.85, 0.2))
+
+
+# Texto amarelo com contorno de 1 px na tinta da interface: lê-se em cima da lanterna e de qualquer chão.
+static func outlined(item: CanvasItem, at: Vector2, text: String, color: Color) -> void:
+	var font := ThemeDB.fallback_font
+	for d in [Vector2(-1, -1), Vector2(0, -1), Vector2(1, -1), Vector2(-1, 0), Vector2(1, 0), Vector2(-1, 1), Vector2(0, 1), Vector2(1, 1)]:
+		item.draw_string(font, at + d, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color("140e1a"))
+	item.draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, color)

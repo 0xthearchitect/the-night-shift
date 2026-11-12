@@ -675,6 +675,279 @@ script = ExtResource("15_map")
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+[node name="ArmoryObj0" type="TileMapLayer" parent="GalleryOver"]
+tile_map_data = PackedByteArray("AAB6ABwAAgAJAC4AAAB6AB4AAgATAC4AAAB6AB8AAgAZAC0AAAB7ABwAAgAKAC4AAAB7AB0AAgAPAC4AAAB7AB4AAgAUAC4AAAB7AB8AAgAKAG8AAAB8AB4AAgAPAC0AAAB8AB8AAgAYAC0AAAA=")
+tile_set = ExtResource("tiles")
+metadata/box = Rect2(1964, 457, 22, 54)
+
+[node name="ArmoryObj1" type="TileMapLayer" parent="GalleryOver"]
+tile_map_data = PackedByteArray("AAB6AB0AAgAOAC4AAAA=")
+tile_set = ExtResource("tiles")
+metadata/box = Rect2(1965, 464, 3, 2)
+
+[node name="ArmoryObj2" type="TileMapLayer" parent="GalleryOver"]
+tile_map_data = PackedByteArray("AAB8ABUAAgARACgAAAB8ABYAAgACAG4AAAB9ABUAAgATACgAAAB9ABYAAgADAG4AAAA=")
+tile_set = ExtResource("tiles")
+metadata/box = Rect2(1985, 345, 31, 23)
+
+[node name="ArmoryObj3" type="TileMapLayer" parent="GalleryOver"]
+tile_map_data = PackedByteArray("AAB8ABsAAgAcACoAAAB8ABwAAgAWAG4AAAB9ABsAAgAdACoAAAB9ABwAAgAYAG4AAAB+ABsAAgAeACoAAAB+ABwAAgAZAG4AAAB/ABsAAgAfACoAAAB/ABwAAgAaAG4AAACAABsAAgAAACsAAACAABwAAgAbAG4AAACBABsAAgABACsAAACBABwAAgAcAG4AAACCABsAAgACACsAAACCABwAAgAdAG4AAACDABsAAgADACsAAACDABwAAgAfAG4AAAA=")
+tile_set = ExtResource("tiles")
+metadata/box = Rect2(1984, 439, 128, 24)
+
+[node name="ArmoryObj4" type="TileMapLayer" parent="GalleryOver"]
+tile_map_data = PackedByteArray("AAB9AB4AAgAQAC0AAAB9AB8AAgAZAC0AAAB+AB0AAgAGAC0AAAB+AB4AAgARAC0AAAB+AB8AAgAeAC0AAAB/AB4AAgASAC0AAAB/AB8AAgAYAC0AAAA=")
+tile_set = ExtResource("tiles")
+metadata/box = Rect2(2014, 471, 20, 40)
+
+[node name="ArmoryObj5" type="TileMapLayer" parent="GalleryOver"]
+tile_map_data = PackedByteArray("AAB+ABYAAgAEACkAAAB/ABUAAgAUACgAAAB/ABYAAgAFAG4AAACAABYAAgAIACkAAAA=")
+tile_set = ExtResource("tiles")
+metadata/box = Rect2(2030, 347, 21, 19)
+
+[node name="ArmoryObj6" type="TileMapLayer" parent="GalleryOver"]
+tile_map_data = PackedByteArray("AACAAB4AAgATAC0AAACAAB8AAgAZAC0AAACBAB0AAgAHAC0AAACBAB4AAgAOAC0AAACBAB8AAgAcAC0AAACCAB4AAgAPAC0AAACCAB8AAgAYAC0AAAA=")
+tile_set = ExtResource("tiles")
+metadata/box = Rect2(2062, 467, 20, 44)
+
+[node name="ArmoryObj7" type="TileMapLayer" parent="GalleryOver"]
+tile_map_data = PackedByteArray("AACDAB4AAgATAC0AAACDAB8AAgAZAC0AAACEAB0AAgAFAC0AAACEAB4AAgAUAC0AAACEAB8AAgAcAC0AAACFAB4AAgAPAC0AAACFAB8AAgAYAC0AAAA=")
+tile_set = ExtResource("tiles")
+metadata/box = Rect2(2110, 471, 20, 40)
+
+[node name="ArmoryObj8" type="TileMapLayer" parent="GalleryOver"]
+tile_map_data = PackedByteArray("AACIAB4AAgATAC0AAACIAB8AAgAZAC0AAACJAB0AAgAFAC0AAACJAB4AAgAUAC0AAACJAB8AAgAcAC0AAACKAB4AAgAPAC0AAACKAB8AAgAYAC0AAAA=")
+tile_set = ExtResource("tiles")
+metadata/box = Rect2(2190, 471, 20, 40)
+
+[node name="ArmoryObj9" type="TileMapLayer" parent="GalleryOver"]
+tile_map_data = PackedByteArray("AACKABQAAgAZAG0AAACKABUAAgAWACgAAACKABYAAgAHAG4AAACLABQAAgAaAG0AAACLABUAAgAXACgAAACLABYAAgAJAG4AAACMABQAAgAbAG0AAACMABUAAgAYACgAAACMABYAAgALAG4AAACNABQAAgAcAG0AAACNABUAAgAZACgAAACNABYAAgAMAG4AAACOABQAAgAdAG0AAACOABUAAgAaACgAAACOABYAAgAOAG4AAACPABQAAgAeAG0AAACPABUAAgAbACgAAACPABYAAgAPAG4AAACQABQAAgAfAG0AAACQABUAAgAcACgAAACQABYAAgAQAG4AAACRABQAAgAAAG4AAACRABUAAgAdACgAAACRABYAAgASAG4AAAA=")
+tile_set = ExtResource("tiles")
+metadata/box = Rect2(2209, 322, 126, 45)
+
+[node name="ArmoryObj10" type="TileMapLayer" parent="GalleryOver"]
+tile_map_data = PackedByteArray("AACLABkAAgAAAC4AAACLAB4AAgATAC0AAACLAB8AAgAZAC0AAACMABkAAgABAC4AAACMABoAAgACAC4AAACMABsAAgAYACwAAACMAB0AAgAHAC0AAACMAB4AAgAOAC0AAACMAB8AAgAcAC0AAACNABoAAgADAC4AAACNABsAAgAZACwAAACNABwAAgAAAG8AAACNAB0AAgAFAG8AAACNAB4AAgAPAC0AAACNAB8AAgAYAC0AAACOABoAAgAEAC4AAACOABsAAgAGAC4AAACOABwAAgABAG8AAACOAB0AAgAGAG8AAACOAB4AAgAQAC0AAACOAB8AAgAZAC0AAACPABoAAgAFAC4AAACPABsAAgAHAC4AAACPABwAAgACAG8AAACPAB0AAgAHAG8AAACPAB4AAgARAC0AAACPAB8AAgAeAC0AAACQABsAAgAIAC4AAACQABwAAgADAG8AAACQAB0AAgAJAG8AAACQAB4AAgASAC0AAACQAB8AAgAYAC0AAACRABwAAgACAC0AAAA=")
+tile_set = ExtResource("tiles")
+metadata/box = Rect2(2236, 408, 85, 103)
+
+[node name="ArmoryObj11" type="TileMapLayer" parent="GalleryOver"]
+tile_map_data = PackedByteArray("AACRAB4AAgATAC0AAACRAB8AAgAZAC0AAACSABwAAgAMAC4AAACSAB0AAgARAC4AAACSAB4AAgAVAC4AAACSAB8AAgAYAC4AAACTABwAAgANAC4AAACTAB4AAgAWAC4AAACTAB8AAgAYAC0AAAA=")
+tile_set = ExtResource("tiles")
+metadata/box = Rect2(2334, 457, 22, 54)
+
+[node name="ArmoryObj12" type="TileMapLayer" parent="GalleryOver"]
+tile_map_data = PackedByteArray("AACSABgAAgAEACoAAACSABkAAgAOACoAAACTABgAAgAFACoAAACTABkAAgAUAG4AAACUABgAAgAGACoAAACUABkAAgARACoAAAA=")
+tile_set = ExtResource("tiles")
+metadata/box = Rect2(2347, 384, 26, 32)
+
+[node name="ArmoryObj13" type="TileMapLayer" parent="GalleryOver"]
+tile_map_data = PackedByteArray("AACTABcAAgAbACkAAAA=")
+tile_set = ExtResource("tiles")
+metadata/box = Rect2(2358, 383, 5, 1)
+
+[node name="ArmoryObj14" type="TileMapLayer" parent="GalleryOver"]
+tile_map_data = PackedByteArray("AACTABoAAgAZACoAAAA=")
+tile_set = ExtResource("tiles")
+metadata/box = Rect2(2353, 416, 15, 1)
+
+[node name="ArmoryObj15" type="TileMapLayer" parent="GalleryOver"]
+tile_map_data = PackedByteArray("AACTAB0AAgASAC4AAAA=")
+tile_set = ExtResource("tiles")
+metadata/box = Rect2(2352, 464, 3, 2)
+
+[node name="VaultObj0" type="TileMapLayer" parent="GalleryOver"]
+tile_map_data = PackedByteArray("AAA+AA4AAgAdABAAAAA+AA8AAgAAAGoAAAA/AA4AAgAeABAAAAA/AA8AAgACAGoAAABAAA8AAgADABEAAAA=")
+tile_set = ExtResource("tiles")
+metadata/box = Rect2(993, 236, 34, 19)
+
+[node name="VaultObj1" type="TileMapLayer" parent="GalleryOver"]
+tile_map_data = PackedByteArray("AABAAAQAAgAKAGkAAABAAAUAAgARAGkAAABBAAQAAgALAGkAAABBAAUAAgATAGkAAABCAAQAAgAMAGkAAABCAAUAAgAVAGkAAAA=")
+tile_set = ExtResource("tiles")
+metadata/box = Rect2(1024, 64, 48, 32)
+
+[node name="VaultObj2" type="TileMapLayer" parent="GalleryOver"]
+tile_map_data = PackedByteArray("AABAAAsAAgAZAGkAAABAAAwAAgARAGkAAABBAAsAAgAaAGkAAABBAAwAAgATAGkAAABCAAsAAgAbAGkAAABCAAwAAgAVAGkAAAA=")
+tile_set = ExtResource("tiles")
+metadata/box = Rect2(1024, 176, 48, 32)
+
+[node name="VaultObj3" type="TileMapLayer" parent="GalleryOver"]
+tile_map_data = PackedByteArray("AABFAAQAAgAEABAAAABFAAUAAgAPABAAAABGAAMAAgAIAGkAAABGAAQAAgAFABAAAABGAAUAAgAXAGkAAABHAAQAAgAGABAAAABHAAUAAgASABAAAAA=")
+tile_set = ExtResource("tiles")
+metadata/box = Rect2(1119, 59, 19, 36)
+
+[node name="VaultObj4" type="TileMapLayer" parent="GalleryOver"]
+tile_map_data = PackedByteArray("AABOAAQAAgAEABAAAABOAAUAAgAPABAAAABPAAMAAgAIAGkAAABPAAQAAgAHABAAAABPAAUAAgAXAGkAAABQAAQAAgAGABAAAABQAAUAAgASABAAAAA=")
+tile_set = ExtResource("tiles")
+metadata/box = Rect2(1263, 59, 19, 36)
+
+[node name="VaultObj5" type="TileMapLayer" parent="GalleryOver"]
+tile_map_data = PackedByteArray("AABTAAQAAgANAGkAAABTAAUAAgARAGkAAABUAAQAAgAOAGkAAABUAAUAAgATAGkAAABVAAQAAgAPAGkAAABVAAUAAgAVAGkAAAA=")
+tile_set = ExtResource("tiles")
+metadata/box = Rect2(1328, 64, 48, 32)
+
+[node name="VaultObj6" type="TileMapLayer" parent="GalleryOver"]
+tile_map_data = PackedByteArray("AABTAAsAAgAcAGkAAABTAAwAAgARAGkAAABUAAsAAgAdAGkAAABUAAwAAgATAGkAAABVAAsAAgAeAGkAAABVAAwAAgAVAGkAAAA=")
+tile_set = ExtResource("tiles")
+metadata/box = Rect2(1328, 176, 48, 32)
+
+[node name="VaultObj7" type="TileMapLayer" parent="GalleryOver"]
+tile_map_data = PackedByteArray("AABWAA4AAgAdABAAAABWAA8AAgAAAGoAAABXAA4AAgAeABAAAABXAA8AAgACAGoAAABYAA8AAgADABEAAAA=")
+tile_set = ExtResource("tiles")
+metadata/box = Rect2(1377, 236, 34, 19)
+
 [node name="StorageObj0" type="TileMapLayer" parent="GalleryOver"]
 tile_map_data = PackedByteArray("AAACABMAAgAOAGYAAAACABQAAgARAGYAAAACABUAAgAeAGYAAAACABYAAgAOAGcAAAADABQAAgASAGYAAAADABUAAgAfAGYAAAADABYAAgAQAGcAAAAEABQAAgATAGYAAAAEABUAAgAAAGcAAAAEABYAAgASAGcAAAAFABMAAgAQAGYAAAAFABQAAgAUAGYAAAAFABUAAgABAGcAAAAFABYAAgAUAGcAAAA=")
 tile_set = ExtResource("tiles")
@@ -750,46 +1023,6 @@ tile_map_data = PackedByteArray("AAAYABwAAgAcAB0AAAAYAB0AAgAUAGgAAAAYAB4AAgAcAGg
 tile_set = ExtResource("tiles")
 metadata/box = Rect2(385, 455, 63, 38)
 
-[node name="VaultObj0" type="TileMapLayer" parent="GalleryOver"]
-tile_map_data = PackedByteArray("AAA9AA8AAgAfABAAAAA+AA4AAgAdABAAAAA+AA8AAgAAAGoAAAA/AA4AAgAeABAAAAA/AA8AAgACAGoAAABAAA8AAgADABEAAAA=")
-tile_set = ExtResource("tiles")
-metadata/box = Rect2(987, 236, 40, 19)
-
-[node name="VaultObj1" type="TileMapLayer" parent="GalleryOver"]
-tile_map_data = PackedByteArray("AABAAAQAAgAKAGkAAABAAAUAAgARAGkAAABBAAQAAgALAGkAAABBAAUAAgATAGkAAABCAAQAAgAMAGkAAABCAAUAAgAVAGkAAAA=")
-tile_set = ExtResource("tiles")
-metadata/box = Rect2(1024, 64, 48, 32)
-
-[node name="VaultObj2" type="TileMapLayer" parent="GalleryOver"]
-tile_map_data = PackedByteArray("AABAAAsAAgAZAGkAAABAAAwAAgARAGkAAABBAAsAAgAaAGkAAABBAAwAAgATAGkAAABCAAsAAgAbAGkAAABCAAwAAgAVAGkAAAA=")
-tile_set = ExtResource("tiles")
-metadata/box = Rect2(1024, 176, 48, 32)
-
-[node name="VaultObj3" type="TileMapLayer" parent="GalleryOver"]
-tile_map_data = PackedByteArray("AABFAAQAAgAEABAAAABFAAUAAgAPABAAAABGAAMAAgAIAGkAAABGAAQAAgAFABAAAABGAAUAAgAXAGkAAABHAAQAAgAGABAAAABHAAUAAgASABAAAAA=")
-tile_set = ExtResource("tiles")
-metadata/box = Rect2(1119, 59, 19, 36)
-
-[node name="VaultObj4" type="TileMapLayer" parent="GalleryOver"]
-tile_map_data = PackedByteArray("AABOAAQAAgAEABAAAABOAAUAAgAPABAAAABPAAMAAgAIAGkAAABPAAQAAgAHABAAAABPAAUAAgAXAGkAAABQAAQAAgAGABAAAABQAAUAAgASABAAAAA=")
-tile_set = ExtResource("tiles")
-metadata/box = Rect2(1263, 59, 19, 36)
-
-[node name="VaultObj5" type="TileMapLayer" parent="GalleryOver"]
-tile_map_data = PackedByteArray("AABTAAQAAgANAGkAAABTAAUAAgARAGkAAABUAAQAAgAOAGkAAABUAAUAAgATAGkAAABVAAQAAgAPAGkAAABVAAUAAgAVAGkAAAA=")
-tile_set = ExtResource("tiles")
-metadata/box = Rect2(1328, 64, 48, 32)
-
-[node name="VaultObj6" type="TileMapLayer" parent="GalleryOver"]
-tile_map_data = PackedByteArray("AABTAAsAAgAcAGkAAABTAAwAAgARAGkAAABUAAsAAgAdAGkAAABUAAwAAgATAGkAAABVAAsAAgAeAGkAAABVAAwAAgAVAGkAAAA=")
-tile_set = ExtResource("tiles")
-metadata/box = Rect2(1328, 176, 48, 32)
-
-[node name="VaultObj7" type="TileMapLayer" parent="GalleryOver"]
-tile_map_data = PackedByteArray("AABVAA8AAgAfABAAAABWAA4AAgAdABAAAABWAA8AAgAAAGoAAABXAA4AAgAeABAAAABXAA8AAgACAGoAAABYAA8AAgADABEAAAA=")
-tile_set = ExtResource("tiles")
-metadata/box = Rect2(1371, 236, 40, 19)
-
 [node name="EgyptObj0" type="TileMapLayer" parent="GalleryOver"]
 tile_map_data = PackedByteArray("AAAgAB0AAgAfAGoAAAAgAB4AAgAOAGsAAAAhAB0AAgAAAGsAAAAhAB4AAgAQAGsAAAAiAB0AAgABAGsAAAAiAB4AAgARAGsAAAAjAB0AAgACAGsAAAAjAB4AAgASAGsAAAAkAB0AAgABAGsAAAAkAB4AAgAQAGsAAAAlAB0AAgABAGsAAAAlAB4AAgARAGsAAAAmAB0AAgADAGsAAAAmAB4AAgASAGsAAAAnAB0AAgAEAGsAAAAnAB4AAgAUAGsAAAA=")
 tile_set = ExtResource("tiles")
@@ -801,9 +1034,9 @@ tile_set = ExtResource("tiles")
 metadata/box = Rect2(528, 313, 32, 55)
 
 [node name="EgyptObj2" type="TileMapLayer" parent="GalleryOver"]
-tile_map_data = PackedByteArray("AAAlABUAAgAVAAsAAAAlABcAAgAJAAwAAAAmABUAAgAWAAsAAAAmABYAAgAAAAwAAAAmABcAAgAeAGoAAAAnABUAAgAXAAsAAAAnABcAAgALAAwAAAAoABQAAgAIAGoAAAAoABUAAgAYAAsAAAAoABYAAgAUAGoAAAA=")
+tile_map_data = PackedByteArray("AAAlABUAAgAVAAsAAAAlABcAAgAJAAwAAAAmABUAAgAWAAsAAAAmABYAAgAAAAwAAAAmABcAAgAeAGoAAAAnABUAAgAXAAsAAAAnABcAAgALAAwAAAA=")
 tile_set = ExtResource("tiles")
-metadata/box = Rect2(605, 320, 49, 64)
+metadata/box = Rect2(605, 339, 23, 45)
 
 [node name="EgyptObj3" type="TileMapLayer" parent="GalleryOver"]
 tile_map_data = PackedByteArray("AAAlABkAAgAVAAsAAAAlABsAAgAJAAwAAAAmABkAAgAWAAsAAAAmABoAAgAAAAwAAAAmABsAAgAeAGoAAAAnABkAAgAXAAsAAAAnABsAAgALAAwAAAA=")
@@ -816,124 +1049,164 @@ tile_set = ExtResource("tiles")
 metadata/box = Rect2(647, 319, 2, 1)
 
 [node name="EgyptObj5" type="TileMapLayer" parent="GalleryOver"]
-tile_map_data = PackedByteArray("AAApAB8AAgACAA4AAAAqAB8AAgAGAAgAAAAqACAAAgADAGwAAAArAB8AAgAHAAgAAAA=")
+tile_map_data = PackedByteArray("AAAoABQAAgAIAGoAAAAoABUAAgAYAAsAAAAoABYAAgAUAGoAAAA=")
+tile_set = ExtResource("tiles")
+metadata/box = Rect2(642, 320, 12, 47)
+
+[node name="EgyptObj6" type="TileMapLayer" parent="GalleryOver"]
+tile_map_data = PackedByteArray("AAApAB8AAgACAA4AAAAqAB8AAgAGAAgAAAAqACAAAgADAGwAAAArAB8AAgATAHkAAAA=")
 tile_set = ExtResource("tiles")
 metadata/box = Rect2(669, 498, 22, 29)
 
-[node name="EgyptObj6" type="TileMapLayer" parent="GalleryOver"]
+[node name="EgyptObj7" type="TileMapLayer" parent="GalleryOver"]
 tile_map_data = PackedByteArray("AAArABUAAgALAGoAAAArABYAAgAWAGoAAAAsABMAAgAGAGoAAAAsABQAAgATAGMAAAAsABUAAgAMAGoAAAAsABYAAgAYAGoAAAAtABMAAgAHAGoAAAAtABQAAgAUAGMAAAAtABUAAgANAGoAAAAtABYAAgAaAGoAAAAuABUAAgAOAGoAAAAuABYAAgAcAGoAAAA=")
 tile_set = ExtResource("tiles")
 metadata/box = Rect2(688, 304, 64, 64)
 
-[node name="EgyptObj7" type="TileMapLayer" parent="GalleryOver"]
+[node name="EgyptObj8" type="TileMapLayer" parent="GalleryOver"]
 tile_map_data = PackedByteArray("AAArACAAAgABAAkAAAA=")
 tile_set = ExtResource("tiles")
 metadata/box = Rect2(688, 515, 1, 2)
 
-[node name="EgyptObj8" type="TileMapLayer" parent="GalleryOver"]
-tile_map_data = PackedByteArray("AAAvAB8AAgADAA4AAAAwABwAAgAeAAwAAAAwAB0AAgAFAGsAAAAwAB4AAgAWAGsAAAAwAB8AAgAFAA4AAAAwACAAAgAEAGwAAAAxABwAAgAfAAwAAAAxAB0AAgAGAGsAAAAxAB4AAgAXAGsAAAAxAB8AAgAGAA4AAAAxACAAAgAKAA4AAAAyABkAAgAVAAsAAAAyABsAAgAJAAwAAAAyABwAAgAAAA0AAAAyAB0AAgAHAGsAAAAyAB4AAgAYAGsAAAAzABkAAgAWAAsAAAAzABoAAgAAAAwAAAAzABsAAgAeAGoAAAAzABwAAgABAA0AAAAzAB0AAgAIAGsAAAAzAB4AAgAaAGsAAAA0ABkAAgAXAAsAAAA0ABsAAgALAAwAAAA0ABwAAgACAA0AAAA0AB0AAgAJAGsAAAA0AB4AAgAbAGsAAAA1ABwAAgADAA0AAAA1AB0AAgAKAGsAAAA1AB4AAgAdAGsAAAA=")
-tile_set = ExtResource("tiles")
-metadata/box = Rect2(765, 403, 99, 124)
-
 [node name="EgyptObj9" type="TileMapLayer" parent="GalleryOver"]
+tile_map_data = PackedByteArray("AAAvAB8AAgADAA4AAAAwAB8AAgAFAA4AAAAwACAAAgAEAGwAAAAxAB8AAgAGAA4AAAAxACAAAgAKAA4AAAA=")
+tile_set = ExtResource("tiles")
+metadata/box = Rect2(765, 498, 23, 29)
+
+[node name="EgyptObj10" type="TileMapLayer" parent="GalleryOver"]
+tile_map_data = PackedByteArray("AAAwABwAAgAeAAwAAAAwAB0AAgAFAGsAAAAwAB4AAgAWAGsAAAAxABwAAgAfAAwAAAAxAB0AAgAGAGsAAAAxAB4AAgAXAGsAAAAyABwAAgAAAA0AAAAyAB0AAgAHAGsAAAAyAB4AAgAYAGsAAAAzABwAAgABAA0AAAAzAB0AAgAIAGsAAAAzAB4AAgAaAGsAAAA0ABwAAgACAA0AAAA0AB0AAgAJAGsAAAA0AB4AAgAbAGsAAAA1ABwAAgADAA0AAAA1AB0AAgAKAGsAAAA1AB4AAgAdAGsAAAA=")
+tile_set = ExtResource("tiles")
+metadata/box = Rect2(768, 459, 96, 37)
+
+[node name="EgyptObj11" type="TileMapLayer" parent="GalleryOver"]
 tile_map_data = PackedByteArray("AAAxABMAAgAFAGoAAAA=")
 tile_set = ExtResource("tiles")
 metadata/box = Rect2(791, 319, 2, 1)
 
-[node name="EgyptObj10" type="TileMapLayer" parent="GalleryOver"]
-tile_map_data = PackedByteArray("AAAxABQAAgAIAGoAAAAxABUAAgAYAAsAAAAxABYAAgAUAGoAAAAyABUAAgAVAAsAAAAyABcAAgAJAAwAAAAzABUAAgAWAAsAAAAzABYAAgAAAAwAAAAzABcAAgAeAGoAAAA0ABUAAgAXAAsAAAA0ABcAAgALAAwAAAA=")
+[node name="EgyptObj12" type="TileMapLayer" parent="GalleryOver"]
+tile_map_data = PackedByteArray("AAAxABQAAgAIAGoAAAAxABUAAgAYAAsAAAAxABYAAgAUAGoAAAA=")
 tile_set = ExtResource("tiles")
-metadata/box = Rect2(786, 320, 50, 64)
+metadata/box = Rect2(786, 320, 12, 47)
 
-[node name="EgyptObj11" type="TileMapLayer" parent="GalleryOver"]
+[node name="EgyptObj13" type="TileMapLayer" parent="GalleryOver"]
+tile_map_data = PackedByteArray("AAAyABUAAgAVAAsAAAAyABcAAgAJAAwAAAAzABUAAgAWAAsAAAAzABYAAgAAAAwAAAAzABcAAgAeAGoAAAA0ABUAAgAXAAsAAAA0ABcAAgALAAwAAAA=")
+tile_set = ExtResource("tiles")
+metadata/box = Rect2(813, 339, 23, 45)
+
+[node name="EgyptObj14" type="TileMapLayer" parent="GalleryOver"]
+tile_map_data = PackedByteArray("AAAyABkAAgAVAAsAAAAyABsAAgAJAAwAAAAzABkAAgAWAAsAAAAzABoAAgAAAAwAAAAzABsAAgAeAGoAAAA0ABkAAgAXAAsAAAA0ABsAAgALAAwAAAA=")
+tile_set = ExtResource("tiles")
+metadata/box = Rect2(813, 403, 23, 45)
+
+[node name="EgyptObj15" type="TileMapLayer" parent="GalleryOver"]
 tile_map_data = PackedByteArray("AAA3ABMAAgADAGoAAAA3ABQAAgARAGMAAAA3ABUAAgAJAGoAAAA3ABYAAgAQAGoAAAA4ABMAAgAEAGoAAAA4ABQAAgASAGMAAAA4ABUAAgAKAGoAAAA4ABYAAgASAGoAAAA=")
 tile_set = ExtResource("tiles")
 metadata/box = Rect2(880, 313, 32, 55)
 
-[node name="EgyptObj12" type="TileMapLayer" parent="GalleryOver"]
+[node name="EgyptObj16" type="TileMapLayer" parent="GalleryOver"]
 tile_map_data = PackedByteArray("AAA3AB0AAgALAGsAAAA3AB4AAgAfAGsAAAA4AB0AAgAMAGsAAAA4AB4AAgABAGwAAAA=")
 tile_set = ExtResource("tiles")
 metadata/box = Rect2(880, 464, 32, 32)
 
 [node name="GreatgalleryObj0" type="TileMapLayer" parent="GalleryOver"]
-tile_map_data = PackedByteArray("AAA+ABUAAgATAAMAAAA+ABYAAgAOAGwAAAA+ABcAAgATAGwAAAA/ABUAAgAUAAMAAAA/ABYAAgAPAGwAAAA/ABcAAgAVAGwAAABAABUAAgAFAGwAAABBABUAAgAGAGwAAABCABUAAgAHAGwAAABDABUAAgAIAGwAAABEABUAAgAJAGwAAABEABcAAgAIAAUAAABFABUAAgAcAAMAAABFABYAAgAWAAQAAABFABcAAgAWAGwAAABGABUAAgAdAAMAAABGABcAAgAMAAUAAAA=")
+tile_map_data = PackedByteArray("AAA+ABUAAgATAAMAAAA+ABYAAgAOAGwAAAA+ABcAAgATAGwAAAA/ABUAAgAUAAMAAAA/ABYAAgAPAGwAAAA/ABcAAgAVAGwAAAA=")
 tile_set = ExtResource("tiles")
-metadata/box = Rect2(992, 336, 132, 48)
+metadata/box = Rect2(992, 336, 32, 48)
 
 [node name="GreatgalleryObj1" type="TileMapLayer" parent="GalleryOver"]
+tile_map_data = PackedByteArray("AABAABUAAgAFAGwAAABBABUAAgAGAGwAAABCABUAAgAHAGwAAABDABUAAgAIAGwAAABEABUAAgAJAGwAAABEABcAAgAIAAUAAABFABUAAgAcAAMAAABFABYAAgAWAAQAAABFABcAAgAWAGwAAABGABUAAgAdAAMAAABGABcAAgAMAAUAAAA=")
+tile_set = ExtResource("tiles")
+metadata/box = Rect2(1029, 336, 95, 48)
+
+[node name="GreatgalleryObj2" type="TileMapLayer" parent="GalleryOver"]
 tile_map_data = PackedByteArray("AABAABYAAgAOAAQAAAA=")
 tile_set = ExtResource("tiles")
 metadata/box = Rect2(1029, 352, 6, 1)
 
-[node name="GreatgalleryObj2" type="TileMapLayer" parent="GalleryOver"]
+[node name="GreatgalleryObj3" type="TileMapLayer" parent="GalleryOver"]
 tile_map_data = PackedByteArray("AABAABsAAgAJAAYAAABAABwAAgAXAGwAAABAAB0AAgAaAGwAAABBABsAAgAKAAYAAABBABwAAgAYAGwAAABBAB0AAgAcAGwAAAA=")
 tile_set = ExtResource("tiles")
 metadata/box = Rect2(1024, 441, 32, 39)
 
-[node name="GreatgalleryObj3" type="TileMapLayer" parent="GalleryOver"]
+[node name="GreatgalleryObj4" type="TileMapLayer" parent="GalleryOver"]
 tile_map_data = PackedByteArray("AABAAB8AAgAdAGwAAABAACAAAgAFAG0AAABBAB8AAgAeAGwAAABBACAAAgAHAG0AAABCAB8AAgAfAGwAAABCACAAAgAIAG0AAABDAB8AAgAAAG0AAABDACAAAgAKAG0AAAA=")
 tile_set = ExtResource("tiles")
 metadata/box = Rect2(1034, 498, 44, 26)
 
-[node name="GreatgalleryObj4" type="TileMapLayer" parent="GalleryOver"]
+[node name="GreatgalleryObj5" type="TileMapLayer" parent="GalleryOver"]
 tile_map_data = PackedByteArray("AABCABYAAgAQAAQAAAA=")
 tile_set = ExtResource("tiles")
 metadata/box = Rect2(1065, 352, 6, 1)
 
-[node name="GreatgalleryObj5" type="TileMapLayer" parent="GalleryOver"]
+[node name="GreatgalleryObj6" type="TileMapLayer" parent="GalleryOver"]
 tile_map_data = PackedByteArray("AABEABYAAgAUAAQAAAA=")
 tile_set = ExtResource("tiles")
 metadata/box = Rect2(1101, 352, 3, 1)
 
-[node name="GreatgalleryObj6" type="TileMapLayer" parent="GalleryOver"]
+[node name="GreatgalleryObj7" type="TileMapLayer" parent="GalleryOver"]
 tile_map_data = PackedByteArray("AABEABoAAgAAAAQAAABEABwAAgAIAAUAAABFABoAAgAfAAUAAABFABsAAgAbAAQAAABFABwAAgAWAGwAAABGABoAAgAdAAMAAABGABwAAgAMAAUAAAA=")
 tile_set = ExtResource("tiles")
 metadata/box = Rect2(1101, 419, 23, 45)
 
-[node name="GreatgalleryObj7" type="TileMapLayer" parent="GalleryOver"]
-tile_map_data = PackedByteArray("AABHAB8AAgACAA4AAABIAB8AAgAGAAgAAABIACAAAgADAGwAAABJAB8AAgAHAAgAAABKAB4AAgAIAAQAAABKAB8AAgAQAGwAAABKACAAAgATAGwAAABLAB4AAgAJAAQAAABLAB8AAgARAGwAAABLACAAAgAVAGwAAABMAB8AAgAKAAgAAABNAB8AAgALAAgAAABNACAAAgAMAG0AAABOAB8AAgABAG0AAABOACAAAgAOAG0AAAA=")
-tile_set = ExtResource("tiles")
-metadata/box = Rect2(1149, 480, 103, 48)
-
 [node name="GreatgalleryObj8" type="TileMapLayer" parent="GalleryOver"]
+tile_map_data = PackedByteArray("AABHAB8AAgACAA4AAABIAB8AAgAGAAgAAABIACAAAgADAGwAAABJAB8AAgATAHkAAAA=")
+tile_set = ExtResource("tiles")
+metadata/box = Rect2(1149, 498, 22, 29)
+
+[node name="GreatgalleryObj9" type="TileMapLayer" parent="GalleryOver"]
 tile_map_data = PackedByteArray("AABJACAAAgABAAkAAAA=")
 tile_set = ExtResource("tiles")
 metadata/box = Rect2(1168, 515, 1, 2)
 
-[node name="GreatgalleryObj9" type="TileMapLayer" parent="GalleryOver"]
-tile_map_data = PackedByteArray("AABQABUAAgAAAAQAAABQABcAAgAIAAUAAABRABUAAgABAAQAAABRABYAAgAbAAQAAABRABcAAgAWAGwAAABSABUAAgAKAGwAAABSABcAAgAMAAUAAABTABUAAgALAGwAAABUABUAAgAMAGwAAABVABUAAgANAGwAAABWABUAAgAIAAQAAABWABYAAgAQAGwAAABWABcAAgATAGwAAABXABUAAgAJAAQAAABXABYAAgARAGwAAABXABcAAgAVAGwAAAA=")
-tile_set = ExtResource("tiles")
-metadata/box = Rect2(1293, 336, 115, 48)
-
 [node name="GreatgalleryObj10" type="TileMapLayer" parent="GalleryOver"]
+tile_map_data = PackedByteArray("AABKAB4AAgAIAAQAAABKAB8AAgAQAGwAAABKACAAAgATAGwAAABLAB4AAgAJAAQAAABLAB8AAgARAGwAAABLACAAAgAVAGwAAAA=")
+tile_set = ExtResource("tiles")
+metadata/box = Rect2(1184, 480, 32, 48)
+
+[node name="GreatgalleryObj11" type="TileMapLayer" parent="GalleryOver"]
+tile_map_data = PackedByteArray("AABMAB8AAgAKAAgAAABNAB8AAgALAAgAAABNACAAAgAMAG0AAABOAB8AAgABAG0AAABOACAAAgAOAG0AAAA=")
+tile_set = ExtResource("tiles")
+metadata/box = Rect2(1230, 498, 22, 29)
+
+[node name="GreatgalleryObj12" type="TileMapLayer" parent="GalleryOver"]
+tile_map_data = PackedByteArray("AABQABUAAgAAAAQAAABQABcAAgAIAAUAAABRABUAAgABAAQAAABRABYAAgAbAAQAAABRABcAAgAWAGwAAABSABUAAgAKAGwAAABSABcAAgAMAAUAAABTABUAAgALAGwAAABUABUAAgAMAGwAAABVABUAAgANAGwAAAA=")
+tile_set = ExtResource("tiles")
+metadata/box = Rect2(1293, 336, 78, 48)
+
+[node name="GreatgalleryObj13" type="TileMapLayer" parent="GalleryOver"]
 tile_map_data = PackedByteArray("AABQABoAAgAAAAQAAABQABwAAgAIAAUAAABRABoAAgAfAAUAAABRABsAAgAbAAQAAABRABwAAgAWAGwAAABSABoAAgAdAAMAAABSABwAAgAMAAUAAAA=")
 tile_set = ExtResource("tiles")
 metadata/box = Rect2(1293, 419, 23, 45)
 
-[node name="GreatgalleryObj11" type="TileMapLayer" parent="GalleryOver"]
+[node name="GreatgalleryObj14" type="TileMapLayer" parent="GalleryOver"]
 tile_map_data = PackedByteArray("AABSABYAAgAdAAQAAAA=")
 tile_set = ExtResource("tiles")
 metadata/box = Rect2(1312, 352, 3, 1)
 
-[node name="GreatgalleryObj12" type="TileMapLayer" parent="GalleryOver"]
+[node name="GreatgalleryObj15" type="TileMapLayer" parent="GalleryOver"]
 tile_map_data = PackedByteArray("AABSAB8AAgAdAGwAAABSACAAAgAFAG0AAABTAB8AAgACAG0AAABTACAAAgAHAG0AAABUAB8AAgADAG0AAABUACAAAgAIAG0AAABVAB8AAgAAAG0AAABVACAAAgAKAG0AAAA=")
 tile_set = ExtResource("tiles")
 metadata/box = Rect2(1322, 498, 44, 26)
 
-[node name="GreatgalleryObj13" type="TileMapLayer" parent="GalleryOver"]
+[node name="GreatgalleryObj16" type="TileMapLayer" parent="GalleryOver"]
 tile_map_data = PackedByteArray("AABTABYAAgAQAAQAAAA=")
 tile_set = ExtResource("tiles")
 metadata/box = Rect2(1337, 352, 6, 1)
 
-[node name="GreatgalleryObj14" type="TileMapLayer" parent="GalleryOver"]
+[node name="GreatgalleryObj17" type="TileMapLayer" parent="GalleryOver"]
 tile_map_data = PackedByteArray("AABVABYAAgAOAAQAAAA=")
 tile_set = ExtResource("tiles")
 metadata/box = Rect2(1365, 352, 6, 1)
 
-[node name="GreatgalleryObj15" type="TileMapLayer" parent="GalleryOver"]
+[node name="GreatgalleryObj18" type="TileMapLayer" parent="GalleryOver"]
 tile_map_data = PackedByteArray("AABVABsAAgATAAMAAABVABwAAgAOAGwAAABVAB0AAgATAGwAAABWABsAAgAUAAMAAABWABwAAgAPAGwAAABWAB0AAgAVAGwAAAA=")
 tile_set = ExtResource("tiles")
 metadata/box = Rect2(1360, 432, 32, 48)
+
+[node name="GreatgalleryObj19" type="TileMapLayer" parent="GalleryOver"]
+tile_map_data = PackedByteArray("AABWABUAAgAIAAQAAABWABYAAgAQAGwAAABWABcAAgATAGwAAABXABUAAgAJAAQAAABXABYAAgARAGwAAABXABcAAgAVAGwAAAA=")
+tile_set = ExtResource("tiles")
+metadata/box = Rect2(1376, 336, 32, 48)
 
 [node name="SculptureObj0" type="TileMapLayer" parent="GalleryOver"]
 tile_map_data = PackedByteArray("AABeABQAAgAIAAQAAABeABUAAgAQAGwAAABeABYAAgATAGwAAABfABQAAgAJAAQAAABfABUAAgARAGwAAABfABYAAgAVAGwAAAA=")
@@ -956,7 +1229,7 @@ tile_set = ExtResource("tiles")
 metadata/box = Rect2(1584, 461, 32, 35)
 
 [node name="SculptureObj4" type="TileMapLayer" parent="GalleryOver"]
-tile_map_data = PackedByteArray("AABlAB8AAgACAA4AAABmAB8AAgAGAAgAAABmACAAAgADAGwAAABnAB8AAgAHAAgAAAA=")
+tile_map_data = PackedByteArray("AABlAB8AAgACAA4AAABmAB8AAgAGAAgAAABmACAAAgADAGwAAABnAB8AAgATAHkAAAA=")
 tile_set = ExtResource("tiles")
 metadata/box = Rect2(1629, 498, 22, 29)
 
@@ -990,51 +1263,6 @@ tile_map_data = PackedByteArray("AABzABwAAgAIAAQAAABzAB0AAgAQAGwAAABzAB4AAgATAGw
 tile_set = ExtResource("tiles")
 metadata/box = Rect2(1840, 448, 32, 48)
 
-[node name="ArmoryObj0" type="TileMapLayer" parent="GalleryOver"]
-tile_map_data = PackedByteArray("AAB6ABwAAgAJAC4AAAB6AB4AAgATAC4AAAB6AB8AAgAZAC0AAAB7ABwAAgAKAC4AAAB7AB0AAgAPAC4AAAB7AB4AAgAUAC4AAAB7AB8AAgAKAG8AAAB8ABsAAgAcACoAAAB8ABwAAgAWAG4AAAB8AB4AAgAPAC0AAAB8AB8AAgAYAC0AAAB9ABsAAgAdACoAAAB9ABwAAgAYAG4AAAB9AB4AAgAQAC0AAAB9AB8AAgAZAC0AAAB+ABsAAgAeACoAAAB+ABwAAgAZAG4AAAB+AB0AAgAGAC0AAAB+AB4AAgARAC0AAAB+AB8AAgAeAC0AAAB/ABsAAgAfACoAAAB/ABwAAgAaAG4AAAB/AB4AAgASAC0AAAB/AB8AAgAYAC0AAACAABsAAgAAACsAAACAABwAAgAbAG4AAACAAB4AAgATAC0AAACAAB8AAgAZAC0AAACBABsAAgABACsAAACBABwAAgAcAG4AAACBAB0AAgAHAC0AAACBAB4AAgAOAC0AAACBAB8AAgAcAC0AAACCABsAAgACACsAAACCABwAAgAdAG4AAACCAB4AAgAPAC0AAACCAB8AAgAYAC0AAACDABsAAgADACsAAACDABwAAgAfAG4AAACDAB4AAgATAC0AAACDAB8AAgAZAC0AAACEAB0AAgAFAC0AAACEAB4AAgAUAC0AAACEAB8AAgAcAC0AAACFAB4AAgAPAC0AAACFAB8AAgAYAC0AAAA=")
-tile_set = ExtResource("tiles")
-metadata/box = Rect2(1964, 439, 166, 72)
-
-[node name="ArmoryObj1" type="TileMapLayer" parent="GalleryOver"]
-tile_map_data = PackedByteArray("AAB6AB0AAgAOAC4AAAA=")
-tile_set = ExtResource("tiles")
-metadata/box = Rect2(1965, 464, 3, 2)
-
-[node name="ArmoryObj2" type="TileMapLayer" parent="GalleryOver"]
-tile_map_data = PackedByteArray("AAB8ABUAAgARACgAAAB8ABYAAgACAG4AAAB9ABUAAgATACgAAAB9ABYAAgADAG4AAAB+ABYAAgAEACkAAAB/ABUAAgAUACgAAAB/ABYAAgAFAG4AAACAABYAAgAIACkAAAA=")
-tile_set = ExtResource("tiles")
-metadata/box = Rect2(1985, 345, 66, 23)
-
-[node name="ArmoryObj3" type="TileMapLayer" parent="GalleryOver"]
-tile_map_data = PackedByteArray("AACIAB4AAgATAC0AAACIAB8AAgAZAC0AAACJAB0AAgAFAC0AAACJAB4AAgAUAC0AAACJAB8AAgAcAC0AAACKAB4AAgAPAC0AAACKAB8AAgAYAC0AAACLABkAAgAAAC4AAACLAB4AAgATAC0AAACLAB8AAgAZAC0AAACMABkAAgABAC4AAACMABoAAgACAC4AAACMABsAAgAYACwAAACMAB0AAgAHAC0AAACMAB4AAgAOAC0AAACMAB8AAgAcAC0AAACNABoAAgADAC4AAACNABsAAgAZACwAAACNABwAAgAAAG8AAACNAB0AAgAFAG8AAACNAB4AAgAPAC0AAACNAB8AAgAYAC0AAACOABoAAgAEAC4AAACOABsAAgAGAC4AAACOABwAAgABAG8AAACOAB0AAgAGAG8AAACOAB4AAgAQAC0AAACOAB8AAgAZAC0AAACPABoAAgAFAC4AAACPABsAAgAHAC4AAACPABwAAgACAG8AAACPAB0AAgAHAG8AAACPAB4AAgARAC0AAACPAB8AAgAeAC0AAACQABsAAgAIAC4AAACQABwAAgADAG8AAACQAB0AAgAJAG8AAACQAB4AAgASAC0AAACQAB8AAgAYAC0AAACRABwAAgACAC0AAACRAB4AAgATAC0AAACRAB8AAgAZAC0AAACSABwAAgAMAC4AAACSAB0AAgARAC4AAACSAB4AAgAVAC4AAACSAB8AAgAYAC4AAACTABwAAgANAC4AAACTAB4AAgAWAC4AAACTAB8AAgAYAC0AAAA=")
-tile_set = ExtResource("tiles")
-metadata/box = Rect2(2190, 408, 166, 103)
-
-[node name="ArmoryObj4" type="TileMapLayer" parent="GalleryOver"]
-tile_map_data = PackedByteArray("AACKABQAAgAZAG0AAACKABUAAgAWACgAAACKABYAAgAHAG4AAACLABQAAgAaAG0AAACLABUAAgAXACgAAACLABYAAgAJAG4AAACMABQAAgAbAG0AAACMABUAAgAYACgAAACMABYAAgALAG4AAACNABQAAgAcAG0AAACNABUAAgAZACgAAACNABYAAgAMAG4AAACOABQAAgAdAG0AAACOABUAAgAaACgAAACOABYAAgAOAG4AAACPABQAAgAeAG0AAACPABUAAgAbACgAAACPABYAAgAPAG4AAACQABQAAgAfAG0AAACQABUAAgAcACgAAACQABYAAgAQAG4AAACRABQAAgAAAG4AAACRABUAAgAdACgAAACRABYAAgASAG4AAAA=")
-tile_set = ExtResource("tiles")
-metadata/box = Rect2(2209, 322, 126, 45)
-
-[node name="ArmoryObj5" type="TileMapLayer" parent="GalleryOver"]
-tile_map_data = PackedByteArray("AACSABgAAgAEACoAAACSABkAAgAOACoAAACTABgAAgAFACoAAACTABkAAgAUAG4AAACUABgAAgAGACoAAACUABkAAgARACoAAAA=")
-tile_set = ExtResource("tiles")
-metadata/box = Rect2(2347, 384, 26, 32)
-
-[node name="ArmoryObj6" type="TileMapLayer" parent="GalleryOver"]
-tile_map_data = PackedByteArray("AACTABcAAgAbACkAAAA=")
-tile_set = ExtResource("tiles")
-metadata/box = Rect2(2358, 383, 5, 1)
-
-[node name="ArmoryObj7" type="TileMapLayer" parent="GalleryOver"]
-tile_map_data = PackedByteArray("AACTABoAAgAZACoAAAA=")
-tile_set = ExtResource("tiles")
-metadata/box = Rect2(2353, 416, 15, 1)
-
-[node name="ArmoryObj8" type="TileMapLayer" parent="GalleryOver"]
-tile_map_data = PackedByteArray("AACTAB0AAgASAC4AAAA=")
-tile_set = ExtResource("tiles")
-metadata/box = Rect2(2352, 464, 3, 2)
-
 [node name="NaturalObj0" type="TileMapLayer" parent="GalleryOver"]
 tile_map_data = PackedByteArray("AAAfADAAAgADADMAAAAfADEAAgAaAHEAAAAgADAAAgAEADMAAAAgADEAAgALADMAAAA=")
 tile_set = ExtResource("tiles")
@@ -1061,7 +1289,7 @@ tile_set = ExtResource("tiles")
 metadata/box = Rect2(625, 727, 31, 35)
 
 [node name="NaturalObj5" type="TileMapLayer" parent="GalleryOver"]
-tile_map_data = PackedByteArray("AAApADAAAgACAA4AAAAqADAAAgAGAAgAAAAqADEAAgADAGwAAAArADAAAgAHAAgAAAA=")
+tile_map_data = PackedByteArray("AAApADAAAgACAA4AAAAqADAAAgAGAAgAAAAqADEAAgADAGwAAAArADAAAgATAHkAAAA=")
 tile_set = ExtResource("tiles")
 metadata/box = Rect2(669, 770, 22, 29)
 
@@ -1276,21 +1504,31 @@ tile_set = ExtResource("tiles")
 metadata/box = Rect2(2240, 592, 17, 47)
 
 [node name="ModernObj4" type="TileMapLayer" parent="GalleryOver"]
-tile_map_data = PackedByteArray("AACPACUAAgANAGUAAACPACYAAgAfAHQAAACPACcAAgAJAHUAAACQACYAAgAAAHUAAACQACcAAgAKAHUAAACQACgAAgAaAEoAAACRACYAAgABAHUAAACRACcAAgALAHUAAACSACYAAgACAHUAAACSACcAAgANAHUAAAA=")
+tile_map_data = PackedByteArray("AACPACUAAgANAGUAAACPACYAAgAfAHQAAACPACcAAgAJAHUAAACQACYAAgAAAHUAAACQACcAAgAKAHUAAACRACYAAgABAHUAAACRACcAAgALAHUAAACSACYAAgACAHUAAACSACcAAgAUAHkAAAA=")
 tile_set = ExtResource("tiles")
-metadata/box = Rect2(2291, 597, 58, 46)
+metadata/box = Rect2(2291, 597, 58, 43)
 
 [node name="ModernObj5" type="TileMapLayer" parent="GalleryOver"]
+tile_map_data = PackedByteArray("AACQACgAAgAaAEoAAAA=")
+tile_set = ExtResource("tiles")
+metadata/box = Rect2(2312, 640, 4, 3)
+
+[node name="ModernObj6" type="TileMapLayer" parent="GalleryOver"]
 tile_map_data = PackedByteArray("AACQACwAAgAXAFMAAACQAC0AAgAXAHUAAACQAC4AAgAaAHUAAACQAC8AAgAdAHUAAACQADAAAgAKAHAAAACRACwAAgAYAFMAAACRAC0AAgAYAHUAAACRAC4AAgAbAHUAAACRAC8AAgAeAHUAAACRADAAAgAMAHAAAACSAC0AAgAZAHUAAACSAC4AAgAcAHUAAACSAC8AAgAfAHUAAACSADAAAgATAHAAAAA=")
 tile_set = ExtResource("tiles")
 metadata/box = Rect2(2304, 709, 48, 75)
 
-[node name="ModernObj6" type="TileMapLayer" parent="GalleryOver"]
+[node name="ModernObj7" type="TileMapLayer" parent="GalleryOver"]
 tile_map_data = PackedByteArray("AACRACgAAgAcAEoAAAA=")
 tile_set = ExtResource("tiles")
 metadata/box = Rect2(2322, 640, 4, 1)
 
-[node name="ModernObj7" type="TileMapLayer" parent="GalleryOver"]
+[node name="ModernObj8" type="TileMapLayer" parent="GalleryOver"]
+tile_map_data = PackedByteArray("AACSACcAAgAVAHkAAAA=")
+tile_set = ExtResource("tiles")
+metadata/box = Rect2(2336, 639, 4, 1)
+
+[node name="ModernObj9" type="TileMapLayer" parent="GalleryOver"]
 tile_map_data = PackedByteArray("AACSACgAAgAfAEoAAAA=")
 tile_set = ExtResource("tiles")
 metadata/box = Rect2(2336, 640, 4, 2)
@@ -1421,21 +1659,26 @@ tile_set = ExtResource("tiles")
 metadata/box = Rect2(1606, 1274, 21, 36)
 
 [node name="LobbyObj3" type="TileMapLayer" parent="GalleryOver"]
-tile_map_data = PackedByteArray("AABoAFQAAgAPAHkAAABpAFQAAgAQAHkAAABqAFQAAgARAHkAAAA=")
+tile_map_data = PackedByteArray("AABoAFQAAgAPAHkAAABpAFQAAgAWAHkAAAA=")
 tile_set = ExtResource("tiles")
-metadata/box = Rect2(1665, 1344, 46, 3)
+metadata/box = Rect2(1665, 1344, 22, 3)
 
 [node name="LobbyObj4" type="TileMapLayer" parent="GalleryOver"]
+tile_map_data = PackedByteArray("AABpAFQAAgAXAHkAAABqAFQAAgARAHkAAAA=")
+tile_set = ExtResource("tiles")
+metadata/box = Rect2(1689, 1344, 22, 3)
+
+[node name="LobbyObj5" type="TileMapLayer" parent="GalleryOver"]
 tile_map_data = PackedByteArray("AABtAE4AAgAEAGEAAABtAE8AAgAdAHgAAABtAFAAAgAEAHkAAABuAE4AAgAFAGEAAABuAE8AAgAeAHgAAABuAFAAAgAGAHkAAAA=")
 tile_set = ExtResource("tiles")
 metadata/box = Rect2(1745, 1248, 31, 46)
 
-[node name="LobbyObj5" type="TileMapLayer" parent="GalleryOver"]
+[node name="LobbyObj6" type="TileMapLayer" parent="GalleryOver"]
 tile_map_data = PackedByteArray("AABvAEcAAgAEAGYAAABvAEgAAgAXAHgAAABwAEcAAgAFAGYAAABwAEgAAgAYAHgAAABxAEcAAgAGAGYAAABxAEgAAgAZAHgAAAByAEcAAgAHAGYAAAByAEgAAgAaAHgAAABzAEcAAgAIAGYAAABzAEgAAgAbAHgAAAB0AEcAAgAJAGYAAAB0AEgAAgAcAHgAAAA=")
 tile_set = ExtResource("tiles")
 metadata/box = Rect2(1777, 1138, 94, 29)
 
-[node name="LobbyObj6" type="TileMapLayer" parent="GalleryOver"]
+[node name="LobbyObj7" type="TileMapLayer" parent="GalleryOver"]
 tile_map_data = PackedByteArray("AAByAFQAAgASAHkAAAA=")
 tile_set = ExtResource("tiles")
 metadata/box = Rect2(1825, 1344, 14, 3)

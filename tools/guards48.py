@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Gera art/guards/<nome>.pxo: um guarda diferente por nome, com o esqueleto de guard_anim48.py.
 
-A cor do uniforme diz a função (azul equilibrado, laranja corredor, roxo detalhista, verde porteiro);
+A cor do uniforme diz a função (azul equilibrado, amarelo corredor, roxo detalhista, verde porteiro;
+o laranja é só do ladrão);
 a silhueta, a cara, o objeto e o tique diz quem é. Reescreve os .pxo: não correr depois de retocar à mão.
 
 Depois: for f in art/guards/*.pxo; do python3 tools/pxo_sheet.py $f art/gallery_test/guards/$(basename $f .pxo).png; done
@@ -17,7 +18,7 @@ from thief_anim48 import PAL, SIZE
 
 BASE_PAL = dict(PAL)
 NATURAL_SHOE = str.maketrans('', '')  # os ténis ficam com as cores do desenho
-BLUE, PURPLE, GREEN, ORANGE = ('c3d6f5', '93aee0', '6683c2'), ('b79be0', '8d6fc2', '654a9a'), ('4fa58c', '2f7f6b', '1f5c50'), ('ffb066', 'ee8530', 'bb5c1c')
+BLUE, PURPLE, GREEN, YELLOW = ('c3d6f5', '93aee0', '6683c2'), ('b79be0', '8d6fc2', '654a9a'), ('4fa58c', '2f7f6b', '1f5c50'), ('fff07a', 'f0cc2e', 'c0961a')
 SKINS = dict(pale=('f7dfca', 'ecc6aa', 'c9a083', 'a87d62'), tan=('e8bb90', 'd19e72', 'aa7a54', '875b3c'),
              olive=('dcae82', 'c29060', 'a06f48', '7f5435'), brown=('c98a5e', 'a86d45', '86502f', '673a20'),
              dark=('946042', '74492d', '5a341f', '432514'))
@@ -287,7 +288,7 @@ kZZZZtt0000kszzzzzk
 
     # Corredor. Comprido e magro, de calções e ténis, boné ao contrário e apito ao pescoço. Não consegue estar quieto.
     'gus': dict(
-        pal=colors(ORANGE, 'brown', Z='ee8530', t='bb5c1c', **{'0': '8f4516', '9': 'f5f1e6', '4': '3c4778', '5': '2a3260', '6': '1c2248', '7': '141936'},
+        pal=colors(YELLOW, 'brown', Z='f0cc2e', t='c0961a', **{'0': '86600f', '9': 'f5f1e6', '4': '3c4778', '5': '2a3260', '6': '1c2248', '7': '141936'},
                    h='221a1a', D='120e10', y='f5f1e6', Y='c9c0aa', i='ffffff', v='c5cbd6'),
         W=[7, 10, 11, 11, 11, 10, 10, 10, 10], WS=[6, 8, 9, 9, 10, 10, 10, 9, 9], sh=6, hip=2, feet=3, rise=2, arm=(3.2, 2.8), leg=(4.2, 3.2),
         bare=True, shorts=True, shoe=NATURAL_SHOE, stride=1.25, breath=8,
@@ -366,7 +367,7 @@ kk000khhhhhhhhhk.
 
     # Corredor. O novato: farda dois números acima, boné a cair nos olhos, sardas e prancheta com as regras.
     'rookie': dict(
-        pal=colors(ORANGE, 'pale', Z='ee8530', t='bb5c1c', **{'0': '8f4516', '9': '6d3210', '8': 'c98f6a'}, h='e0b94f', D='b8922f'),
+        pal=colors(YELLOW, 'pale', Z='f0cc2e', t='c0961a', **{'0': '86600f', '9': '6d3210', '8': 'c98f6a'}, h='e0b94f', D='b8922f'),
         W=[9, 12, 14, 14, 14, 14, 14, 14, 14], WS=[7, 9, 11, 11, 12, 12, 12, 11, 11], rise=-2, leg=(5.6, 5), arm=(4.2, 3.8), jump=1.2, breath=12,
         prop=(BOARD, -8, -5), far=(-6, 8), free=(-9, 8),
         eyes={**rig.EYES, 'fwd': 'www wew wew', 'left': 'www eww eww', 'right': 'www wwe wwe'},

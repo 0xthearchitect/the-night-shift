@@ -26,6 +26,5 @@ func _draw() -> void:
 
 func _draw_title() -> void:
 	if target and not stolen:
-		var font := ThemeDB.fallback_font
-		var w := font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
-		_title_node.draw_string(font, Vector2(-w / 2, 6.0 - art.get_height()), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color(1, 1, 0.6))
+		var w := ThemeDB.fallback_font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
+		preload("res://guard.gd").outlined(_title_node, Vector2(-w / 2, 6.0 - art.get_height()), title, Color(1, 1, 0.6))

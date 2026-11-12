@@ -50,14 +50,58 @@ def tile_of(im, x, y, sol):
         new_tiles.append((known[key], c, sol))
     return known[key]
 
-floor_cells, wall_cells, over_cells = {}, {}, {}
+# Objetos altos separados pelo desenho, não pela grelha: duas coisas só são o mesmo objeto se os píxeis
+# se tocarem (com 1 px de folga). Assim um tile pode ter metade de um objeto e metade de outro, e cada
+# um desvanece sozinho. As sombras e os brilhos soltos vão para o objeto opaco mais perto.
+W_, H_ = over_im.size
+A = over_im.getchannel('A').tobytes()
+def label(seeds, ok):
+    lab, q = dict(seeds), list(seeds)
+    for i, j in q:  # cresce a partir das sementes, em largura
+        for dj in (-1, 0, 1):
+            for di in (-1, 0, 1):
+                n = (i+di, j+dj)
+                if n not in lab and 0 <= n[0] < W_ and 0 <= n[1] < H_ and ok(n):
+                    lab[n] = lab[(i, j)]; q.append(n)
+    return lab
+solid_px = {(i, j) for j in range(H_) for i in range(W_) if A[j*W_+i] > 200}
+comp_of, ids = {}, iter(range(10**6))
+for p in solid_px:  # componentes opacas, ligadas também na diagonal
+    if p not in comp_of:
+        comp_of.update(label({p: next(ids)}, lambda n: n in solid_px))
+# a folga de 1 px: une componentes cujos píxeis distam 2 (há um píxel vazio entre eles)
+parent = {k: k for k in set(comp_of.values())}
+def root(k):
+    while parent[k] != k: parent[k] = parent[parent[k]]; k = parent[k]
+    return k
+for (i, j), k in comp_of.items():
+    for di, dj in ((2, 0), (0, 2), (2, 2), (2, -2), (2, 1), (1, 2), (2, -1), (-1, 2)):
+        o = comp_of.get((i+di, j+dj))
+        if o is not None and root(o) != root(k): parent[root(o)] = root(k)
+comp_of = {p: root(k) for p, k in comp_of.items()}
+size = {}
+for k in comp_of.values(): size[k] = size.get(k, 0) + 1
+big = {p: k for p, k in comp_of.items() if size[k] >= 12}  # menos que isto é um brilho solto: junta-se ao vizinho
+owner_px = label(big, lambda n: A[n[1]*W_+n[0]] > 0)
+src = over_im.load()
+pieces = {}  # componente -> imagem só com os píxeis dela
+for p, k in owner_px.items():
+    if k not in pieces: pieces[k] = Image.new('RGBA', over_im.size)
+    pieces[k].putpixel(p, src[p])
+
+floor_cells, wall_cells, over_parts = {}, {}, []
 for y in range(17):
     for x in range(30):
         c = (RX*30+x, RY*17+y)
         floor_cells[c] = tile_of(floor_im, x, y, False)
         wall_cells[c] = tile_of(wall_im, x, y, (x, y) in solid)
-        if over_im.crop((x*T, y*T, x*T+T, y*T+T)).getbbox():
-            over_cells[c] = tile_of(over_im, x, y, False)
+for k, im in pieces.items():
+    part = {}
+    for y in range(17):
+        for x in range(30):
+            if im.crop((x*T, y*T, x*T+T, y*T+T)).getbbox():
+                part[(RX*30+x, RY*17+y)] = (tile_of(im, x, y, False), im)
+    over_parts.append(part)
 
 rows = n_used // ACOLS + 1
 if rows * T > atlas_im.height:
@@ -102,30 +146,26 @@ patch(r'\[node name="GalleryFloor"[^\n]*\nz_index = -2\n', floor_cells)
 # objetos altos: cada um na sua camada, para desvanecer sozinho quando tapa alguém
 prefix = name.capitalize() + 'Obj'
 t = re.sub(rf'\n\[node name="{prefix}\d+" type="TileMapLayer" parent="GalleryOver"\]\n(?:[^\[\n][^\n]*\n)*', '\n', t)
-def opaque(c):
+def opaque(c, im):
     x, y = c[0]-RX*30, c[1]-RY*17
-    return over_im.crop((x*T, y*T, x*T+T, y*T+T)).getchannel('A').point(lambda a: 255 if a > 200 else 0).getbbox()
-feet = {c for c in over_cells if (b := opaque(c)) is None or b[3]-b[1] <= 2}
-comps = [{c} for c in feet]
-left = set(over_cells) - feet
-while left:
-    stack, comp = [left.pop()], set()
-    while stack:
-        c = stack.pop(); comp.add(c)
-        for d in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-            n = (c[0]+d[0], c[1]+d[1])
-            if n in left: left.remove(n); stack.append(n)
-    comps.append(comp)
+    return im.crop((x*T, y*T, x*T+T, y*T+T)).getchannel('A').point(lambda a: 255 if a > 200 else 0).getbbox()
+comps = []
+for part in over_parts:
+    # a base que só espreita 1 ou 2 px para o tile de baixo fica à parte, para a caixa do objeto não descer por ela
+    feet = {c for c, (_, im) in part.items() if (b := opaque(c, im)) is None or b[3]-b[1] <= 2}
+    comps += [{c: part[c]} for c in feet]
+    if len(feet) < len(part):
+        comps.append({c: v for c, v in part.items() if c not in feet})
 nodes = ''
-for i, comp in enumerate(sorted(comps, key=min)):
+for i, comp in enumerate(sorted(comps, key=lambda comp: min(comp))):
     xs, ys = [], []
-    for (cx, cy) in comp:
-        b = opaque((cx, cy))
+    for (cx, cy), (_, im) in comp.items():
+        b = opaque((cx, cy), im)
         if b: xs += [cx*T+b[0], cx*T+b[2]]; ys += [cy*T+b[1], cy*T+b[3]]
     box = (min(xs), min(ys), max(xs)-min(xs), max(ys)-min(ys)) if xs else (0, 0, 0, 0)
     nodes += f'''
 [node name="{prefix}{i}" type="TileMapLayer" parent="GalleryOver"]
-tile_map_data = PackedByteArray("{enc({c: (SRC, *over_cells[c], 0) for c in comp})}")
+tile_map_data = PackedByteArray("{enc({c: (SRC, *v[0], 0) for c, v in comp.items()})}")
 tile_set = ExtResource("tiles")
 metadata/box = Rect2({box[0]}, {box[1]}, {box[2]}, {box[3]})
 '''
