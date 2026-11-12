@@ -10,6 +10,7 @@ const ROOM := Vector2i(30, 17)  # tamanho de um bloco em tiles = 480x272 px; o e
 @export var security_door := Vector2i.ZERO  # porta da sala de segurança (tile junto a uma parede de baixo)
 @export var entrance := Vector2i.ZERO  # entrada principal: por onde chegam os reforços
 @export var room_names: Dictionary = {}  # bloco -> nome da sala (no mapa e no HUD); opcional
+var markers := true  # EXIT, ENTRANCE e SECURITY por cima do mapa; o monitor desliga-os, porque o museu já os tem desenhados
 const EXIT_REACH := 12.0
 const STEAL_REACH := 18.0
 const WARN_DIST := 120.0  # guarda a esta distância (e no mesmo bloco ou num ligado por porta) -> aviso
@@ -164,6 +165,13 @@ func _scale_guards(speed: float, sight: float, notice: float) -> void:
 # Ainda sem ecrã de título: a escolha aparece por cima do jogo parado e recomeça a noite.
 func _pick_difficulty() -> void:
 	get_tree().paused = true
+	var monitor := get_node_or_null("HUD/Monitor")
+	if monitor and monitor.has_method("pick_difficulty"):  # no museu, a escolha é feita no próprio monitor
+		monitor.pick_difficulty(DIFFICULTIES, func(name: String):
+			picked = name
+			get_tree().paused = false
+			get_tree().reload_current_scene())
+		return
 	var screen := ColorRect.new()
 	screen.color = Color(0.02, 0.04, 0.03, 0.92)
 	screen.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -540,6 +548,8 @@ func _build_nav() -> void:
 
 
 func _draw() -> void:
+	if not markers:
+		return
 	draw_rect(Rect2(Vector2(exit) * TILE, Vector2(TILE, TILE)), Color(0.2, 0.6, 0.25))
 	draw_string(ThemeDB.fallback_font, Vector2(exit) * TILE + Vector2(-8, -3), "EXIT", HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color(0.4, 1, 0.4))
 	draw_rect(Rect2(Vector2(entrance) * TILE, Vector2(TILE, TILE)), Color(0.7, 0.6, 0.3))

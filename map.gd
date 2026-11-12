@@ -32,6 +32,10 @@ func to_map(p: Vector2) -> Vector2:
 	return cell(r).position + (p - Vector2(r) * room_px) / room_px * CELL
 
 
+func exit_label(font: Font, exit: Vector2) -> void:
+	draw_string(font, exit + Vector2(-22, 3), "EXIT", HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color(0.3, 1, 0.3))
+
+
 func _gui_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 		for r: Vector2i in owner.rooms:
@@ -56,6 +60,6 @@ func _draw() -> void:
 		draw_rect(cell(m.room_of(m.accomplice.global_position)).grow(1), DANGER, false, 2)
 	var exit := to_map((Vector2(m.exit) + Vector2(0.5, 0.5)) * m.TILE)
 	draw_rect(Rect2(exit - Vector2(3, 3), Vector2(6, 6)), Color(0.3, 1, 0.3))
-	draw_string(font, exit + Vector2(-22, 3), "EXIT", HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color(0.3, 1, 0.3))
+	exit_label(font, exit)
 	draw_circle(to_map(m.accomplice.global_position), 2.5, Color(1, 0.55, 0.15))
 	draw_string(font, Vector2(4, size.y - 4), "[Tab] close   click a camera", HORIZONTAL_ALIGNMENT_LEFT, -1, 8, LINE)

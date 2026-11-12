@@ -15,12 +15,14 @@ W, H = 640, 360
 # A grelha toda sai daqui. monitor.gd tem de bater certo com estes valores.
 FEED = (12, 12, 480, 270)
 CASE = (2, 2, 501, 298)  # a mesma margem de 10 px à volta do ecrã, em cima e dos lados
-CONSOLE = (2, 305, 501, 357)  # a mesma largura do monitor
+CONSOLE = (2, 305, 501, 343)  # a mesma largura do monitor; 4 px à volta das teclas e do visor
 COL = (508, 634)  # coluna da direita, 6 px para cada lado
 CLIP = (508, 8, 634, 98)  # 7 linhas: título e 3 peças com nome em duas linhas
 SUSP = (508, 104, 634, 134)
 DOOR = (508, 140, 634, 178)
 DESK_TOP = 293
+NOTE = (526, 307, 615, 352)  # post-it das teclas, colado à frente da secretária, centrado na coluna
+KEY_HELP = (('[Tab]', 'map'), ('[WASD]', 'move'), ('[E]', 'steal'), ('[Click]', 'radio'))
 DESK_FRONT = 302
 FLOOR = 298  # onde assentam os objetos em cima da secretária
 
@@ -31,6 +33,7 @@ WALL = ['#10131a', '#151b22', '#1b252b', '#223029']
 PAPER = ['#6f6a58', '#8f8a72', '#aaa48a', '#c4bea2']  # à sombra da sala: não pode brilhar mais do que o ecrã
 GLASS = '#0a120e'
 RED, LED, GOLD = '#b0383c', '#7fe08a', '#d9ab3e'
+POSTIT = ['#6e6230', '#8c7e3e', '#a8984c', '#bcab58']  # amarelo, mas à sombra como o papel
 BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]
 
 MUG_R, MUG_H = 20, 48
@@ -262,7 +265,25 @@ def clutter():
     d.rectangle((rx0 + 6, ry0 + 30, rx1 - 6, ry0 + 38), GLASS)
     stamp_c(d, rx0, rx1, ry0 + 45, 'RADIO', SHELL[4])
 
-    # Consola, com a largura do monitor: teclas (monitor.gd), visor e ajuda
+    # Post-it com as teclas, colado à frente da secretária, no canto que estava vazio
+    px0, py0, px1, py1 = NOTE
+    d.line((px0 + 2, py1 + 1, px1 + 1, py1 + 1), WOOD[0])  # sombra na madeira
+    d.line((px1 + 1, py0 + 2, px1 + 1, py1), WOOD[0])
+    d.rectangle((px0, py0, px1, py1), INK)
+    d.rectangle((px0 + 1, py0 + 1, px1 - 1, py1 - 1), POSTIT[2])
+    d.rectangle((px0 + 1, py0 + 1, px1 - 1, py0 + 3), POSTIT[1])  # a tira da cola, um tom abaixo
+    d.line((px0 + 1, py0 + 4, px0 + 1, py1 - 1), POSTIT[3])
+    for i in range(4):  # canto de baixo dobrado
+        d.line((px1 - 4 + i, py1 - 1 - i, px1 - 1, py1 - 1 - i), POSTIT[0] if i else INK)
+    d.line((px1 - 4, py1 - 1, px1 - 1, py1 - 4), INK)
+    keys_w = max(text_w(k) for k, _ in KEY_HELP) + 5
+    block = keys_w + max(text_w(w) for _, w in KEY_HELP)
+    tx = px0 + (px1 - px0 + 1 - block) // 2  # centrado no papel; na vertical, 2 px livres por baixo da cola e 2 no fundo
+    for i, (key, what) in enumerate(KEY_HELP):
+        stamp(d, tx, py0 + 6 + i * 10, key, INK)
+        stamp(d, tx + keys_w, py0 + 6 + i * 10, what, INK)
+
+    # Consola, com a largura do monitor: teclas das câmaras (monitor.gd) e visor dos relatórios
     plate(d, *CONSOLE, screws=False)
     lx0, lx1 = FEED[0], FEED[0] + FEED[2] - 1
     d.rectangle((lx0, 325, lx1, 338), INK)

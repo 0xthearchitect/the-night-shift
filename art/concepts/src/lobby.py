@@ -186,6 +186,17 @@ px(objs, 24*T + 12, 16*T + 2, C['gold'])
 for x in range(24*T + 2, 25*T - 2):  # tapete cinzento de serviço
     for y in range(15*T + 4, 16*T):
         px(L['Tapete'], x, y, C['steel'] if (x + y) % 3 else C['stone3'])
+# A sala de segurança tem a luz acesa: sai por baixo da porta e abre-se em leque no chão. É assim que se
+# sabe qual é a porta dela (antes era um letreiro provisório desenhado por código).
+BAYER = (0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5)
+for y in range(13*T + 8, 16*T):
+    d = 16*T - y  # distância à porta
+    half = 7 + d // 2
+    for x in range(24*T + 8 - half, 24*T + 8 + half):
+        v = 1.0 - d / 40 - abs(x - 24*T - 8) / (half + 6) * 0.6 + (BAYER[(y % 4) * 4 + x % 4] / 16 - 0.5) * 0.25
+        a = 0 if v < 0.2 else 110 if v < 0.55 else 190
+        if a:
+            L['Tapete'].alpha_composite(Image.new('RGBA', (1, 1), (255, 214, 120, a)), (x, y))
 
 TOPDOWN = True  # lógica top-down: objetos altos só bloqueiam na base e passa-se por trás deles; estrados bloqueiam inteiros
 extra = mitre(L, 3, 4, 6, 1) + mitre(L, 21, 4, 6, 1) + mitre(L, 3, 13, 2, 1) + mitre(L, 10, 13, 2, 1) + mitre(L, 19, 12, 2, 1)
