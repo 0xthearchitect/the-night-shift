@@ -12,17 +12,41 @@ const BEHIND_CHARS := -2  # abaixo das personagens (z 0), com o GalleryOver em z
 const PIECE_NEAR := Vector2(32, 48)
 
 
+var _piece_in_front := {}  # objeto -> há uma peça à frente dele (a corda atrás do busto)
+
+
+# Tile a tile e não pela caixa: um objeto junta às vezes coisas de profundidades diferentes,
+# como a corda (atrás do busto) e a coluna ao lado (mais à frente).
+func _find_pieces_in_front() -> void:
+	for obj: Node2D in get_children():
+		_piece_in_front[obj] = false
+		if not obj is TileMapLayer:
+			continue
+		var size := Vector2(obj.tile_set.tile_size)
+		for p: Node2D in owner.get_node("Pieces").get_children():
+			var sprite := Rect2(p.global_position + BODY.position, BODY.size)
+			var bottom := -INF
+			for cell: Vector2i in obj.get_used_cells():
+				var r := Rect2(Vector2(cell) * size + obj.position, size)
+				if r.intersects(sprite):
+					bottom = maxf(bottom, r.end.y)
+			if bottom > -INF and bottom <= p.global_position.y + FEET:
+				_piece_in_front[obj] = true
+
+
 func _process(delta: float) -> void:
 	var acc: Node2D = owner.accomplice
 	var chars: Array[Node2D] = [acc]
 	for n: Node2D in owner.get_node("Guards").get_children() + owner.get_node("Reserve").get_children():
 		if n.visible:
 			chars.append(n)
+	if _piece_in_front.is_empty():
+		_find_pieces_in_front()
 	for obj: Node2D in get_children():
 		var box: Rect2 = obj.get_meta("box")
 		var near := chars.filter(func(c: Node2D) -> bool: return box.intersects(Rect2(c.global_position + BODY.position, BODY.size)))
 		var behind := near.any(func(c: Node2D) -> bool: return c.global_position.y + FEET < box.end.y)
-		obj.z_index = BEHIND_CHARS if not near.is_empty() and not behind else 0
+		obj.z_index = BEHIND_CHARS if (not near.is_empty() or _piece_in_front[obj]) and not behind else 0
 		obj.modulate.a = move_toward(obj.modulate.a, FADED if behind else 1.0, FADE_SPEED * delta)
 	for p: Node2D in owner.get_node("Pieces").get_children():
 		# as peças vêm antes das personagens na árvore: sem isto ficavam sempre por cima delas

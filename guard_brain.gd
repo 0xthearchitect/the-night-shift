@@ -22,6 +22,7 @@ var tune := {
 	"fov_deg": 70.0,
 	"pause": 0.4,
 	"turn_speed": 150.0,  # graus/s a varrer com a lanterna
+	"notice": 0.0,  # segundos no feixe até ser apanhado
 	"alarm": 1.0,  # a que ponto a descoberta de um roubo torna urgentes as outras peças e a saída
 	"post_time": 75.0,  # segundos que o doorman fica em cada posto antes de trocar
 	"roster": {},  # guarda -> função escolhida no laboratório; manda mais do que a cena
@@ -115,17 +116,7 @@ func _read_rooms() -> void:
 
 func _read_hops() -> void:
 	for start: Vector2i in main.rooms:
-		var dist := {start: 0}
-		var todo: Array[Vector2i] = [start]
-		while todo:
-			var r: Vector2i = todo.pop_front()
-			for d: Array in main.doors:
-				if r in d:
-					var n: Vector2i = d[0] if d[1] == r else d[1]
-					if not dist.has(n):
-						dist[n] = dist[r] + 1
-						todo.append(n)
-		hops[start] = dist
+		hops[start] = main.room_hops(start)
 
 
 func _add(t: Vector2i, k: int) -> void:

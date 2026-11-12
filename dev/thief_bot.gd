@@ -8,6 +8,7 @@ const STEAL_TIME := 1.75
 const WARN_WAIT := 1.5
 const REACH := 11  # tiles: lanterna em alerta máximo mais margem
 const ESCAPE_TILES := 16
+const RADIO_AFTER := 2.0  # segundos encravado até chamar o guarda que tapa o caminho
 const DOOR_PATIENCE := 3.0  # quanto deixa o guarda à espera se outro vem aí
 
 const LEVELS := {
@@ -28,6 +29,7 @@ const LEVELS := {
 var main: Node2D
 var acc: Node2D
 var skill: Dictionary
+var radio_calls := 0
 var doing := "a procurar as peças"  # só para o laboratório mostrar
 var known := {}  # guarda -> {pos, vel, facing, t}
 var _found := {}  # peças que já viu nas câmaras
@@ -452,11 +454,13 @@ func _maybe_scout() -> void:
 
 
 func _maybe_radio() -> void:
-	if not skill.radio or _blocked_t < 6.0 or main.radio_busy():
+	if not skill.radio or _blocked_t < RADIO_AFTER or main.radio_busy():
 		return
 	for g: Node2D in known:
 		if main.room_of(g.global_position) == main.active_room and main.can_call(g):
-			g.go_to_room("radio")
+			main.radio_pick = g
+			main.call_radio()
+			radio_calls += 1
 			_blocked_t = 0.0
 			return
 

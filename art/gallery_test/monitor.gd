@@ -22,10 +22,16 @@ const KEY_GAP := 2
 const SUSPICION_AT := Vector2(514, 109)
 const NOISE_TIME := 0.18  # dura o salto de câmara, curto para não tapar quem está a fugir
 const SHIFT_STARTS_AT := 6420.0  # 01:47:00
+const RADIO_SCREEN := Rect2(598, 268, 25, 9)  # o visor do walkie-talkie desenhado na moldura
+const RADIO_LED := Vector2(620, 209)  # ponta da antena
+const RADIO_SCROLL := 18.0  # píxeis/s do letreiro
 
 var _room := Vector2i(-1, -1)
 var _noise := 0.0
 var _t := 0.0
+var _radio_view := Control.new()
+var _radio_text := Label.new()
+var _radio_x := 0.0
 var _cam := _label(Rect2(FEED.position + Vector2(MARGIN, MARGIN), Vector2(300, TEXT_H)), OSD)
 var _rec := _label(Rect2(FEED.end.x - MARGIN - 40, FEED.position.y + MARGIN, 40, TEXT_H), OSD)
 var _clock := _label(Rect2(FEED.end.x - MARGIN - 60, FEED.end.y - MARGIN - CAP, 60, TEXT_H), OSD)
@@ -104,6 +110,14 @@ func _ready() -> void:
 	help.text = "[Tab] map     [WASD] move     [E] steal     [Click] radio"
 	add_child(help)
 
+	_radio_view.position = RADIO_SCREEN.position
+	_radio_view.size = RADIO_SCREEN.size
+	_radio_view.clip_contents = true
+	_radio_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_radio_view.add_child(_radio_text)
+	_radio_text.add_theme_color_override("font_color", LIT)
+	add_child(_radio_view)
+
 	owner.get_node("HUD/Cam").hide()
 	_place("Map", FEED)
 	var msg: Label = _place("Msg", FEED)
@@ -166,7 +180,26 @@ func _process(delta: float) -> void:
 	# a conversar, a suspeita está na placa da parede da sala
 	for path in ["HUD/SuspicionLabel", "HUD/Suspicion"]:
 		main.get_node(path).visible = not main.room_view.visible
+	_show_radio(delta)
 	queue_redraw()
+
+
+# O walkie-talkie da secretária diz quem foi chamado, num letreiro que passa no visor.
+func _show_radio(delta: float) -> void:
+	var main: Node2D = owner
+	var called: Array = main.get_node("Guards").get_children().filter(func(g): return g.reason == "radio")
+	var text := ""
+	if not called.is_empty():
+		var g: Node2D = called[0]
+		text = ("%s IS HERE" if g.state == g.State.IN_ROOM else "CALLED %s") % g.guard_name.to_upper()
+	if text != _radio_text.text:
+		_radio_text.text = text
+		_radio_text.size = Vector2.ZERO
+		_radio_x = RADIO_SCREEN.size.x
+	_radio_x -= RADIO_SCROLL * delta
+	if _radio_x < -_radio_text.size.x:
+		_radio_x = RADIO_SCREEN.size.x
+	_radio_text.position = Vector2(floorf(_radio_x), 0)
 
 
 func _unhandled_key_input(e: InputEvent) -> void:
@@ -178,6 +211,8 @@ func _unhandled_key_input(e: InputEvent) -> void:
 func _draw() -> void:
 	var main: Node2D = owner
 	draw_texture(FRAME, Vector2.ZERO)
+	if _radio_text.text != "" and int(_t * 3.0) % 2 == 0:  # a antena pisca enquanto o rádio está ocupado
+		draw_rect(Rect2(RADIO_LED, Vector2(1, 2)), Color("b0383c"))
 	if int(_t * 2.0) % 2 == 0:  # luz do REC, à esquerda da palavra e centrada com ela
 		var rec_w := FONT.get_string_size("REC", HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
 		draw_rect(Rect2(FEED.end.x - MARGIN - rec_w - 5, FEED.position.y + MARGIN + 2, 3, 3), Color("b0383c"))

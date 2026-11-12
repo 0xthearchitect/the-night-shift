@@ -140,3 +140,4 @@ func _draw() -> void:
 	var x: int = {"side": -22, "ddown": -23, "dup": -23}.get(_face, -24)
 	draw_texture_rect_region(sheet, Rect2(x, TOP, CELL, CELL), src)
 	draw_set_transform(Vector2.ZERO)
+	draw_notice(Vector2(0, TOP + 6))

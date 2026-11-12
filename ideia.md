@@ -325,14 +325,18 @@ A última dificuldade é opcional, dependendo do tempo disponível.
 
 A intenção é utilizar um único sistema de IA com parâmetros diferentes, em vez de programar quatro sistemas independentes.
 
-**No jogo (`DIFFICULTIES` em `main.gd`).** A escolha aparece por cima do jogo parado (ainda não há ecrã de título); [R] recomeça no mesmo nível e [D], no fim da noite, volta à escolha. Com menos guardas, ficam em casa primeiro Pearl, Walt, Marge e Gus, para não faltar nenhuma função.
+**No jogo (`DIFFICULTIES` em `main.gd`).** A escolha aparece por cima do jogo parado (ainda não há ecrã de título); [R] recomeça no mesmo nível e [D], no fim da noite, volta à escolha. As peças-alvo sorteiam-se espalhadas (`apart`: portas mínimas entre as salas de duas peças). Com menos guardas, ficam em casa primeiro Pearl, Walt, Marge e Gus, para não faltar nenhuma função.
 
-| Nível | Peças | Guardas | Reforços | Velocidade / lanterna | Mestre ganha | Profissional | Cauteloso |
-|---|---|---|---|---|---|---|---|
-| Like Taking Candy from a Baby | 1 | 4 | 0 | 80% / 85% | 80% | 71% | 18% |
-| Just Another Tuesday | 2 | 5 | 1 | 90% / 90% | 47% | 28% | 9% |
-| High Risk, High Reward | 3 | 5 | 1 | 90% / 90% | 34% | 20% | – |
-| You're Gonna Need a Lawyer | 3 | 6 | 2 | 100% / 100% | 8% | 5% | 2% |
+| Nível | Peças | Distância entre peças | Guardas | Reforços | Velocidade / lanterna | Margem | Mestre ganha | Profissional | Cauteloso |
+|---|---|---|---|---|---|---|---|---|---|
+| Like Taking Candy from a Baby | 1 | – | 4 | 0 | 80% / 85% | 0,3 s | 87% | 83% | 33% |
+| Just Another Tuesday | 2 | salas diferentes | 5 | 1 | 90% / 90% | 0,2 s | 61% | 46% | 11% |
+| High Risk, High Reward | 3 | uma sala pelo meio | 5 | 1 | 90% / 90% | 0,1 s | 41% | 28% | 8% |
+| You're Gonna Need a Lawyer | 3 | uma sala pelo meio | 6 | 2 | 100% / 100% | 0 | 5% | 6% | 0% |
+
+**Sala de segurança.** Quando o guarda entra, há 2 s de tolerância antes de a suspeita subir (`DOOR_GRACE`); depois sobe 3/s a ignorá-lo e mais 7/s a guiar o cúmplice.
+
+**Margem antes da captura (`notice`).** O guarda que apanha o cúmplice no feixe ainda não o apanhou: para, mostra um "?" e vira a lanterna para onde o viu. Só é captura se o cúmplice continuar no feixe durante a margem. Sem o guarda parar, até 0,25 s fazia o mestre ganhar quase 80% em Tuesday.
 
 O que mais pesa é o número de peças: com 4 peças e 7 guardas, nem o mestre passava dos 2%.
 
@@ -461,10 +465,10 @@ Não precisamos de resolver tudo antes de começar, mas ficam algumas decisões 
 **Semana 3 — decisões provisórias (a confirmar a jogar):**
 
 - Virar para o guarda: `Space`. Durante o «knock, knock» (3 s) ainda não dá.
-- Suspeita: +4/s com um guarda à espera; +10/s extra enquanto se guia o cúmplice ("falar sozinho"); +5 por peça descoberta; respostas entre −5 e +15.
+- Suspeita: 2 s de tolerância quando o guarda chega; depois +3/s com um guarda à espera; +7/s extra enquanto se guia o cúmplice ("falar sozinho"); +5 por peça descoberta; respostas entre −5 e +15.
 - Conversa: 2 perguntas — uma do motivo (visita / rádio / descoberta) e outra «Onde está o guarda X?» (certa = câmara onde ele está agora) ou conversa de circunstância. Textos em `dialogue.json`.
 - Visitas de rotina: a cada 40–70 s, se ninguém estiver na sala nem a caminho.
-- Rádio: clicar num guarda visível na câmara ativa → botão «Call X on radio». Ocupado enquanto o chamado vai a caminho ou está na sala.
+- Rádio: clicar num guarda visível na câmara ativa (qualquer parte do boneco) → botão «Call X on radio». Ocupado enquanto o chamado vai a caminho ou está na sala; o walkie-talkie da secretária mostra quem foi chamado e a antena pisca. A chamada conta como a visita de rotina (o relógio das visitas recomeça) e o chamado só diz uma fala. Medido com o mestre (240 noites): ganha o mesmo com e sem rádio; falta ver se uma pessoa tira mais partido dele.
 - Descoberta: quem descobre vai à sala falar da peça; se já ia, o assunto passa a ser a peça. Cada descoberta traz um reforço (há 2 na reserva).
 - Alerta: cada nível dá +15% velocidade, +10% alcance da lanterna e pausas mais curtas. Após 30 s sem incidentes desce 0,02/s, mas nunca abaixo de 0,5 por descoberta.
 - Finais: guarda à porta ou dentro da sala quando o cúmplice é apanhado → Busted; sala vazia → Empty Pockets; suspeita a 100% → Busted.
@@ -477,6 +481,18 @@ Não precisamos de resolver tudo antes de começar, mas ficam algumas decisões 
 - Conteúdo dos diálogos e respetivas consequências.
 - Introdução e apresentação dos finais.
 - Música, efeitos sonoros e pequenos detalhes de ambiente.
+
+## 15. Ideias guardadas para dar mais identidade ao jogo
+
+*(2026-11-12. Depois de jogar: "está fixe, mas muito simples e sempre a fazer a mesma coisa". Aprovadas em princípio; a ordem e os pormenores ficam para depois de definir outras coisas.)*
+
+O que torna o jogo único é a vida dupla: mentir aos guardas enquanto se guia o roubo. Hoje as duas metades quase não se tocam: a conversa é um questionário que só mexe na suspeita, e o assalto é sempre procurar, andar, roubar, sair.
+
+1. **As mentiras mudam o museu.** As respostas passam a ser ordens: «I saw a shadow near the east wing» manda mesmo o guarda à ala leste, e abre caminho ao cúmplice. Os guardas lembram-se do que lhes foi dito: se foram à ala leste e não havia nada, ou se o Frank e a Dolores ouviram histórias diferentes, a suspeita sobe a sério. Cada conversa passa a ser um dilema: mentir dá espaço agora, mas pode cobrar-se depois. Usa o que já existe (diálogo, suspeita, `guard_brain.gd`).
+2. **Um imprevisto por noite.** Uma ou duas surpresas sorteadas que obrigam a mudar de plano: uma câmara avariada (sala às escuras), uma falha de luz de 20 s, um guarda novo que desconfia desde o início, o vigia verdadeiro a acordar no armário (barulhos e um prazo).
+3. **Peças que se roubam de maneiras diferentes.** Vitrine com alarme que se desliga na consola da secretária (mais uma coisa para fazer ao mesmo tempo), peça pesada que abranda o cúmplice, quadro que demora a cortar da moldura.
+
+Ordem proposta: 1, depois 2. Cada mudança medida com os ladrões automáticos para não estragar a dificuldade afinada.
 
 ## Resumo final
 

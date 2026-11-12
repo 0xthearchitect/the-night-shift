@@ -73,16 +73,19 @@ func _button(text: String, cb: Callable) -> void:
 	var b: Button = answers.get_child(-1)
 	b.add_theme_font_override("font", FONT)
 	b.add_theme_stylebox_override("normal", _idle)
-	for state in ["hover", "pressed", "focus", "hover_pressed"]:
+	# Só a resposta com o foco acende; o rato muda o foco (room_view.gd).
+	b.add_theme_stylebox_override("hover", _idle)
+	for state in ["pressed", "focus", "hover_pressed"]:
 		b.add_theme_stylebox_override(state, _picked)
 	b.add_theme_color_override("font_color", PAPER[3])
-	for state in ["font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
+	b.add_theme_color_override("font_hover_color", PAPER[3])
+	for state in ["font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
 		b.add_theme_color_override(state, LED)
 	b.draw.connect(func(): _arrow(b))
 
 
 func _arrow(b: Button) -> void:
-	if b.has_focus() or b.is_hovered():
+	if b.has_focus():
 		for k in 4:
 			b.draw_rect(Rect2(4 + k, 3 + k, 1, 7 - 2 * k), LED)
 

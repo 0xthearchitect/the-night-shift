@@ -1,6 +1,6 @@
 extends SceneTree
 # Joga partidas inteiras com um ladrão automático e imprime uma linha JSON por partida.
-# godot --headless -s tests/thief_tournament.gd -- --bot=mestre --games=10 [--fixed] [--minutes=15] [--role=Nome:funcao] [--difficulty="Just Another Tuesday"] [chave=valor] [função.chave=valor]
+# godot --headless -s tests/thief_tournament.gd -- --bot=mestre --games=10 [--fixed] [--minutes=15] [--role=Nome:funcao] [--difficulty="Just Another Tuesday"] [--radio=0] [chave=valor] [função.chave=valor]
 # Para ver a tabela: python3 dev/tournament.py
 
 const Bot := preload("res://dev/thief_bot.gd")
@@ -44,6 +44,9 @@ func _game(opts: Dictionary, fixed: bool, tweaks: Dictionary, roster: Dictionary
 	if fixed:
 		Stats.set_smart(main, false)
 	var bot: RefCounted = Bot.new(main, opts.bot)
+	if opts.has("radio"):  # --radio=0: o mesmo ladrão sem usar o rádio, para medir quanto vale
+		bot.skill = bot.skill.duplicate()
+		bot.skill.radio = opts.radio == "1"
 	var t := 0.0
 	var limit: float = float(opts.minutes) * 60.0
 	var catcher: Node2D = null
@@ -64,7 +67,7 @@ func _game(opts: Dictionary, fixed: bool, tweaks: Dictionary, roster: Dictionary
 		"bot": opts.bot, "result": result, "t": snappedf(t, 0.1),
 		"stolen": main.targets.filter(func(p): return p.stolen).size(),
 		"discoveries": main.discoveries, "suspicion": snappedf(main.suspicion, 1.0),
-		"doing": bot.doing,
+		"doing": bot.doing, "radio_calls": bot.radio_calls,
 		"room": main.room_names.get(main.room_of(main.accomplice.global_position), "?"),
 		"by": catcher.guard_name if catcher else "", "role": catcher.role if catcher else "",
 	}

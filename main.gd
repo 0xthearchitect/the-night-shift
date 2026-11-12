@@ -16,9 +16,10 @@ const WARN_DIST := 120.0  # guarda a esta distância (e no mesmo bloco ou num li
 
 # Sala de segurança. ponytail: valores a afinar a jogar
 const KNOCK_TIME := 3.0  # "knock, knock" -> o guarda entra
-const IGNORE_RATE := 4.0  # suspeita/s com um guarda à espera e o jogador nas câmaras
-const TALK_RATE := 10.0  # suspeita/s extra enquanto guia o cúmplice ("fala sozinho")
-const VISIT_EVERY := Vector2(40, 70)  # segundos entre visitas de rotina
+const IGNORE_RATE := 3.0  # suspeita/s com um guarda à espera e o jogador nas câmaras
+const TALK_RATE := 7.0  # suspeita/s extra enquanto guia o cúmplice ("fala sozinho")
+const DOOR_GRACE := 2.0  # segundos depois de o guarda entrar em que ainda não estranha nada
+const VISIT_EVERY := Vector2(30, 55)  # segundos entre visitas de rotina
 const DOORMAN_VISITS := 0.7
 const WHERE_RIGHT := -5.0
 const WHERE_WRONG := 15.0
@@ -45,6 +46,8 @@ var alert := 0.0
 var discoveries := 0
 var _calm_t := 0.0
 var _knock_t := 0.0
+var _waiting_t := 0.0
+var _door_queue: Array[Node2D] = []
 var _visit_t := randf_range(VISIT_EVERY.x, VISIT_EVERY.y)
 var danger := false
 var over := false
@@ -56,13 +59,14 @@ var active_room := Vector2i.ZERO:
 		$HUD/Radio.hide()
 
 @export var objective_count := 3  # a dificuldade escolhida manda mais do que isto
+# apart: quantas portas, no mínimo, entre as salas de duas peças-alvo (1 = salas diferentes).
 # Os quatro níveis do GDD: o mesmo museu e a mesma IA, com mais ou menos peças, guardas e pressão.
 # Afinados com os ladrões automáticos (python3 dev/tournament.py --difficulty=...).
 const DIFFICULTIES := {
-	"Like Taking Candy from a Baby": {"pieces": 1, "guards": 4, "reserve": 0, "speed": 0.8, "sight": 0.85},
-	"Just Another Tuesday": {"pieces": 2, "guards": 5, "reserve": 1, "speed": 0.9, "sight": 0.9},
-	"High Risk, High Reward": {"pieces": 3, "guards": 5, "reserve": 1, "speed": 0.9, "sight": 0.9},
-	"You're Gonna Need a Lawyer": {"pieces": 3, "guards": 6, "reserve": 2, "speed": 1.0, "sight": 1.0},
+	"Like Taking Candy from a Baby": {"pieces": 1, "apart": 0, "guards": 4, "reserve": 0, "speed": 0.8, "sight": 0.85, "notice": 0.3},
+	"Just Another Tuesday": {"pieces": 2, "apart": 1, "guards": 5, "reserve": 1, "speed": 0.9, "sight": 0.9, "notice": 0.2},
+	"High Risk, High Reward": {"pieces": 3, "apart": 2, "guards": 5, "reserve": 1, "speed": 0.9, "sight": 0.9, "notice": 0.1},
+	"You're Gonna Need a Lawyer": {"pieces": 3, "apart": 2, "guards": 6, "reserve": 2, "speed": 1.0, "sight": 1.0, "notice": 0.0},
 }
 const LEAVE_FIRST := ["Pearl", "Walt", "Marge", "Gus"]  # com menos guardas, estes ficam em casa
 static var picked := ""  # a escolha do jogador: sobrevive ao [R]
@@ -93,16 +97,45 @@ func _ready() -> void:
 		_trim($Reserve, level.reserve)
 	$HUD/Radio.pressed.connect(call_radio)
 	active_room = room_of(accomplice.global_position)
-	var pool := $Pieces.get_children()
-	pool.shuffle()
-	for p in pool.slice(0, mini(objective_count, pool.size())):
+	for p: Node2D in _pick_targets(level.get("apart", 0)):
 		p.target = true
 		targets.append(p)
 	_update_objectives()
 	if smart_guards:
 		brain = preload("res://guard_brain.gd").new(self)
 	if level:
-		_scale_guards(level.speed, level.sight)
+		_scale_guards(level.speed, level.sight, level.notice)
+
+
+# Peças ao calhas, mas espalhadas: a noite obriga a atravessar o museu.
+func _pick_targets(apart: int) -> Array:
+	var pool := $Pieces.get_children()
+	var count := mini(objective_count, pool.size())
+	for attempt in 30:
+		pool.shuffle()
+		var chosen := []
+		for p: Node2D in pool:
+			var hops := room_hops(room_of(p.global_position))
+			if chosen.size() < count and chosen.all(func(c): return hops.get(room_of(c.global_position), 99) >= apart):
+				chosen.append(p)
+		if chosen.size() == count:
+			return chosen
+	return _pick_targets(apart - 1)  # o museu não deixa: aceita peças mais perto
+
+
+# Portas a atravessar desde a sala `start` até cada uma das outras.
+func room_hops(start: Vector2i) -> Dictionary:
+	var dist := {start: 0}
+	var todo: Array[Vector2i] = [start]
+	while todo:
+		var r: Vector2i = todo.pop_front()
+		for d: Array in doors:
+			if r in d:
+				var n: Vector2i = d[0] if d[1] == r else d[1]
+				if not dist.has(n):
+					dist[n] = dist[r] + 1
+					todo.append(n)
+	return dist
 
 
 func _trim(group: Node, keep: int) -> void:
@@ -116,8 +149,9 @@ func _trim(group: Node, keep: int) -> void:
 		g.queue_free()
 
 
-func _scale_guards(speed: float, sight: float) -> void:
+func _scale_guards(speed: float, sight: float, notice: float) -> void:
 	if brain:
+		brain.tune.notice = notice
 		brain.tune.speed *= speed
 		brain.tune.view_range *= sight
 		brain.apply_tune()
@@ -188,8 +222,12 @@ func path_to(from: Vector2, to: Vector2i) -> PackedVector2Array:
 
 # Um guarda chegou à porta da sala de segurança.
 func guard_at_door(g: Node2D) -> void:
-	if room_guard:
-		g.return_to_patrol()  # já está alguém a tratar do assunto: segue caminho
+	if room_guard and g.reason == "visit":
+		g.return_to_patrol()  # visita de rotina: já está alguém lá dentro, segue caminho
+	elif room_guard:
+		# Um roubo descoberto ou uma chamada pelo rádio não se perdem: espera à porta pela vez dele.
+		g.enter_room()
+		_door_queue.append(g)
 	else:
 		room_guard = g
 		g.enter_room()
@@ -201,10 +239,13 @@ func guard_leaves() -> void:
 	room_guard.leave_room()
 	room_guard = null
 	room_phase = ""
+	if not _door_queue.is_empty():
+		guard_at_door(_door_queue.pop_front())
 
 
 # --- Rádio: clicar num guarda visível na câmara ativa e chamá-lo à sala. Um de cada vez.
 var radio_pick: Node2D = null
+const GUARD_CLICK := Rect2(-12, -38, 24, 48)
 
 
 func radio_busy() -> bool:
@@ -218,7 +259,8 @@ func can_call(g: Node2D) -> bool:
 func guard_at_screen(screen: Vector2) -> Node2D:
 	var world := get_canvas_transform().affine_inverse() * screen
 	for g: Node2D in $Guards.get_children():
-		if g.visible and room_of(g.global_position) == active_room and g.global_position.distance_to(world) <= 10.0:
+		# O boneco inteiro, da cabeça aos pés (a origem do guarda está nos pés).
+		if g.visible and room_of(g.global_position) == active_room and GUARD_CLICK.has_point(world - g.global_position):
 			return g
 	return null
 
@@ -236,6 +278,7 @@ func pick_radio(g: Node2D, screen: Vector2) -> void:
 func call_radio() -> void:
 	if radio_pick and can_call(radio_pick):
 		radio_pick.go_to_room("radio")
+		_visit_t = randf_range(VISIT_EVERY.x, VISIT_EVERY.y)  # a chamada conta como a visita de rotina: o jogador escolhe quando
 	$HUD/Radio.hide()
 
 
@@ -294,6 +337,8 @@ func conversation(g: Node2D) -> Array:
 	if own.is_empty():
 		own = _lines("visit", g)
 	lines.append(_fill(own.pick_random(), g))
+	if g.reason == "radio":
+		return lines  # foi chamado: só quer saber o que se passa
 	var others := $Guards.get_children().filter(func(o): return o != g and o.visible)
 	if others and randf() < 0.6:
 		lines.append(where_is(others.pick_random()))
@@ -347,8 +392,11 @@ func _physics_process(delta: float) -> void:
 			_knock_t -= delta
 			if _knock_t <= 0.0:
 				room_phase = "waiting"
+				_waiting_t = 0.0
 		"waiting":
-			add_suspicion((IGNORE_RATE + (TALK_RATE if guiding else 0.0)) * delta)
+			_waiting_t += delta
+			if _waiting_t > DOOR_GRACE:
+				add_suspicion((IGNORE_RATE + (TALK_RATE if guiding else 0.0)) * delta)
 	guiding = false
 	var door := {"knock": "*knock knock*", "waiting": "A guard is waiting.  [Space] turn around"}
 	$HUD/Door.text = door.get(room_phase, "")

@@ -2,6 +2,7 @@ extends Node2D
 # Guarda: patrulha (pontos fixos, ou vigias escolhidas pelo guard_brain.gd) e, quando precisa, vai à sala de segurança pelo A* e volta.
 # A lanterna desenhada é exatamente o que ele vê.
 
+const HURRY := 1.6  # velocidade a caminho da sala com uma descoberta
 const RAYS := 16
 
 enum State { PATROL, TRAVEL, IN_ROOM }
@@ -20,6 +21,8 @@ const ROLE_COLOR := {"balanced": Color(0.25, 0.4, 0.9), "runner": Color(0.95, 0.
 var goal := -1  # vigia para onde vai (guard_brain.gd)
 var post := 0  # doorman: em qual dos postos está agora
 var post_since := 0.0
+var noticing := 0.0  # segundos com o cúmplice no feixe; desce quando o perde
+var _suspect := Vector2.ZERO  # onde o viu
 var fresh := 0  # tiles que precisavam de ser vistos e a lanterna apanhou agora
 
 var facing := Vector2.DOWN
@@ -87,6 +90,12 @@ func _travel(route: PackedVector2Array) -> void:
 func _physics_process(delta: float) -> void:
 	if owner.over or state == State.IN_ROOM:
 		return
+	if noticing > 0.0:  # viu qualquer coisa: para e aponta a lanterna para lá até ter a certeza
+		var turn := deg_to_rad(turn_speed) * 2.0 * delta
+		facing = facing.rotated(clampf(facing.angle_to(_suspect - global_position), -turn, turn))
+		if visible:
+			_look()
+		return
 	if _wait > 0.0:
 		_wait -= delta
 	elif state == State.PATROL:
@@ -126,6 +135,8 @@ func _watch(delta: float) -> void:
 # Avança para `target`; devolve true quando lá chega.
 func _step(target: Vector2, delta: float) -> bool:
 	var sp: float = speed * (1.0 + owner.alert * owner.ALERT_SPEED)
+	if reason == "discovery":
+		sp *= HURRY  # deu pela falta de uma peça: vai a correr contar
 	var to := target - global_position
 	if to.length() <= sp * delta:
 		global_position = target
@@ -157,9 +168,16 @@ func _look() -> void:
 	if owner.brain:
 		fresh = owner.brain.see(global_position, facing, half)
 
+	# Uma margem antes da captura: um instante no feixe ainda deixa fugir (tune.notice, 0 = na hora).
+	var dt := get_physics_process_delta_time()
 	if sees(owner.accomplice.global_position, space):
-		owner.caught()
-		return
+		noticing += dt
+		_suspect = owner.accomplice.global_position
+		if noticing >= (owner.brain.tune.notice if owner.brain else 0.0):
+			owner.caught()
+			return
+	else:
+		noticing = maxf(noticing - dt, 0.0)
 	for p: Node2D in owner.targets:
 		if p.stolen and not p.discovered and sees(p.global_position, space):
 			owner.discover(p, self)
@@ -177,3 +195,10 @@ func _draw() -> void:
 		draw_primitive([Vector2.ZERO, _cone[k], _cone[k + 1]], [c, c, c], [])
 	draw_circle(Vector2.ZERO, 5, ROLE_COLOR[role])
 	draw_line(Vector2.ZERO, facing * 7, Color.WHITE, 2)
+	draw_notice(Vector2(0, -8))
+
+
+# O "?" por cima da cabeça enquanto decide se viu mesmo alguém.
+func draw_notice(at: Vector2) -> void:
+	if noticing > 0.0 and not owner.over:
+		draw_string(ThemeDB.fallback_font, at + Vector2(-2, 0), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color(1, 0.85, 0.2))

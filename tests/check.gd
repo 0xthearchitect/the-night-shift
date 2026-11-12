@@ -128,6 +128,9 @@ func _init() -> void:
 	await test_routes_link_the_stops()
 	await test_alarm_after_discovery()
 	await test_difficulties()
+	await test_notice_margin()
+	await test_desk_radio()
+	await test_reports_wait_their_turn()
 	print("OK" if failures == 0 else "FAILED: %d" % failures)
 	quit(1 if failures else 0)
 
@@ -339,6 +342,10 @@ func test_room_flow() -> void:
 	check(main.room_phase == "knock" and main.suspicion == 0.0, "os 3 s do knock não dão suspeita")
 	await game_secs(0.7)
 	check(main.room_phase == "waiting" and "[Space]" in door.text, "depois do knock o guarda espera")
+	# Uns segundos de tolerância à porta, e só depois a suspeita começa a subir.
+	await game_secs(main.DOOR_GRACE - 0.6)
+	check(main.suspicion == 0.0, "nos primeiros segundos à porta o guarda ainda não estranha")
+	await game_secs(0.6)
 
 	# Ignorar sobe a suspeita; guiar o cúmplice ao mesmo tempo sobe mais depressa.
 	var s0: float = main.suspicion
@@ -413,6 +420,11 @@ func test_enter_answers() -> void:
 		Input.parse_input_event(e)
 		await frames(2)
 	check(main.room_view._k == 1, "Enter devia escolher a resposta selecionada")
+	# Passar o rato por cima muda a escolha: só uma resposta fica acesa.
+	var bs: Array = main.room_view.answers.get_children()
+	bs[-1].mouse_entered.emit()
+	await frames(1)
+	check(bs[-1].has_focus() and not bs[0].has_focus(), "o rato devia mudar a resposta escolhida")
 
 
 func test_endings() -> void:
@@ -487,8 +499,10 @@ func test_radio() -> void:
 	click_world(g1.global_position + Vector2(40, 40))
 	check(not btn.visible, "clicar fora fecha o botão")
 	click_world(g1.global_position)
+	main._visit_t = 1.0
 	btn.pressed.emit()
 	check(g1.heading_to_room() and g1.reason == "radio", "o guarda chamado vai à sala")
+	check(main._visit_t >= main.VISIT_EVERY.x, "a chamada conta como a visita de rotina")
 	check(not btn.visible, "o botão fecha depois de chamar")
 
 	# Um de cada vez.
@@ -499,11 +513,16 @@ func test_radio() -> void:
 	btn.pressed.emit()
 	check(not g2.heading_to_room(), "rádio ocupado: o segundo não vai")
 	check(main.guard_at_screen(main.get_canvas_transform() * g1.global_position) == null, "só se clica em guardas da câmara ativa")
+	main.active_room = main.room_of(g1.global_position)
+	check(main.guard_at_screen(main.get_canvas_transform() * (g1.global_position + Vector2(0, -28))) == g1, "clicar na cabeça do guarda também o escolhe")
+	check(main.guard_at_screen(main.get_canvas_transform() * (g1.global_position + Vector2(40, 0))) == null, "ao lado do guarda não é o guarda")
+	main.active_room = main.room_of(g2.global_position)
 
 	# Chega, pergunta pelo rádio, sai -> rádio livre outra vez.
 	sim(g1, func(): return g1.state == g1.State.IN_ROOM)
 	var conv: Array = main.conversation(g1)
 	check(main.questions.any(func(q): return q.reason == "radio" and q.text == conv[0].text), "chamado pelo rádio: pergunta de rádio")
+	check(conv.size() == 1, "chamado pelo rádio: só uma fala")
 	check(main.radio_busy(), "ocupado enquanto ele está na sala")
 	main.guard_leaves()
 	check(not main.radio_busy(), "depois de sair, o rádio fica livre")
@@ -1567,6 +1586,12 @@ func test_difficulties() -> void:
 		check(main.get_node("Reserve").get_child_count() == d.reserve, "%s: reforços errados" % name)
 		check(main.targets.size() == d.pieces, "%s: %d peças em vez de %d" % [name, main.targets.size(), d.pieces])
 		check(is_equal_approx(main.brain.tune.speed, full_speed * d.speed), "%s: velocidade errada" % name)
+		check(main.brain.tune.notice == d.notice, "%s: margem errada" % name)
+		for a: Node2D in main.targets:
+			var hops: Dictionary = main.room_hops(main.room_of(a.global_position))
+			for b: Node2D in main.targets:
+				if a != b:
+					check(hops[main.room_of(b.global_position)] >= d.apart, "%s: duas peças-alvo perto demais" % name)
 		check(is_equal_approx(main.get_node("Guards").get_child(0).speed, main.brain.tune.speed * main.brain.tune.roles[main.get_node("Guards").get_child(0).role].speed), "%s: os guardas não receberam a velocidade" % name)
 		# As funções todas ficam enquanto houver guardas para elas: quem sai primeiro são os equilibrados.
 		if d.guards >= 4:
@@ -1575,3 +1600,90 @@ func test_difficulties() -> void:
 	main.free()
 	main = null
 	await fresh()
+
+
+func test_notice_margin() -> void:
+	await fresh()
+	guards_off()
+	var g: Node2D = main.get_node("Guards").get_child(0)
+	var far: Vector2 = a_guard_in_the_open(g)
+	acc.global_position = g.global_position.lerp(far, 0.5)
+	var dt := 1.0 / Engine.physics_ticks_per_second
+	main.brain.tune.notice = 0.5
+	for i in int(0.4 / dt):
+		g._look()
+	check(not main.over, "com 0.5 s de margem, 0.4 s no feixe ainda não é captura")
+	acc.global_position = Vector2(-1000, -1000)
+	for i in int(0.4 / dt):
+		g._look()
+	check(g.noticing < 0.001, "fora do feixe a margem recupera")
+	acc.global_position = g.global_position.lerp(far, 0.5)
+	for i in int(0.6 / dt):
+		g._look()
+	check(main.over, "0.6 s seguidos no feixe é captura")
+	# Enquanto desconfia, para e vira a lanterna para onde o viu.
+	await fresh()
+	g = main.get_node("Guards").get_child(0)
+	for o in main.get_node("Guards").get_children():
+		if o != g:
+			o.process_mode = Node.PROCESS_MODE_DISABLED
+	main.brain.tune.notice = 5.0
+	far = a_guard_in_the_open(g)
+	var side: Vector2 = g.global_position + Vector2(far.x - g.global_position.x, 0).normalized().rotated(0.5) * 40.0
+	acc.global_position = side
+	g.noticing = 0.01
+	g._suspect = side
+	var from: Vector2 = g.global_position
+	for i in 20:
+		g._physics_process(dt)
+	check(g.global_position == from, "a desconfiar, o guarda não anda")
+	check(absf(g.facing.angle_to(side - g.global_position)) < 0.05, "a desconfiar, o guarda vira-se para onde o viu")
+	await fresh()
+	guards_off()
+	g = main.get_node("Guards").get_child(0)
+	far = a_guard_in_the_open(g)
+	acc.global_position = g.global_position.lerp(far, 0.5)
+	g._look()
+	check(main.over, "sem margem a captura é na hora")
+
+
+func test_desk_radio() -> void:
+	await fresh()
+	guards_off()
+	var monitor: Control = main.get_node("HUD/Monitor")
+	monitor._process(0.1)
+	check(monitor._radio_text.text == "", "rádio livre: visor apagado")
+	var g: Node2D = main.get_node("Guards").get_child(0)
+	g.go_to_room("radio")
+	monitor._process(0.1)
+	check(g.guard_name.to_upper() in monitor._radio_text.text, "o visor do rádio devia dizer quem foi chamado")
+	g.return_to_patrol()
+	monitor._process(0.1)
+	check(monitor._radio_text.text == "", "depois de ele sair, o visor apaga-se")
+
+
+func test_reports_wait_their_turn() -> void:
+	await fresh()
+	guards_off()
+	var gs: Array = main.get_node("Guards").get_children()
+	var a: Node2D = gs[0]
+	var b: Node2D = gs[1]
+	var c: Node2D = gs[2]
+	a.reason = "visit"
+	main.guard_at_door(a)
+	b.reason = "discovery"
+	main.guard_at_door(b)
+	c.reason = "visit"
+	main.guard_at_door(c)
+	check(main.room_guard == a, "o primeiro a chegar entra")
+	check(b.state == b.State.IN_ROOM and b.reason == "discovery", "quem traz uma descoberta espera à porta")
+	check(c.reason == "" and c.state != c.State.IN_ROOM, "uma visita de rotina com a sala ocupada segue caminho")
+	main.guard_leaves()
+	check(main.room_guard == b and main.room_phase == "knock", "a seguir entra quem esperava, a bater à porta")
+	# E vai a correr contar.
+	var p: float = b.speed
+	b.reason = "discovery"
+	var from: Vector2 = b.global_position
+	b.state = b.State.TRAVEL
+	b._step(from + Vector2(1000, 0), 0.1)
+	check(absf(b.global_position.distance_to(from) - p * b.HURRY * 0.1) < 0.01, "com uma descoberta o guarda vai mais depressa: %s em vez de %s (alerta %s)" % [b.global_position.distance_to(from), p * b.HURRY * 0.1, main.alert])

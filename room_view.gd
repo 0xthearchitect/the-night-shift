@@ -66,6 +66,7 @@ func _button(text: String, cb: Callable) -> void:
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.add_theme_font_size_override("font_size", 8)
 	b.pressed.connect(cb)
+	b.mouse_entered.connect(b.grab_focus)  # o rato move a escolha: nunca há duas respostas acesas
 	answers.add_child(b)
 
 
