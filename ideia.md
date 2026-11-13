@@ -325,14 +325,14 @@ A última dificuldade é opcional, dependendo do tempo disponível.
 
 A intenção é utilizar um único sistema de IA com parâmetros diferentes, em vez de programar quatro sistemas independentes.
 
-**No jogo (`DIFFICULTIES` em `main.gd`).** A escolha aparece por cima do jogo parado (ainda não há ecrã de título); [R] recomeça no mesmo nível e [D], no fim da noite, volta à escolha. As peças-alvo sorteiam-se espalhadas (`apart`: portas mínimas entre as salas de duas peças). Com menos guardas, ficam em casa primeiro Pearl, Walt, Marge e Gus, para não faltar nenhuma função.
+**No jogo (`DIFFICULTIES` em `main.gd`).** O jogo abre no ecrã de título (só o monitor, em standby); START mostra a secretária e a escolha da noite. [R] recomeça no mesmo nível, [D] no fim da noite volta à escolha e [Esc] ao título. As peças-alvo sorteiam-se espalhadas (`apart`: portas mínimas entre as salas de duas peças). Com menos guardas, ficam em casa primeiro Pearl, Walt, Marge e Gus, para não faltar nenhuma função.
 
 | Nível | Peças | Distância entre peças | Guardas | Reforços | Velocidade / lanterna | Margem | Mestre ganha | Profissional | Cauteloso |
 |---|---|---|---|---|---|---|---|---|---|
-| Like Taking Candy from a Baby | 1 | – | 4 | 0 | 80% / 85% | 0,3 s | 83% | 85% | 36% |
-| Just Another Tuesday | 2 | salas diferentes | 5 | 1 | 90% / 90% | 0,2 s | 55% | 49% | 12% |
-| High Risk, High Reward | 3 | uma sala pelo meio | 5 | 1 | 90% / 90% | 0,1 s | 37% | 26% | 4% |
-| You're Gonna Need a Lawyer | 3 | uma sala pelo meio | 6 | 2 | 100% / 100% | 0 | 4% | 3% | 1% |
+| Like Taking Candy from a Baby | 1 | – | 4 | 0 | 80% / 85% | 0,3 s | 88% | 82% | 37% |
+| Just Another Tuesday | 2 | salas diferentes | 5 | 1 | 90% / 90% | 0,2 s | 60% | 47% | 12% |
+| High Risk, High Reward | 3 | uma sala pelo meio | 5 | 1 | 90% / 90% | 0,1 s | 41% | 29% | 2% |
+| You're Gonna Need a Lawyer | 3 | uma sala pelo meio | 6 | 2 | 100% / 100% | 0 | 11% | 4% | 0% |
 
 **Sala de segurança.** Quando o guarda entra, há 2 s de tolerância antes de a suspeita subir (`DOOR_GRACE`); depois sobe 3/s a ignorá-lo e mais 7/s a guiar o cúmplice.
 
@@ -340,7 +340,7 @@ A intenção é utilizar um único sistema de IA com parâmetros diferentes, em 
 
 O que mais pesa é o número de peças: com 4 peças e 7 guardas, nem o mestre passava dos 2%.
 
-*(160 jogos por ladrão, 2026-11-12, mapa novo, com a fila à porta da sala de segurança e visitas de 30 a 55 s. Falta jogar com pessoas.)*
+*(160 jogos por ladrão, 2026-11-13, com as paletes e a gaiola na doca e o biombo na sala asiática. Antes destes obstáculos, a 2026-11-12, o mestre ganhava 83%, 55%, 37% e 4%: com 160 jogos a diferença está dentro do acaso, exceto no último nível, que ficou um pouco mais fácil. Falta jogar com pessoas.)*
 
 ## 11. Direção artística
 
