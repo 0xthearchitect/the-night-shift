@@ -189,8 +189,40 @@ def handscroll_case(x0, y0, w):
 
 handscroll_case(4, 13, 6)
 
+
+# ---------- biombo de pé no meio da ala: quatro painéis em ziguezague, primo do da parede ----------
+def standing_screen(x0, y0, w):
+    X, base, WW = x0*T + 4, (y0+1)*T - 3, w*T - 8
+    PW = WW // 4
+    cast(X + WW//2, base, WW//2, 2)
+    def d(im):
+        for k in range(4):
+            px0 = X + k*PW
+            fold = 2 if k % 2 else 0  # os painéis que fogem para trás ficam 2 px mais baixos no topo e mais escuros
+            top = base - 36 + fold
+            rect(im, px0, top, PW, base - top, C['lacw2'])
+            rect(im, px0 + 1, top + 1, PW - 2, base - top - 4, C['lacw'])
+            for j in range(top + 2, base - 4):
+                for i in range(px0 + 2, px0 + PW - 2):
+                    gold = C['gold2'] if ((i - X) // 6 + (j - top) // 6) % 2 else C['gold']
+                    px(im, i, j, C['gold3'] if fold and (i + j) % 2 else gold)
+            yb = base - 7  # ondas azuis a correr pelos quatro painéis
+            for wx in range(px0 + 2, px0 + PW - 1, 6):
+                for yy in range(-3, 1):
+                    for xx in range(-3, 4):
+                        if xx*xx + yy*yy <= 9 and px0 + 2 <= wx + xx < px0 + PW - 2:
+                            px(im, wx + xx, yb + yy, C['blu2'] if xx*xx + yy*yy >= 5 and yy < 0 else C['blu'])
+            for fx in (px0 + 2, px0 + PW - 4): rect(im, fx, base - 3, 2, 3, C['lacw2'])  # pés
+        for yy in range(-3, 4):  # o sol, só no segundo painel
+            for xx in range(-3, 4):
+                if xx*xx + yy*yy <= 10: px(im, X + PW + PW//2 + xx, base - 26 + yy, C['lac'])
+    outlined(d)
+
+standing_screen(4, 9, 5)
+
 TOPDOWN = True  # lógica top-down: objetos altos só bloqueiam na base e passa-se por trás deles; estrados bloqueiam inteiros
 extra = mitre(L, 4, 4, 1, 3) + mitre(L, 9, 4, 1, 3) + mitre(L, 20, 10, 1, 5) + mitre(L, 25, 10, 1, 5) + mitre(L, 4, 13, 6, 1)
+extra += mitre(L, 4, 9, 5, 1)  # o biombo, só na base
 pieces = [(13, 6), (17, 10)]  # Jade Noodle e Ming-ish Vase, onde estão no jogo
 finish('asian', 'CAM 12 · Asian Art', L, g, extra, pieces, [(15, 0), (29, 8)])
 

@@ -11,6 +11,8 @@ const ANIMS := {  # linha da folha e número de frames
 	"idle_down": [0, 36], "idle_up": [1, 18], "idle_side": [2, 18],
 	"walk_down": [3, 8], "walk_up": [4, 8], "walk_side": [5, 8],
 	"steal": [6, 21], "busted": [7, 7], "busted_loop": [8, 6], "victory": [9, 13],
+	# três quartos, virado à direita: de frente (ddown) e de costas (dup)
+	"idle_ddown": [10, 18], "idle_dup": [11, 18], "walk_ddown": [12, 8], "walk_dup": [13, 8],
 }
 
 var anim := "idle_down"
@@ -44,11 +46,16 @@ func _wanted() -> String:
 		return "steal"
 	if velocity == Vector2.ZERO or main.unwatched_acc():
 		return "idle_" + _face
-	if absf(velocity.x) >= absf(velocity.y):
+	# oito direções, como os guardas: a diagonal é a que fica a menos de 22,5 graus
+	var a := absf(rad_to_deg(velocity.angle()))  # 0 direita, 90 baixo/cima, 180 esquerda
+	if a < 22.5 or a > 157.5:
 		_face = "side"
-		flip = velocity.x < 0
-	else:
+	elif a > 67.5 and a < 112.5:
 		_face = "down" if velocity.y > 0 else "up"
+	else:
+		_face = "ddown" if velocity.y > 0 else "dup"
+	if _face != "down" and _face != "up":
+		flip = velocity.x < 0
 	return "walk_" + _face
 
 
@@ -63,7 +70,7 @@ func _frame() -> int:
 
 func _draw() -> void:
 	var side := anim.ends_with("side") or anim == "steal"
-	if side and flip:
+	if (side or anim.ends_with("ddown") or anim.ends_with("dup")) and flip:
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2(-1, 1))
 	# de lado o corpo está na coluna 26, porque a bolsa pesa à esquerda
 	var src := Rect2(_frame() * CELL, ANIMS[anim][0] * CELL, CELL, CELL)

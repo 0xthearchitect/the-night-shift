@@ -2,7 +2,8 @@
 Uso: python3 dock.py art/concepts/src art/concepts/teste .
 Forma do jogo: porta a oeste (linhas 7-9); a saída de serviço do ladrão fica junto à parede este, em (28,8), e aqui
 passa a ser o portão de carga aberto para a noite. Os blocos do jogo: bancada de embalar encostada à parede (4x1),
-palete embrulhada (3x3), empilhador com um caixote nos garfos (4x3) e caixote de grade com um busto lá dentro (3x3).
+palete embrulhada (3x3), empilhador com um caixote nos garfos (4x3) e caixote de grade com um busto lá dentro (3x3);
+paletes vazias com porta-paletes (3x2) e carrinho-gaiola com caixas (2x2), para o chão não ficar vazio.
 Zona de serviço, como a Storage aprovada: as mesmas paredes, o mesmo betão, as mesmas caixas. Não tem peças."""
 import ast, sys
 from pathlib import Path
@@ -180,12 +181,50 @@ def bust_crate(x0, y0, w, h):
     outlined(d)
     rect(objs, X + 6, base - 49, 8, 1, C['fire']); rect(objs, X + WW - 14, base - 49, 8, 1, C['fire'])
 
+def pallet_stack(x0, y0, w, h):
+    """Paletes vazias empilhadas e, ao lado, o porta-paletes com os garfos rentes ao chão e a pega amarela no ar."""
+    X, base, WW = x0*T + 3, (y0+h)*T - 3, w*T - 6
+    PW = 28  # as paletes, à esquerda
+    cast(X + WW//2, base, WW//2, 3)
+    def d(im):
+        for k in range(5):  # cinco paletes, cada uma com tábua de cima, tacos e frestas
+            yb = base - k*6
+            rect(im, X, yb - 6, PW, 2, C['crate']); rect(im, X, yb - 6, PW, 1, C['card'])
+            for bx in (X + 1, X + PW//2 - 2, X + PW - 5): rect(im, bx, yb - 4, 4, 3, C['crate2'])
+            rect(im, X, yb - 1, PW, 1, C['crate3'])
+        J = X + PW + 3  # porta-paletes: garfos para a esquerda, corpo à direita, pega inclinada
+        rect(im, J, base - 3, 9, 2, C['fk2']); rect(im, J, base - 3, 9, 1, C['fk'])
+        rect(im, J + 7, base - 9, 6, 7, C['fk']); rect(im, J + 7, base - 9, 6, 1, C['fk3'])
+        line(im, J + 10, base - 9, J + 10, base - 26, C['tire'], 2)
+        rect(im, J + 7, base - 28, 8, 2, C['tire'])
+        rect(im, J + 8, base - 2, 3, 2, C['tire'])
+    outlined(d)
+
+def roll_cage(x0, y0, w, h):
+    """Carrinho-gaiola de rodas, com caixas lá dentro: grades de metal à frente e dos lados."""
+    X, base, WW = x0*T + 3, (y0+h)*T - 3, w*T - 6
+    cast(X + WW//2, base, WW//2, 2)
+    def d(im):
+        rect(im, X, base - 4, WW, 2, C['hub'])  # base com rodas
+        for wx in (X + 1, X + WW - 4): rect(im, wx, base - 2, 3, 2, C['tire'])
+        top = base - 40
+        for (dx, dy, bw, bh) in ((2, 13, 12, 10), (14, 13, 10, 10), (4, 25, 16, 11)):  # caixas atrás das grades
+            rect(im, X + dx, top + dy, bw, bh, C['card']); rect(im, X + dx + bw - 2, top + dy, 2, bh, C['card2'])
+            rect(im, X + dx, top + dy, bw, 1, C['card3'])
+        for xx in range(X, X + WW, 5): rect(im, xx, top, 1, base - 4 - top, C['hub'])  # grade
+        for yy in (top, top + 12, top + 24): rect(im, X, yy, WW, 1, C['hub'])
+        rect(im, X, top, 2, base - 4 - top, C['marble2']); rect(im, X + WW - 2, top, 2, base - 4 - top, C['marble2'])
+    outlined(d)
+
 packing_bench(3, 4, 4)
+pallet_stack(10, 13, 3, 2)
+roll_cage(23, 4, 2, 2)
 wrapped_pallet(3, 12, 3, 3)
 forklift(19, 12, 4, 3)
 bust_crate(25, 12, 3, 3)
 
 TOPDOWN = True  # lógica top-down: objetos altos só bloqueiam na base e passa-se por trás deles; estrados bloqueiam inteiros
 extra = mitre(L, 3, 4, 4, 1) + mitre(L, 3, 14, 3, 1) + mitre(L, 19, 14, 4, 1) + mitre(L, 25, 14, 3, 1)
+extra += mitre(L, 10, 14, 3, 1) + mitre(L, 23, 5, 2, 1)
 extra += [(29, 7), (29, 8), (29, 9)]  # o portão desenha-se aberto, mas continua a ser parede: sai-se em (28,8)
 finish('dock', 'CAM 11 · Loading Dock', L, g, extra, [(28, 8)], [(0, 8)])

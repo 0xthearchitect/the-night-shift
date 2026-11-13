@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Gera art/thief_anim_48.pxo: o cúmplice a 48x48, a 12 fps. Não mexe no art/thief_anim.pxo.
+"""Gera art/thief_anim_48.pxo: o cúmplice a 48x48, a 12 fps, em oito direções (as diagonais vão no fim da folha). Não mexe no art/thief_anim.pxo.
 
 Braços e pernas são membros de duas peças com comprimento fixo (o cotovelo e o joelho
 calculam-se a partir do ombro e da mão), por isso não mudam de tamanho de pose para pose.
@@ -83,6 +83,43 @@ kmmmmmmmmmmmmmmk
 ...kSszzsssssSk..
 ....kSSSSSSTTk...
 .....kkkkkkkk...."""}
+# Três quartos, virado para baixo-direita e para cima-direita; a esquerda é espelhar.
+# A máscara dá a volta à cabeça: as pontas do nó ficam atrás, à esquerda, como de lado.
+HEAD['ddown'] = """
+.....kkkkkkk.....
+...kkRRRRrrrkk...
+..kRRRRrrrrrrok..
+.kRRRrrrrrrrrrok.
+.kRRrrrrrrrrrroQk
+.kfFfFfFfFfFfFQk.
+.kfFfFfFfFfFfFQk.
+.kQQQQQQQQQQQQQk.
+.khhmmmmmmmmmmmk.
+.khmmmmmmmmmmmmmk
+.khmmmmmmmmmmmmmk
+.khSmmmmmmmmssmmk
+.kTSzzssssssssszk
+..kSzsssssssssSk.
+...kSzssssssSSk..
+....kSSSSSSTTk...
+.....kkkkkkkk...."""
+HEAD['dup'] = """
+.....kkkkkkk.....
+...kkRRRRrrrkk...
+..kRRRRrrrrrrok..
+.kRRRrrrrrrrrrok.
+.kRRrrrrrrrrrrQk.
+.kRrrrrrrrrrrooQk
+.kfFfFfFfFfFfFQk.
+.kfFfFfFfFfFfFQk.
+.kQQQQQQQQQQQQQk.
+.kmmmmmmmmmmmmmk.
+.kmmMMmmmmmmmmmk.
+.khhMMmhhhhhmmSk.
+.khhhhhhhhhDDzsk.
+..khhhhhhhDDDSk..
+...kSSsssSSTk....
+....kkkkkkkk....."""
 EYES = {  # coluna, fila e desenho de cada olho, por vista
     'fwd': ("wew wew",), 'left': ("eww eww",), 'right': ("wwe wwe",), 'shut': ("mmm qqq",),
     'wide': ("www wew wew",), 'happy': ("mwm wmw",)}
@@ -113,6 +150,12 @@ kjjjJkk...
 .kjjjjjjJk
 .kKWWWWKk.
 ..kkkkkk.."""}
+SHOE_DIAG = """
+.kkkkk..
+kjjjjJk.
+kjjjjjJk
+kKWWWWKk
+.kkkkkk."""
 DARK_SHOE = str.maketrans('jJKW', 'JIWK')
 BAG = """
 .kkkkkkkkkk.
@@ -302,6 +345,10 @@ def head(view, eyes='fwd', mouth=None, flip=False):
                 blit(im, row, col, 9 + j - (len(eye) - 2))
         m = MOUTH_DOWN[mouth]
         blit(im, m[0], m[1], m[2])
+    elif view == 'ddown':  # o olho de cá inteiro; o de lá, já a fugir para o perfil, só com duas colunas
+        for col, cut in ((7, 3), (12, 2)):
+            for j, row in enumerate(eye):
+                blit(im, row[:cut], col, 9 + j - (len(eye) - 2))
     elif view == 'side':
         for j, row in enumerate(eye):
             blit(im, row, 10, 9 + j - (len(eye) - 2))
@@ -435,6 +482,46 @@ def side(p):
     return L
 
 
+# ---------- três quartos, virado à direita ----------
+def diag(view, p):
+    """'ddown' de frente, 'dup' de costas. Usa os parâmetros de FRONT; l é a mão de trás, r a da frente."""
+    L = blank()
+    back = view == 'dup'
+    y = round(p['y'])
+    cx = CX
+    shadow(L['Sombra'], 10, cx)
+    for f, side_, far_leg in ((p['lf'], -1, False), (p['rf'], 1, True)):  # o pé da direita é o de lá
+        ax, ay = round(cx + f[0]), round(ANKLE + f[1] - (1 if far_leg else 0))
+        leg(L['Pernas'], (cx + side_ * 2, HIP + y), (ax, ay), None, far_leg)
+        shoe = SHOE_FRONT if back else SHOE_DIAG
+        blit(L['Pernas'], shoe.translate(DARK_SHOE) if far_leg else shoe, ax - 3, ay)
+    body(L['Pernas'], [(x, yy, 'p') for yy in range(HIP - 1 + y, HIP + 2 + y) for x in range(cx - 5, cx + 5)], 99)
+    W = [8, 11, 12, 12, 12, 11, 11, 11, 11]  # entre a frente e o lado
+    cells = list(torso_rows(W, 22 + y, cx))
+    # a bolsa às costas: de frente espreita à esquerda, atrás do corpo; de costas fica à frente dele
+    bag_y = 24 + y + round(p['bag'])
+    bx = cx - 15 if not back else cx - 11
+    target = L['Bolsa frente'] if back else L['Bolsa atras']
+    blit(target, FRAME_TOP, bx, bag_y - 4)
+    blit(target, BAG, bx, bag_y)
+    body(L['Corpo'], cells, 29 + y, buckle=None if back else cx + 1)
+    if not back:
+        for i in range(8):  # correia a tiracolo, do ombro da frente para a bolsa
+            L['Corpo'].putpixel((cx + 3 - i, 23 + y + i * 6 // 8), PAL['g'])
+    hx0 = cx - 8 + round(p['hd'])
+    hy0 = 7 + y + round(p['hy'])
+    if not back:  # as pontas do nó, atrás da cabeça
+        for dx, dy in ((0, 0), (-1, 1)):
+            L['Cabeca'].putpixel((hx0 + dx, hy0 + 9 + dy), PAL['m'])
+    L['Cabeca'].alpha_composite(head(view, p['eyes'], None), (hx0, hy0))
+    grip = PALM if p['grip'] == 'palm' else FIST
+    for hand, side_ in ((p['l'], -1), (p['r'], 1)):
+        sh = (cx + side_ * 6, SHOULDER + y)
+        far = side_ == (-1 if back else 1)  # o braço do lado de lá, um tom abaixo
+        arm(L['Braco atras'] if far else L['Bracos'], sh, (cx + round(hand[0]), SHOULDER + y + round(hand[1])), (side_, .2), far=far, grip=grip)
+    return L
+
+
 # ---------- andar ----------
 BOB = (0, 1, 0, -1, 0, 1, 0, -1)
 #        contacto  desce      passa      sobe      contacto  desce       passa      sobe
@@ -465,7 +552,27 @@ def walk_front(view):
     return out
 
 
+def walk_diag(view):
+    out = []
+    s = 1 if view == 'ddown' else -1
+    for f in range(8):
+        g = (f + 4) % 8
+        out.append(diag(view, {**FRONT, 'y': BOB[f], 'hy': BOB[f - 1] - BOB[f],
+                               'lf': (-3 + REACH[f], s * REACH[f] * 2 // 3 - LIFT[f]), 'rf': (3 + REACH[g], s * REACH[g] * 2 // 3 - LIFT[g]),
+                               'l': (-7 + REACH[g], 10 + s * REACH[g] // 2), 'r': (7 + REACH[f], 10 + s * REACH[f] // 2), 'bag': BOB[f - 1] - BOB[f]}))
+    return out
+
+
 # ---------- parado ----------
+def idle_diag(view):
+    out = []
+    for f in range(18):
+        b = int(f % 18 >= 9)
+        eyes = 'shut' if f in (13, 14) and view == 'ddown' else 'fwd'
+        out.append(diag(view, {**FRONT, 'y': b, 'eyes': eyes, 'l': (-7, 10 - b), 'r': (7, 10 - b)}))
+    return out
+
+
 def idle_down():
     out = []
     for f in range(36):
@@ -545,7 +652,8 @@ if __name__ == '__main__':
     intro, loop = busted()
     anims = [('idle_down', idle_down()), ('idle_up', idle_up()), ('idle_side', idle_side()),
              ('walk_down', walk_front('down')), ('walk_up', walk_front('up')), ('walk_side', walk_side()),
-             ('steal', steal()), ('busted', intro), ('busted_loop', loop), ('victory', victory())]
+             ('steal', steal()), ('busted', intro), ('busted_loop', loop), ('victory', victory()),
+             ('idle_ddown', idle_diag('ddown')), ('idle_dup', idle_diag('dup')), ('walk_ddown', walk_diag('ddown')), ('walk_dup', walk_diag('dup'))]
     assert len(anims[6][1]) / FPS == STEAL_TIME, f'steal: {len(anims[6][1])} quadros'
     frames, tags, at = [], [], 1
     for name, fr in anims:

@@ -208,11 +208,15 @@ def chrome(d):
 
 
 def game_background(layers):
-    """Fundo para o jogo: a sala sem texto. O jogo escreve as horas, o balão, as respostas e a suspeita,
-    e põe estática no monitor, porque a conversar o jogador não vê as câmaras."""
+    """Fundo para o jogo: a sala sem texto e sem as pessoas, só com as sombras delas. O jogo desenha o Frank e o
+    protagonista por cima (sr_frank.png, sr_hero.png) para os animar, e escreve as horas, o balão, as respostas e a
+    suspeita; põe estática no monitor, porque a conversar o jogador não vê as câmaras."""
     im = Image.new('RGBA', (W, H))
-    for name in ('Parede', 'Mobilia', 'Secretaria', 'Personagens'):
+    for name in ('Parede', 'Mobilia', 'Secretaria'):
         im.alpha_composite(layers[name])
+    d = ImageDraw.Draw(im)
+    for x0, x1 in ((FRANK_X - 4, FRANK_X + 32), (HERO_X - 2, HERO_X + 54)):  # as mesmas sombras do figures()
+        d.ellipse((x0, FEET - 2, x1, FEET + 3), SHELL[0])
     d = ImageDraw.Draw(im)
     d.rectangle((11, 9, 43, 20), GLASS)  # mostrador do relógio
     d.rectangle((MON[0] + 3, MON[1] + 3, MON[2] - 3, MON[3] - 5), GLASS)  # ecrã do monitor
@@ -252,6 +256,22 @@ if __name__ == '__main__':
     mf.W, mf.H = W, H
     mf.write_pxo(layers, ROOT / 'art/concepts/sala_seguranca_320.pxo')
     game_background(layers).save(ROOT / 'art/gallery_test/security_room.png')
+    # o protagonista à parte, para o jogo o animar; os guardas vêm de guards_78.py (art/gallery_test/sr_guards/)
+    hero = roupas.draw('A')
+    hero.save(ROOT / 'art/gallery_test/sr_hero.png')
+    fr = Image.new('RGBA', (max(map(len, frank.FRANK)), len(frank.FRANK)))
+    frank.paint(fr, frank.FRANK, 0, 0)
+    check = game_background(layers)  # o fundo com as duas por cima tem de dar a sala de antes, píxel a píxel
+    check.alpha_composite(hero, (HERO_X, FEET - 90))
+    check.alpha_composite(fr, (FRANK_X, FEET - len(frank.FRANK) + 1))
+    before = Image.new('RGBA', (W, H))
+    for name in ('Parede', 'Mobilia', 'Secretaria', 'Personagens'):
+        before.alpha_composite(layers[name])
+    ImageDraw.Draw(before).rectangle((11, 9, 43, 20), GLASS)
+    ImageDraw.Draw(before).rectangle((MON[0] + 3, MON[1] + 3, MON[2] - 3, MON[3] - 5), GLASS)
+    chrome(ImageDraw.Draw(before))
+    assert check.tobytes() == before.tobytes(), 'a sala separada não bate com a de antes'
+    print('Frank em', (FRANK_X, FEET - len(frank.FRANK) + 1), 'protagonista em', (HERO_X, FEET - 90))
     flat = Image.new('RGBA', (W, H))
     for im in layers.values():
         flat.alpha_composite(im)

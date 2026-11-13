@@ -32,6 +32,11 @@ const DONE := Color("6f6a58")  # o papel à sombra: um objetivo cumprido apaga-s
 const GOLD := Color("d9ab3e")
 const ALARM := Color("e4686c")  # o vermelho do REC, mais claro para se ler no vidro
 const KNOCK := preload("res://audio/knock.wav")
+const LOGO := preload("res://art/gallery_test/logo_dots.png")  # tools/logo_dots.py
+const MON := Rect2(2, 2, 500, 297)  # o monitor, com o contorno, dentro da moldura
+const MON_CENTRED := Vector2(68, 29)  # desvio da moldura que põe o monitor ao centro (297 é ímpar: 31 em cima, 32 em baixo)
+const PAN_TIME := 1.4
+const DESK_DIM := 0.75  # a secretária, ainda com a luz apagada, no fim do recuo
 
 var _room := Vector2i(-1, -1)
 var _noise := 0.0
@@ -45,8 +50,11 @@ var _clock := _label(Rect2(FEED.end.x - MARGIN - 60, FEED.end.y - MARGIN - CAP, 
 var _quiet := _label(Rect2(FEED.position.x + 4, 328, FEED.size.x - 8, TEXT_H), Color("3c5a48"))
 var _crt := ColorRect.new()
 var _card := Control.new()  # o fim da noite, por cima do ruído
+var _exits := Control.new()  # para onde dá cada porta da sala que está no ecrã
 var _knock := AudioStreamPlayer.new()
 var _phase := ""
+var _dark: Control = null  # tapa a secretária no título e acende quando o turno começa
+var _dark_a := 1.0
 
 
 func _label(r: Rect2, col: Color) -> Label:
@@ -116,6 +124,11 @@ func _ready() -> void:
 	_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_card.draw.connect(_draw_card)
 	add_child(_card)
+	_exits.position = FEED.position
+	_exits.size = FEED.size
+	_exits.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_exits.draw.connect(_draw_exits)
+	add_child(_exits)
 	_knock.stream = KNOCK
 	add_child(_knock)
 	_rec.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -144,6 +157,7 @@ func _ready() -> void:
 	plate.content_margin_top = 5
 	plate.content_margin_bottom = 5
 	msg.add_theme_stylebox_override("normal", plate)
+	msg.hide()  # vazia, a placa desenhava-se na mesma; com o jogo parado, o _process não a escondia
 	_place("Warn", Rect2(FEED.position.x + MARGIN, FEED.end.y - MARGIN - CAP, 300, TEXT_H))
 	_place("News", Rect2(FEED.position.x + 4, 328, FEED.size.x - 8, TEXT_H))
 	owner.get_node("HUD/Objectives").hide()  # a lista é desenhada na prancheta, em _draw_list
@@ -184,6 +198,8 @@ func _process(delta: float) -> void:
 	var msg: Label = main.get_node("HUD/Msg")
 	msg.visible = msg.text != "" and not main.over  # o fim é o cartão, desenhado em _draw_card
 	_card.queue_redraw()
+	_exits.visible = not main.over and not main.map.visible
+	_exits.queue_redraw()
 	msg.size = Vector2.ZERO  # encolhe até à placa caber no texto
 	msg.position = (FEED.get_center() - msg.size / 2).floor()
 	_quiet.visible = not main.get_node("HUD/News").visible
@@ -327,8 +343,47 @@ func _draw_card() -> void:
 		_card.draw_string(FONT, pos, lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 8, col)
 
 
-# Sem ecrã de título à parte: o próprio monitor arranca com o nome do jogo e a escolha da noite,
-# por cima de ruído, com a secretária já à volta. As opções escolhem-se com o teclado ou com o rato.
+# Em cada porta da sala, junto à borda do ecrã desse lado, o número da câmara do outro lado e um
+# triângulo a apontar para lá: navega-se sem abrir o mapa. É texto do CCTV, como o CAM e o REC.
+func _draw_exits() -> void:
+	var main: Node2D = owner
+	var r: Vector2i = main.active_room
+	var to_screen: Transform2D = main.get_viewport().get_canvas_transform()
+	for pair: Array in main.door_mid:
+		if not r in pair:
+			continue
+		var other: Vector2i = pair[1] if pair[0] == r else pair[0]
+		var d: Vector2i = other - r
+		var mid: Vector2 = (to_screen * main.door_mid[pair] - FEED.position).floor()
+		var text := "%02d" % main.cam_number(other)
+		var tw := FONT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x - 1
+		var tri_w := 4 if d.x != 0 else 7  # o triângulo: 4x7 a apontar para o lado, 7x4 para cima ou para baixo
+		var w := tw + 2 + tri_w
+		var at := Vector2(clampf(mid.x - floorf(w / 2), MARGIN, FEED.size.x - MARGIN - w), clampf(mid.y + 3, MARGIN + CAP, FEED.size.y - MARGIN))
+		if d.x < 0:
+			at.x = MARGIN
+		elif d.x > 0:
+			at.x = FEED.size.x - MARGIN - w
+		elif d.y < 0:
+			at.y = MARGIN + CAP
+		else:
+			at.y = FEED.size.y - MARGIN
+		# o triângulo vai do lado da porta: à esquerda aponta para a esquerda, em cima para cima
+		var tri_x := at.x if d.x < 0 else at.x + tw + 2
+		var num_x := at.x + tri_w + 2 if d.x < 0 else at.x
+		_exits.draw_string(FONT, Vector2(num_x, at.y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, OSD)
+		for k in 4:
+			var rect: Rect2
+			if d.x != 0:  # na horizontal: 7 de altura, como uma maiúscula
+				var x := tri_x + (k if d.x > 0 else 3 - k)
+				rect = Rect2(x, at.y - 7 + k, 1, 7 - 2 * k)
+			else:  # na vertical: deitado, ao meio da altura da maiúscula
+				rect = Rect2(tri_x + k, at.y - 5 + (k if d.y > 0 else 3 - k), 7 - 2 * k, 1)
+			_exits.draw_rect(rect, OSD)
+
+
+# A escolha da noite, no próprio monitor, por cima de ruído e com a secretária já à volta
+# (vem depois do título, ou logo com [D] no fim da noite). As opções escolhem-se com o teclado ou com o rato.
 class Picker extends Control:
 	const ROW := 16
 	var levels: Dictionary
@@ -412,3 +467,153 @@ func pick_difficulty(levels: Dictionary, done: Callable) -> void:
 	_crt.material.set_shader_parameter("noise", 1.0)  # sem imagem: só ruído por baixo
 	for l: Label in [_cam, _rec, _clock]:
 		l.hide()
+
+
+# Ecrã de título: só o monitor, ao centro e em standby; a secretária está às escuras à volta.
+# START faz a câmara recuar de lado (a 1x, píxel a píxel), a luz acende e abre a escolha da noite.
+func title(levels: Dictionary, done: Callable) -> void:
+	var hud: CanvasLayer = owner.get_node("HUD")
+	hud.offset = MON_CENTRED
+	_dark = Control.new()
+	_dark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_dark.draw.connect(_draw_dark)
+	hud.add_child(_dark)
+	var t := Title.new()
+	t.levels = {"START SHIFT": {}, "HOW TO PLAY": {}, "CREDITS": {}}
+	t.done = func(name: String):
+		if name != "START SHIFT":
+			t.page = name
+			t.queue_redraw()
+			return
+		t.blank = true  # fica só a película por cima do ruído, até a escolha da noite a substituir
+		t.queue_redraw()
+		_start_shift(levels, done, t)
+	t.position = FEED.position
+	t.size = FEED.size
+	add_child(t)
+	for l: Label in [_cam, _rec, _clock]:  # por cima da película do título
+		move_child(l, -1)
+	_crt.material.set_shader_parameter("noise", 1.0)
+	_cam.text = "CAM 00 · STANDBY"
+	_rec.hide()  # em standby não grava (e a luz do REC ficava por baixo da película)
+	_clock.text = "01:47:00"
+
+
+func _start_shift(levels: Dictionary, done: Callable, t: Control) -> void:
+	var hud: CanvasLayer = owner.get_node("HUD")
+	var tw := create_tween()
+	tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)  # o jogo está parado até se escolher a noite
+	tw.tween_interval(0.2)
+	tw.tween_method(func(k: float):
+		var e := smoothstep(0.0, 1.0, k)
+		hud.offset = (MON_CENTRED * (1.0 - e)).round()  # sempre em píxeis inteiros
+		_dim(lerpf(1.0, DESK_DIM, e)), 0.0, 1.0, PAN_TIME)
+	tw.tween_interval(0.35)
+	for a in [0.0, DESK_DIM, 0.0]:  # a lâmpada fluorescente: acende, falha, fica
+		tw.tween_callback(_dim.bind(a))
+		tw.tween_interval(0.07)
+	tw.tween_interval(0.25)
+	tw.tween_callback(func():
+		_dark.queue_free()
+		t.queue_free()
+		pick_difficulty(levels, done))
+
+
+func _dim(a: float) -> void:
+	_dark_a = snappedf(a, 0.125)  # aos degraus, como o resto do ecrã
+	_dark.queue_redraw()
+
+
+# Em coordenadas da HUD: à volta do monitor, a secretária às escuras; fora do ecrã de 640x360
+# (o que aparece enquanto a moldura está deslocada), escuro total.
+func _draw_dark() -> void:
+	var screen := Rect2(Vector2.ZERO, Vector2(SCREEN))
+	for r in [Rect2(-SCREEN.x, -SCREEN.y, SCREEN.x * 3, SCREEN.y), Rect2(-SCREEN.x, SCREEN.y, SCREEN.x * 3, SCREEN.y),
+			Rect2(-SCREEN.x, 0, SCREEN.x, SCREEN.y), Rect2(SCREEN.x, 0, SCREEN.x, SCREEN.y)]:
+		_dark.draw_rect(r, INK)
+	var desk := Color(INK, _dark_a)
+	for r in [Rect2(0, 0, screen.size.x, MON.position.y), Rect2(0, MON.end.y, screen.size.x, screen.size.y - MON.end.y),
+			Rect2(0, MON.position.y, MON.position.x, MON.size.y), Rect2(MON.end.x, MON.position.y, screen.size.x - MON.end.x, MON.size.y)]:
+		_dark.draw_rect(r, desk)
+
+
+class Title extends Picker:
+	const PAGES := {
+		"HOW TO PLAY": [
+			"Your partner is inside the museum. You are in",
+			"the security room, pretending to be the guard.",
+			"",
+			"[WASD] move your partner    [E] steal a piece",
+			"[Tab] map: click a room to switch cameras",
+			"",
+			"When a guard knocks, turn around with [Space]",
+			"and answer like you belong here.",
+			"",
+			"Steal what is on the clipboard, then get out.",
+		],
+		"CREDITS": [
+			"Made for GitHub Game Off 2026",
+			"Theme: SHIFT",
+			"",
+			"Made with Godot",
+		],
+	}
+	var page := ""
+	var blank := false
+
+	func _ready() -> void:
+		super()
+		pick = 0
+		rows_y = 140.0
+
+	func _input(e: InputEvent) -> void:
+		if blank:
+			return
+		if page == "":
+			super(e)
+		elif e is InputEventKey and e.pressed and not e.echo:
+			page = ""
+			queue_redraw()
+
+	func _gui_input(e: InputEvent) -> void:
+		if blank:
+			return
+		if page == "":
+			super(e)
+		elif e is InputEventMouseButton and e.pressed:
+			page = ""
+			queue_redraw()
+
+	func _draw() -> void:
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0.04, 0.07, 0.055, 0.82))
+		if blank:
+			return
+		var keys := "[W/S] choose     [Enter] select"
+		if page != "":
+			var tw := _width(page, 3)
+			var tx := floorf((size.x - tw) / 2)
+			_text(page, Vector2(tx, 40), LIT, 3)
+			draw_rect(Rect2(tx, 47, tw, 1), LIT)
+			var lines: Array = PAGES[page]
+			var w := 0.0
+			for l: String in lines:
+				w = maxf(w, _width(l))
+			for i in lines.size():  # o bloco ao centro, as linhas alinhadas à esquerda
+				_text(lines[i], Vector2(floorf((size.x - w) / 2), 72 + i * 14), OSD)
+			keys = "[Any key] back"
+		else:
+			draw_texture(LOGO, Vector2(floorf((size.x - (LOGO.get_width() - 1)) / 2), 54))  # centrado pelos pontos, sem a sombra
+			var sub := "VIGIL SECURITY  ·  CCTV ROOM"
+			_text(sub, Vector2(floorf((size.x - _width(sub)) / 2), 105), STAMPED)
+			var names: Array = levels.keys()
+			var w := 0.0
+			for n: String in names:
+				w = maxf(w, _width(n))
+			var left := floorf((size.x - w) / 2)
+			for i in names.size():
+				var y := rows_y + i * ROW
+				if i == pick:
+					for k in 4:
+						draw_rect(Rect2(left - 9 + k, y - 7 + k, 1, 7 - 2 * k), LIT)
+				_text(names[i], Vector2(left, y), LIT if i == pick else OSD.darkened(0.35))
+		_text(keys, Vector2(floorf((size.x - _width(keys)) / 2), size.y - 16), STAMPED)

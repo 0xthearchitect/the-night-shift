@@ -36,6 +36,7 @@ const ALERT_DECAY := 0.02  # nível/s a descer depois disso
 
 var solid := {}  # Vector2i (tile global) -> true; lido dos tiles com colisão
 var rooms: Array[Vector2i] = []  # blocos que são salas (têm chão pintado), por ordem de leitura = nº da câmara
+var door_mid := {}  # [bloco, bloco] -> meio da abertura, em píxeis do mundo
 var doors: Array = []  # [bloco, bloco], o 1º à esquerda/acima: deduzidas das aberturas pintadas entre blocos
 var astar := AStarGrid2D.new()
 var room_guard: Node2D = null  # guarda à porta ou dentro da sala de segurança
@@ -71,6 +72,7 @@ const DIFFICULTIES := {
 }
 const LEAVE_FIRST := ["Pearl", "Walt", "Marge", "Gus"]  # com menos guardas, estes ficam em casa
 static var picked := ""  # a escolha do jogador: sobrevive ao [R]
+static var titled := false  # o título só aparece ao abrir o jogo e com [Esc] no fim da noite
 var difficulty := ""  # vazio: a cena tal como está (testes e laboratório)
 @export var smart_guards := false  # false: patrulhas fixas (mapa tutorial); true: decide o guard_brain.gd
 var brain: RefCounted = null
@@ -162,15 +164,20 @@ func _scale_guards(speed: float, sight: float, notice: float) -> void:
 		g.view_range *= sight
 
 
-# Ainda sem ecrã de título: a escolha aparece por cima do jogo parado e recomeça a noite.
+# O título (só no monitor) e a escolha da noite aparecem por cima do jogo parado; a escolha recomeça a noite.
 func _pick_difficulty() -> void:
 	get_tree().paused = true
 	var monitor := get_node_or_null("HUD/Monitor")
 	if monitor and monitor.has_method("pick_difficulty"):  # no museu, a escolha é feita no próprio monitor
-		monitor.pick_difficulty(DIFFICULTIES, func(name: String):
+		var start := func(name: String):
 			picked = name
 			get_tree().paused = false
-			get_tree().reload_current_scene())
+			get_tree().reload_current_scene()
+		if titled:
+			monitor.pick_difficulty(DIFFICULTIES, start)
+		else:
+			titled = true
+			monitor.title(DIFFICULTIES, start)
 		return
 	var screen := ColorRect.new()
 	screen.color = Color(0.02, 0.04, 0.03, 0.92)
@@ -486,7 +493,7 @@ func _end(text: String) -> void:
 	room_view.hide()
 	$HUD/Radio.hide()
 	active_room = room_of(accomplice.global_position)  # mostra onde foi apanhado
-	$HUD/Msg.text = text + "\n[R] restart   [D] difficulty"
+	$HUD/Msg.text = text + "\n[R] restart   [D] difficulty   [Esc] title"
 
 
 func _unhandled_input(e: InputEvent) -> void:
@@ -494,6 +501,10 @@ func _unhandled_input(e: InputEvent) -> void:
 		get_tree().reload_current_scene()
 	elif e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_D and over:
 		picked = ""
+		get_tree().reload_current_scene()
+	elif e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_ESCAPE and over:
+		picked = ""
+		titled = false
 		get_tree().reload_current_scene()
 	elif e.is_action_pressed("turn_around") and room_phase == "waiting" and not over:
 		turn_around()
@@ -528,11 +539,15 @@ func _read_walls() -> void:
 				continue
 			var along := Vector2i(step.y, step.x)  # ao longo da parede
 			var first: Vector2i = b * ROOM  # primeiro tile do bloco b junto à parede
+			var gap := []
 			for k in (ROOM.y if step == Vector2i.RIGHT else ROOM.x):
 				var t: Vector2i = first + along * k
 				if not solid.has(t) and not solid.has(t - step):
-					doors.append([a, b])
-					break
+					gap.append(k)
+			if not gap.is_empty():
+				doors.append([a, b])
+				# o meio da abertura, em cima da linha que separa os dois blocos
+				door_mid[[a, b]] = Vector2(first * TILE) + Vector2(along) * (gap[0] + gap[-1] + 1) * TILE / 2.0
 
 
 func _build_nav() -> void:
