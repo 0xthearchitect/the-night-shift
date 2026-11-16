@@ -20,6 +20,10 @@ func _physics_process(delta: float) -> void:
 		return
 	# Só se mexe se o jogador o estiver a ver (câmara dele, sem mapa, sem conversa).
 	if main.unwatched_acc():
+		# Uma direção noutra câmara salta para a dele: nunca se fica preso a carregar em WASD.
+		if not main.map.visible and main.room_phase != "talking" \
+				and Input.get_vector("move_left", "move_right", "move_up", "move_down") != Vector2.ZERO:
+			main.active_room = main.room_of(global_position)
 		return
 	if Input.is_action_just_pressed("interact"):
 		stealing = main.piece_near(global_position)

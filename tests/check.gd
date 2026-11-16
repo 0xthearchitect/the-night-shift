@@ -895,12 +895,10 @@ func test_map() -> void:
 	check(main.active_room == Vector2i(2, 1), "clique devia trocar para a câmara 06")
 	check(not main.map.visible, "clique devia fechar o mapa")
 
+	# Com a direção carregada noutra câmara, a imagem salta para a dele e ele mexe-se.
 	x0 = acc.global_position.x
 	await frames(10)
-	check(acc.global_position.x == x0, "noutra câmara o cúmplice não se mexe")
-	await press("cctv_map")
-	click_cam(Vector2i(0, 0))
-	await frames(10)
+	check(main.active_room == main.room_of(acc.global_position), "WASD noutra câmara devia voltar à dele")
 	check(acc.global_position.x > x0, "de volta à câmara dele, mexe-se outra vez")
 	Input.action_release("move_right")
 
