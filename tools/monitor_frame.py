@@ -22,7 +22,7 @@ SUSP = (508, 104, 634, 134)
 DOOR = (508, 140, 634, 178)
 DESK_TOP = 293
 NOTE = (526, 307, 615, 352)  # post-it das teclas, colado à frente da secretária, centrado na coluna
-KEY_HELP = (('[Tab]', 'map'), ('[WASD]', 'move'), ('[E]', 'steal'), ('[Click]', 'radio'))
+KEY_HELP = (('[Tab]', 'map'), ('[WASD]', 'move'), ('[E]', 'steal'), ('[Click]', 'guard'))
 DESK_FRONT = 302
 FLOOR = 298  # onde assentam os objetos em cima da secretária
 

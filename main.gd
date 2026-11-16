@@ -53,11 +53,12 @@ var _door_queue: Array[Node2D] = []
 var _visit_t := randf_range(VISIT_EVERY.x, VISIT_EVERY.y)
 var danger := false
 var over := false
+var elapsed := 0.0  # tempo da noite, para o balanço do fim
 var active_room := Vector2i.ZERO:
 	set(r):
 		active_room = r
 		$Camera2D.position = (Vector2(r) + Vector2(0.5, 0.5)) * Vector2(ROOM * TILE)
-		$HUD/Cam.text = "%s   [Tab] map  [L] list  [WASD] move  [E] steal  [Click] radio" % cam_label(r)
+		$HUD/Cam.text = "%s   [Tab] map  [L] list  [WASD] move  [E] steal  [Click] guard" % cam_label(r)
 		$HUD/Radio.hide()
 
 @export var objective_count := 3  # a dificuldade escolhida manda mais do que isto
@@ -393,6 +394,7 @@ func unwatched_acc() -> bool:
 func _physics_process(delta: float) -> void:
 	if over:
 		return
+	elapsed += delta
 	if brain:
 		brain.now += delta
 	_visit_t -= delta
@@ -437,7 +439,9 @@ func _process(_delta: float) -> void:
 	if not over:
 		var at_exit := accomplice.global_position.distance_to(exit_pos()) <= EXIT_REACH
 		if at_exit and all_stolen():
-			_end("HEIST COMPLETE!")
+			var t := int(elapsed)
+			var haul := "\n".join(targets.map(func(p): return p.title))
+			_end("HEIST COMPLETE!\n%s\n%d:%02d  ·  %s" % [haul, t / 60, t % 60, difficulty if difficulty else "Custom"])
 		else:
 			$HUD/Msg.text = "Steal everything first" if at_exit and not unwatched_acc() else ""
 
@@ -494,6 +498,13 @@ func _end(text: String) -> void:
 	$HUD/Radio.hide()
 	active_room = room_of(accomplice.global_position)  # mostra onde foi apanhado
 	$HUD/Msg.text = text + "\n[R] restart   [D] difficulty   [Esc] title"
+
+
+# Uma tecla largada noutro separador nunca chega cá: sem isto, o cúmplice continuava a andar.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		for a in InputMap.get_actions():
+			Input.action_release(a)
 
 
 func _unhandled_input(e: InputEvent) -> void:

@@ -24,7 +24,19 @@ func _draw() -> void:
 	_title_node.queue_redraw()
 
 
+func _process(_delta: float) -> void:
+	if target and not stolen:
+		_title_node.queue_redraw()  # a indicação de [E] depende de onde está o cúmplice
+
+
 func _draw_title() -> void:
 	if target and not stolen:
-		var w := ThemeDB.fallback_font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
-		preload("res://guard.gd").outlined(_title_node, Vector2(-w / 2, 6.0 - art.get_height()), title, Color(1, 1, 0.6))
+		var font := ThemeDB.fallback_font
+		var top := 6.0 - art.get_height()
+		var w := font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
+		preload("res://guard.gd").outlined(_title_node, Vector2(-w / 2, top), title, Color(1, 1, 0.6))
+		var acc: Node2D = owner.accomplice
+		if not acc.stealing and not owner.over and owner.piece_near(acc.global_position) == self:
+			var hint := "[E] steal"
+			w = font.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
+			preload("res://guard.gd").outlined(_title_node, Vector2(-w / 2, top - 10), hint, Color("dcebe0"))

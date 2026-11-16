@@ -701,6 +701,12 @@ func test_exit() -> void:
 	await frames(60)
 	Input.action_release("move_right")
 	check(main.over and "HEIST COMPLETE" in msg.text, "devia ganhar ao chegar à saída")
+	check(main.targets.all(func(t): return t.title in msg.text), "o balanço da vitória lista as peças")
+
+	# Tecla largada noutro separador: ao perder o foco, o jogo larga-a também.
+	Input.action_press("move_left")
+	main.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	check(not Input.is_action_pressed("move_left"), "perder o foco tem de largar as direções")
 
 	# Depois de ganhar, um guarda já não apanha.
 	var g: Node2D = main.get_node("Guards/Guard1")

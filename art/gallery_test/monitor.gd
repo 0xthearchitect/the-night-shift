@@ -296,7 +296,8 @@ func _draw_list() -> void:
 	var line := FONT.get_height(8) + 1
 	var y := CLIP_TEXT.position.y + FONT.get_ascent(8)
 	var x := CLIP_TEXT.position.x
-	draw_string(FONT, Vector2(x, y), "OBJECTIVES", HORIZONTAL_ALIGNMENT_LEFT, -1, 8, INK)
+	var head := "GET OUT: CAM %02d" % owner.cam_number(owner.room_of(owner.exit_pos())) if owner.all_stolen() else "OBJECTIVES"
+	draw_string(FONT, Vector2(x, y), head, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, INK)
 	var name_x := x + BOX + 4
 	for t: Node2D in owner.targets:
 		y += line
@@ -545,6 +546,7 @@ class Title extends Picker:
 			"",
 			"[WASD] move your partner    [E] steal a piece",
 			"[Tab] map: click a room to switch cameras",
+			"[Click] a guard on camera to radio them over",
 			"",
 			"When a guard knocks, turn around with [Space]",
 			"and answer like you belong here.",
