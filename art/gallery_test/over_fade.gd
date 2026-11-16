@@ -42,10 +42,14 @@ func _process(delta: float) -> void:
 			chars.append(n)
 	if _piece_in_front.is_empty():
 		_find_pieces_in_front()
+	var hidden := {}  # quem tem alguma coisa à frente: a lanterna dele deixa de lhe saltar o corpo
 	for obj: Node2D in get_children():
 		var box: Rect2 = obj.get_meta("box")
 		var near := chars.filter(func(c: Node2D) -> bool: return box.intersects(Rect2(c.global_position + BODY.position, BODY.size)))
 		var behind := near.any(func(c: Node2D) -> bool: return c.global_position.y + FEET < box.end.y)
+		for c: Node2D in near:
+			if c.global_position.y + FEET < box.end.y:
+				hidden[c] = true
 		obj.z_index = BEHIND_CHARS if (not near.is_empty() or _piece_in_front[obj]) and not behind else 0
 		obj.modulate.a = move_toward(obj.modulate.a, FADED if behind else 1.0, FADE_SPEED * delta)
 	for p: Node2D in owner.get_node("Pieces").get_children():
@@ -55,8 +59,13 @@ func _process(delta: float) -> void:
 			return d.x < PIECE_NEAR.x and d.y < PIECE_NEAR.y)
 		var covers := not close.is_empty() and close.all(func(c: Node2D) -> bool: return p.global_position.y > c.global_position.y + FEET)
 		p.z_index = 1 if covers else 0
+		if covers:
+			for c: Node2D in close:
+				hidden[c] = true
 	var acc_box := Rect2(acc.global_position + BODY.position, BODY.size)
 	for g: Node2D in chars.slice(1):
 		# os guardas vêm depois dele na árvore: sem isto ficavam sempre por cima dele
 		var box := Rect2(g.global_position + BODY.position, BODY.size)
 		g.z_index = -1 if box.intersects(acc_box) and g.global_position.y < acc.global_position.y else 0
+		if "covered" in g:
+			g.covered = g.z_index == -1 or hidden.has(g)

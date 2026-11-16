@@ -43,6 +43,7 @@ var _beam: Beam
 var anim := "idle_down"
 var flip := false
 var caught_thief := false
+var covered := false  # algo à frente dele (over_fade.gd): aí a luz dele pode pintar-lhe o corpo
 var _last := Vector2.ZERO
 var _moving := false
 var _face := "down"
@@ -62,6 +63,7 @@ func _ready() -> void:
 	var m := ShaderMaterial.new()
 	m.shader = BEAM_SHADER
 	m.set_shader_parameter("night", NIGHT)
+	m.set_shader_parameter("own_sheet", sheet)
 	_beam.material = m
 	add_child(_beam)
 
@@ -81,6 +83,18 @@ func _process(delta: float) -> void:
 		anim = next
 	_t += delta
 	queue_redraw()
+	var mirrored := flip and _face not in ["down", "up"]
+	var x := _sprite_x()
+	var m: ShaderMaterial = _beam.material
+	m.set_shader_parameter("own_src", Vector4(_frame() * CELL, ANIMS[anim][0] * CELL, CELL, CELL))
+	m.set_shader_parameter("own_at", global_position.round() + Vector2(-x - CELL if mirrored else x, TOP))
+	m.set_shader_parameter("own_flip", mirrored)
+	m.set_shader_parameter("own_mask", not covered)
+
+
+# o corpo está na coluna 22 de lado e 23 nas diagonais, porque a lanterna pesa à direita
+func _sprite_x() -> int:
+	return {"side": -22, "ddown": -23, "dup": -23}.get(_face, -24)
 
 
 func _turn() -> void:
@@ -135,9 +149,7 @@ func _look() -> void:
 func _draw() -> void:
 	if flip and _face not in ["down", "up"]:
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2(-1, 1))
-	# o corpo está na coluna 22 de lado e 23 nas diagonais, porque a lanterna pesa à direita
 	var src := Rect2(_frame() * CELL, ANIMS[anim][0] * CELL, CELL, CELL)
-	var x: int = {"side": -22, "ddown": -23, "dup": -23}.get(_face, -24)
-	draw_texture_rect_region(sheet, Rect2(x, TOP, CELL, CELL), src)
+	draw_texture_rect_region(sheet, Rect2(_sprite_x(), TOP, CELL, CELL), src)
 	draw_set_transform(Vector2.ZERO)
 	draw_notice(Vector2(0, TOP + 6))

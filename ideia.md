@@ -329,16 +329,18 @@ A intenção é utilizar um único sistema de IA com parâmetros diferentes, em 
 
 | Nível | Peças | Distância entre peças | Guardas | Reforços | Velocidade / lanterna | Margem | Mestre ganha | Profissional | Cauteloso |
 |---|---|---|---|---|---|---|---|---|---|
-| Like Taking Candy from a Baby | 1 | – | 4 | 0 | 80% / 85% | 0,3 s | 88% | 82% | 37% |
-| Just Another Tuesday | 2 | salas diferentes | 5 | 1 | 90% / 90% | 0,2 s | 60% | 47% | 12% |
-| High Risk, High Reward | 3 | uma sala pelo meio | 5 | 1 | 90% / 90% | 0,1 s | 41% | 29% | 2% |
-| You're Gonna Need a Lawyer | 3 | uma sala pelo meio | 6 | 2 | 100% / 100% | 0 | 11% | 4% | 0% |
+| Like Taking Candy from a Baby | 1 | – | 4 | 0 | 80% / 85% | 0,3 s | 89% | 81% | 26% |
+| Just Another Tuesday | 2 | salas diferentes | 5 | 1 | 90% / 90% | 0,2 s | 54% | 48% | 9% |
+| High Risk, High Reward | 3 | uma sala pelo meio | 5 | 1 | 90% / 90% | 0,1 s | 39% | 21% | 3% |
+| You're Gonna Need a Lawyer | 3 | uma sala pelo meio | 6 | 2 | 100% / 100% | 0 | 5% | 2% | 1% |
 
 **Sala de segurança.** Quando o guarda entra, há 2 s de tolerância antes de a suspeita subir (`DOOR_GRACE`); depois sobe 3/s a ignorá-lo e mais 7/s a guiar o cúmplice.
 
 **Margem antes da captura (`notice`).** O guarda que apanha o cúmplice no feixe ainda não o apanhou: para, mostra um "?" e vira a lanterna para onde o viu. Só é captura se o cúmplice continuar no feixe durante a margem. Sem o guarda parar, até 0,25 s fazia o mestre ganhar quase 80% em Tuesday.
 
 O que mais pesa é o número de peças: com 4 peças e 7 guardas, nem o mestre passava dos 2%.
+
+*(2026-11-16, com a lanterna a rodar com inércia em vez de saltar nas esquinas. A 2026-11-13 eram 88/82/37, 60/47/12, 41/29/2 e 11/4/0: a luz suave cobre mais chão ao virar, e o Lawyer voltou a ficar perto dos 4% de antes dos obstáculos.)*
 
 *(160 jogos por ladrão, 2026-11-13, com as paletes e a gaiola na doca e o biombo na sala asiática. Antes destes obstáculos, a 2026-11-12, o mestre ganhava 83%, 55%, 37% e 4%: com 160 jogos a diferença está dentro do acaso, exceto no último nível, que ficou um pouco mais fácil. Falta jogar com pessoas.)*
 
@@ -493,6 +495,30 @@ O que torna o jogo único é a vida dupla: mentir aos guardas enquanto se guia o
 3. **Peças que se roubam de maneiras diferentes.** Vitrine com alarme que se desliga na consola da secretária (mais uma coisa para fazer ao mesmo tempo), peça pesada que abranda o cúmplice, quadro que demora a cortar da moldura.
 
 Ordem proposta: 1, depois 2. Cada mudança medida com os ladrões automáticos para não estragar a dificuldade afinada.
+
+*(2026-11-16, opinião do autor.)* A 3 é a favorita. A 2 sim, mas com imprevistos ligeiros, que ficam um pouco mais pesados a cada dificuldade. A 1 deve parecer natural: os guardas reagem ao que se lhes diz, sem parecer um sistema à parte.
+
+**Mini-jogos da ideia 3 (2026-11-16, aprovados os seis em princípio, ainda sem maquetes).**
+
+| Nível | Mini-jogo | Peça | Quem joga |
+|---|---|---|---|
+| Fácil | B. Carregar: anda mais devagar, pode largar e voltar | Escultura pesada | cúmplice |
+| Fácil | C. Ventosa: 3 toques de E no momento certo | Vitrine | cúmplice |
+| Médio | A. Cortar a tela: contornar a moldura, o corte fica guardado | Quadro | cúmplice |
+| Médio | D. A troca: buscar um objeto para pôr no pedestal | Pedestal com sensor | cúmplice |
+| Difícil | E. Código na consola: achar o código, fechar a consola antes de o guarda entrar | Vitrine com alarme | jogador |
+| Difícil | F. Cofre: algarismos espalhados pelas câmaras, cúmplice à espera | Cofre | os dois |
+
+Regra do autor: os mini-jogos difíceis só aparecem nos níveis difíceis, e nunca nos fáceis.
+
+| Dificuldade | Peças | Mini-jogos |
+|---|---|---|
+| Candy | 1 | nenhum ou um fácil |
+| Tuesday | 2 | pelo menos um fácil ou médio, nunca difícil |
+| High Risk | 3 | pelo menos um difícil e um fácil ou médio |
+| Lawyer | 3 | só mini-jogos |
+
+Regras comuns: cada mini-jogo pode-se largar e retomar (o guarda pode bater à porta); dura 3 a 8 s; falhar faz barulho ou alerta; não se repete o mesmo mini-jogo na mesma noite; os ladrões automáticos têm de os saber jogar, para se voltar a medir a dificuldade.
 
 ## Resumo final
 

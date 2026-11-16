@@ -9,6 +9,12 @@ uniform float beam_range = 96.0;
 uniform float half_angle = 0.61;
 uniform vec3 night = vec3(0.46, 0.58, 0.50);
 uniform vec3 warm = vec3(1.14, 1.06, 0.84);
+// O guarda que segura a lanterna fica por cima da luz dele: os píxeis do seu frame não se pintam.
+uniform sampler2D own_sheet : filter_nearest;
+uniform vec4 own_src = vec4(0.0);  // o frame na folha: x, y, largura, altura
+uniform vec2 own_at = vec2(0.0);  // canto do sprite no mundo, em píxeis
+uniform bool own_flip = false;
+uniform bool own_mask = false;  // desligado quando alguma coisa o tapa: aí o que está à frente dele leva a luz
 const vec3 LAMP = vec3(0.98, 0.90, 0.62);
 const float TINT = 0.34;  // quanto a cor da luz pinta por cima do que ilumina
 
@@ -38,6 +44,15 @@ void fragment() {
 	float tip = (1.0 - t) * beam_range;
 	if ((side < 1.0 || tip < 1.0) && length(p) > 6.0) {
 		lit = mix(lit, LAMP, 0.8);
+	}
+	vec2 q = w - own_at;
+	if (own_mask && q.x >= 0.0 && q.y >= 0.0 && q.x < own_src.z && q.y < own_src.w) {
+		if (own_flip) {
+			q.x = own_src.z - 1.0 - q.x;
+		}
+		if (texelFetch(own_sheet, ivec2(own_src.xy + q), 0).a > 0.5) {
+			lit = texture(screen_tex, SCREEN_UV).rgb;
+		}
 	}
 	COLOR = vec4(lit, 1.0);
 }

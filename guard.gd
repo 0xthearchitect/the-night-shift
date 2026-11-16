@@ -4,6 +4,7 @@ extends Node2D
 
 const HURRY := 1.6  # velocidade a caminho da sala com uma descoberta
 const RAYS := 16
+const TURN_STIFF := 9.0  # 1/s: a lanterna é uma mola que acelera e trava até ao alvo, nunca salta
 
 enum State { PATROL, TRAVEL, IN_ROOM }
 
@@ -25,7 +26,10 @@ var noticing := 0.0  # segundos com o cúmplice no feixe; desce quando o perde
 var _suspect := Vector2.ZERO  # onde o viu
 var fresh := 0  # tiles que precisavam de ser vistos e a lanterna apanhou agora
 
-var facing := Vector2.DOWN
+var facing := Vector2.DOWN  # para onde a lanterna aponta agora: é isto que ele vê
+var _aim := Vector2.DOWN  # para onde ele quer apontar
+var _spin := 0.0  # rad/s
+var _walked := false
 var state := State.PATROL
 var reason := ""  # porque vai à sala ("visit", "radio", "discovery"); vazio = a voltar à patrulha
 var found_piece := ""  # peça desaparecida que descobriu (para o diálogo)
@@ -37,6 +41,7 @@ var _cone := PackedVector2Array()
 
 func _ready() -> void:
 	global_position = _point(0)
+	_aim = facing
 
 
 func _point(i: int) -> Vector2:
@@ -78,6 +83,8 @@ func enter_room() -> void:
 func leave_room() -> void:
 	global_position = owner.tile_center(owner.security_door)
 	facing = Vector2.UP
+	_aim = facing
+	_spin = 0.0
 	return_to_patrol()
 
 
@@ -90,9 +97,10 @@ func _travel(route: PackedVector2Array) -> void:
 func _physics_process(delta: float) -> void:
 	if owner.over or state == State.IN_ROOM:
 		return
+	_walked = false
 	if noticing > 0.0:  # viu qualquer coisa: para e aponta a lanterna para lá até ter a certeza
-		var turn := deg_to_rad(turn_speed) * 2.0 * delta
-		facing = facing.rotated(clampf(facing.angle_to(_suspect - global_position), -turn, turn))
+		_aim = global_position.direction_to(_suspect)
+		_swing(delta, 2.0)
 		if visible:
 			_look()
 		return
@@ -103,7 +111,7 @@ func _physics_process(delta: float) -> void:
 			_watch(delta)
 		elif _step(_point(_i), delta):
 			_i = (_i + 1) % patrol.size()
-			facing = global_position.direction_to(_point(_i))
+			_aim = global_position.direction_to(_point(_i))
 			_wait = pause / (1.0 + owner.alert * owner.ALERT_PAUSE)
 	else:
 		if not _route.is_empty() and _step(_route[0], delta):
@@ -115,6 +123,7 @@ func _physics_process(delta: float) -> void:
 				owner.guard_at_door(self)
 			else:
 				state = State.PATROL
+	_swing(delta, 2.0 if _walked else 1.0)
 	if visible:
 		_look()
 
@@ -123,8 +132,7 @@ func _physics_process(delta: float) -> void:
 func _watch(delta: float) -> void:
 	var look: Vector2 = owner.brain.stale_dir(self)
 	if look != Vector2.ZERO:
-		var turn := deg_to_rad(turn_speed) * delta
-		facing = facing.rotated(clampf(facing.angle_to(look), -turn, turn))
+		_aim = look
 		return
 	goal = owner.brain.pick(self)
 	if goal >= 0:
@@ -141,9 +149,19 @@ func _step(target: Vector2, delta: float) -> bool:
 	if to.length() <= sp * delta:
 		global_position = target
 		return true
-	facing = to.normalized()
-	global_position += facing * sp * delta
+	_aim = to.normalized()
+	_walked = true
+	global_position += _aim * sp * delta
 	return false
+
+
+# A lanterna segue o alvo como uma mola criticamente amortecida, com a velocidade limitada pelo turn_speed
+# (a andar e a desconfiar, o dobro).
+func _swing(delta: float, fast: float) -> void:
+	var w := TURN_STIFF * fast
+	var top := deg_to_rad(turn_speed) * fast
+	_spin = clampf(_spin + (facing.angle_to(_aim) * w * w - 2.0 * w * _spin) * delta, -top, top)
+	facing = facing.rotated(_spin * delta)
 
 
 func sight() -> float:
