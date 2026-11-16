@@ -84,5 +84,12 @@ func _init() -> void:
 	for q in main.questions:
 		for a in q.answers:
 			assert(rv.width(a[0]) <= rv.ANSWER_W, "resposta não cabe numa linha: " + a[0])
+	# Clicar numa tecla da consola muda de câmara, como no mapa.
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	click.position = mon._key_rect(main.rooms.size() - 1).get_center()
+	mon._unhandled_input(click)
+	assert(main.active_room == main.rooms[-1], "a tecla da câmara não respondeu ao clique")
 	print("GALLERY MONITOR OK")
 	quit()

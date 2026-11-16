@@ -17,6 +17,7 @@ const TITLE := Color("6a6c7c")
 const STAMPED := Color("aaa48a")
 const LIT := Color("7fe08a")
 const KEY_OFF := Color("34323f")
+const KEY_HOT := Color("4a4855")  # o rato por cima: a tecla carrega-se
 const KEYS := Rect2(FEED.position.x, 309, FEED.size.x, 13)
 const KEY_GAP := 2
 const SUSPICION_AT := Vector2(514, 109)
@@ -236,6 +237,27 @@ func _show_radio(delta: float) -> void:
 	_radio_text.position = Vector2(floorf(_radio_x), 0)
 
 
+# As teclas das câmaras também se carregam com o rato, como as salas do mapa.
+func _unhandled_input(e: InputEvent) -> void:
+	var main: Node2D = owner
+	if not (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT) \
+			or main.over or main.room_phase == "talking":
+		return
+	for i in main.rooms.size():
+		if _key_rect(i).has_point(e.position - (owner.get_node("HUD") as CanvasLayer).offset):
+			main.active_room = main.rooms[i]
+			main.map.hide()
+			get_viewport().set_input_as_handled()
+			return
+
+
+func _key_rect(i: int) -> Rect2:
+	var n: int = owner.rooms.size()
+	var w := floori((KEYS.size.x + KEY_GAP) / n) - KEY_GAP
+	var x0 := KEYS.position.x + floori((KEYS.size.x - (w + KEY_GAP) * n + KEY_GAP) / 2)  # as sobras dividem-se pelos dois lados
+	return Rect2(x0 + i * (w + KEY_GAP), KEYS.position.y, w, KEYS.size.y)
+
+
 func _unhandled_key_input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_F11:
 		var win := get_window()
@@ -256,15 +278,15 @@ func _draw() -> void:
 	if not main.room_view.visible:  # a lista está na prancheta: só se tapa quando o jogador se vira
 		_draw_list()
 	var theirs: Vector2i = main.room_of(main.accomplice.global_position)
-	var n: int = main.rooms.size()
-	var w := floori((KEYS.size.x + KEY_GAP) / n) - KEY_GAP
-	var x0 := KEYS.position.x + floori((KEYS.size.x - (w + KEY_GAP) * n + KEY_GAP) / 2)  # as sobras dividem-se pelos dois lados
-	for i in n:
+	var mouse := get_local_mouse_position()
+	for i in main.rooms.size():
 		var r: Vector2i = main.rooms[i]
-		var at := Vector2(x0 + i * (w + KEY_GAP), KEYS.position.y)
+		var key := _key_rect(i)
+		var at := key.position
+		var w := key.size.x
 		var on: bool = r == main.active_room
-		draw_rect(Rect2(at, Vector2(w, KEYS.size.y)), INK)
-		draw_rect(Rect2(at + Vector2.ONE, Vector2(w - 2, KEYS.size.y - 2)), LIT if on else KEY_OFF)
+		draw_rect(key, INK)
+		draw_rect(key.grow(-1), LIT if on else KEY_HOT if key.has_point(mouse) and not main.over else KEY_OFF)
 		var label := "%02d" % (i + 1)
 		var tw := FONT.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x - 1
 		draw_string(FONT, at + Vector2(floorf((w - tw) / 2.0), 10), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, INK if on else OSD)
