@@ -150,6 +150,9 @@ func tick(delta: float) -> void:
 		if _steal_t >= _need:
 			_finish(_stealing)
 		return
+	if _dark() and not skill.plan and not skill.oracle:
+		doing = "à espera da luz"
+		return
 	if _scout_t > 0.0:
 		_scout_t -= delta
 		doing = "a espreitar a sala seguinte"
@@ -186,17 +189,33 @@ func _look(delta: float) -> void:
 	if main.room_phase == "talking":
 		_forget()
 		return
+	var blind := _blind()
 	for g: Node2D in main.get_node("Guards").get_children():
-		if g.visible and (skill.oracle or main.room_of(g.global_position) == main.active_room):
+		if g.visible and (skill.oracle or (not blind and main.room_of(g.global_position) == main.active_room)):
 			var last: Vector2 = _last_pos.get(g, g.global_position)
 			known[g] = {"pos": g.global_position, "vel": (g.global_position - last) / maxf(delta, 0.001), "facing": g.facing, "t": _now, "sight": g.sight(), "fov": deg_to_rad(g.fov_deg)}
 			_last_pos[g] = g.global_position
 		else:
 			_last_pos.erase(g)
 	for p: Node2D in main.targets:
-		if not p.stolen and main.room_of(p.global_position) == main.active_room:
+		if not p.stolen and not blind and main.room_of(p.global_position) == main.active_room:
 			_found[p] = true
+	if _dark() and skill.plan:  # sabe que às escuras os guardas param: o que viu continua certo
+		for rec: Dictionary in known.values():
+			rec.t = _now
+			rec.vel = Vector2.ZERO
 	_forget()
+
+
+# Imprevistos (levels/museum_imprevistos.tscn): sem luz não há câmaras; a avariada só mostra a imagem aos soluços.
+func _dark() -> bool:
+	return "blackout" in main and main.blackout > 0.0
+
+
+func _blind() -> bool:
+	if skill.oracle:
+		return false
+	return _dark() or ("broken_room" in main and main.active_room == main.broken_room and fmod(_now, 1.0) >= 0.25)
 
 
 func _forget() -> void:

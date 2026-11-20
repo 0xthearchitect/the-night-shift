@@ -66,7 +66,7 @@ func _game(opts: Dictionary, fixed: bool, tweaks: Dictionary, roster: Dictionary
 	var text: String = main.get_node("HUD/Msg").text
 	var result := "timeout"
 	if main.over:
-		result = "win" if "HEIST" in text else "cover_blown" if "cover" in text else "busted" if "BUSTED" in text else "caught"
+		result = "win" if "HEIST" in text else "cover_blown" if "cover" in text else "watchman" if "locker" in text else "busted" if "BUSTED" in text else "caught"
 	var out := {
 		"bot": opts.bot, "result": result, "t": snappedf(t, 0.1),
 		"stolen": main.targets.filter(func(p): return p.stolen).size(),
@@ -74,6 +74,7 @@ func _game(opts: Dictionary, fixed: bool, tweaks: Dictionary, roster: Dictionary
 		"doing": bot.doing, "radio_calls": bot.radio_calls,
 		"room": main.room_names.get(main.room_of(main.accomplice.global_position), "?"),
 		"by": catcher.guard_name if catcher else "", "role": catcher.role if catcher else "",
+		"surprises": main.get("surprises") if "surprises" in main else [],
 	}
 	main.free()
 	await process_frame

@@ -42,6 +42,13 @@ def main():
         n = len(caught)
         for title, key in (('Quem apanha', 'role'), ('Onde', 'room'), ('A fazer o quê', 'doing')):
             print(f"{title}: " + ', '.join(f"{k} {v * 100 // n}%" for k, v in collections.Counter(r[key] for r in caught).most_common(7)))
+    kinds = sorted({k for r in results for k in r.get('surprises', [])})
+    if kinds:  # levels/museum_imprevistos.tscn: quanto ganha cada ladrão nas noites com cada imprevisto
+        print('Imprevistos (ganha): ' + ', '.join(
+            f"{k} " + '/'.join(f"{sum(r['result'] == 'win' for r in rs) * 100 // max(len(rs), 1)}%"
+                               for b in bots for rs in [[r for r in results if r['bot'] == b and k in r['surprises']]])
+            for k in kinds) + f"  ({'/'.join(bots)})")
+        print(f"Vigia saiu do cacifo: {sum(r['result'] == 'watchman' for r in results) * 100 // len(results)}% das noites")
     if dump:
         json.dump(results, open(dump, 'w'))
 

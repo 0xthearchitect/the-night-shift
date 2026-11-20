@@ -1,7 +1,7 @@
 [gd_scene format=4]
 
 [ext_resource type="PackedScene" path="res://main.tscn" id="1_main"]
-[ext_resource type="Script" path="res://art/gallery_test/minijogos_main.gd" id="mg_main"]
+[ext_resource type="Script" path="res://art/gallery_test/imprevistos_main.gd" id="mg_main"]
 [ext_resource type="Script" path="res://art/gallery_test/accomplice_mini.gd" id="mg_acc"]
 [ext_resource type="Script" path="res://art/gallery_test/piece_minigame.gd" id="mg_piece"]
 [ext_resource type="Texture2D" path="res://art/gallery_test/canvas_sad_clown.png" id="mg_canvas"]
@@ -16,7 +16,7 @@
 [ext_resource type="Texture2D" path="res://art/gallery_test/piece_empty.png" id="12_pe"]
 [ext_resource type="Script" path="res://art/gallery_test/over_fade.gd" id="13_fade"]
 [ext_resource type="TileSet" path="res://art/gallery_test/tiles.tres" id="tiles"]
-[ext_resource type="Script" path="res://art/gallery_test/monitor.gd" id="14_mon"]
+[ext_resource type="Script" path="res://art/gallery_test/monitor_imprevistos.gd" id="14_mon"]
 [ext_resource type="Script" path="res://art/gallery_test/map_lit.gd" id="15_map"]
 [ext_resource type="Script" path="res://art/gallery_test/room_view_320.gd" id="16_room"]
 

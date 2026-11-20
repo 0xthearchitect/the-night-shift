@@ -498,6 +498,19 @@ Ordem proposta: 1, depois 2. Cada mudança medida com os ladrões automáticos p
 
 *(2026-11-16, opinião do autor.)* A 3 é a favorita. A 2 sim, mas com imprevistos ligeiros, que ficam um pouco mais pesados a cada dificuldade. A 1 deve parecer natural: os guardas reagem ao que se lhes diz, sem parecer um sistema à parte.
 
+**Imprevistos da ideia 2 (2026-11-20, testados e aprovados, já no jogo).** Estão em `art/gallery_test/imprevistos_main.gd` e `monitor_imprevistos.gd`. A cópia `levels/museum_imprevistos.tscn` tem F1–F4 para forçar cada um.
+
+| Peso | Imprevisto | O que muda |
+|---|---|---|
+| Leve | Câmara avariada | Uma sala sem peça-alvo tem a imagem aos soluços ("WEAK SIGNAL"). |
+| Leve | Guarda novo | Um guarda da noite mete baixa e o Rookie, que era reforço, fica com a ronda dele. Começa-se com 15% de suspeita, e com o Rookie à porta ela sobe 1,5 vezes mais depressa. |
+| Médio | Falha de luz | Entre os 45 e os 120 s, durante 20 s, todas as câmaras ficam em neve. Os guardas param, mas as lanternas continuam a ver. |
+| Pesado | O vigia acorda | Entre os 60 e os 120 s há pancadas no cacifo 1, onde estão as solas dele. A partir daí há 3 minutos (LOCKER no canto do feed); se acabarem, perde-se. Se um guarda estiver na sala quando ele bate, a suspeita sobe 8. |
+
+Por noite: Candy nenhum, Tuesday um leve, High Risk um leve e um médio, Lawyer um médio e o vigia.
+
+Com 80 jogos por ladrão, o mestre, o profissional e o cauteloso ganham 54/36/8% no Tuesday e 30/14/1% no High Risk; sem imprevistos eram 50/38/9 e 32/21/0. No Lawyer, com 160 jogos, o mestre ganha 0% (2% sem imprevistos). Com 2 minutos no cacifo, o vigia saía em 12% das noites, muitas vezes com as três peças já roubadas, por isso o prazo passou a 3 minutos.
+
 **Mini-jogos da ideia 3 (2026-11-16, aprovados os seis em princípio, ainda sem maquetes).**
 
 | Nível | Mini-jogo | Peça | Quem joga |
