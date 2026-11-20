@@ -26,9 +26,16 @@ const LEVELS := {
 	"oraculo": {"plan": true, "eyes": true, "think": 0.15, "margin": 24.0, "predict": 3.0, "ahead": 6, "circle": true, "hides": true, "scout": false, "tour": true, "memory": 0.0, "patient": true, "radio": true, "oracle": true, "camera_time": 0.0, "read_time": 2.0, "answer": 1.0, "door_delay": 0.0},
 }
 
+# Mãos para os mini-jogos (levels/museum_minijogos.tscn): quanto menos, mais tempo e mais erros (barulho).
+const HANDS := {"burro": 0.3, "novato": 0.5, "cauteloso": 0.75, "profissional": 0.9, "mestre": 0.95, "oraculo": 1.0}
+const CARRY_SPEED := 0.55  # igual ao piece_minigame.gd
+const PICK_UP := 1.0  # segundos a apanhar a escultura que caiu
+
 var main: Node2D
 var acc: Node2D
 var skill: Dictionary
+var hands := 0.0
+var plain := false  # as peças dos mini-jogos roubam-se como as outras, para comparar
 var radio_calls := 0
 var doing := "a procurar as peças"  # só para o laboratório mostrar
 var known := {}  # guarda -> {pos, vel, facing, t}
@@ -44,6 +51,14 @@ var _blocked_t := 0.0
 var _hide_goal := Vector2i(-1, -1)
 var _stealing: Node2D = null
 var _steal_t := 0.0
+var _need := STEAL_TIME  # quanto dura o roubo em curso
+var _fail_at: Array = []  # instantes (em _steal_t) em que o mini-jogo falha e faz barulho
+var _mini_left := {}  # peça -> segundos que faltavam quando largou: o que está feito fica
+var _carrying: Node2D = null
+var _pickup_t := 0.0
+var _code_seen := false
+var _console_t := 0.0
+var _console_for: Node2D = null
 var _door_t := 0.0
 var _read_t := 0.0
 var _scout_t := 0.0
@@ -59,6 +74,7 @@ func _init(game: Node2D, level: String) -> void:
 	main = game
 	acc = game.accomplice
 	skill = LEVELS[level]
+	hands = HANDS[level]
 	acc.set_physics_process(false)
 	if skill.plan:
 		_grid = AStarGrid2D.new()
@@ -83,6 +99,9 @@ func tick(delta: float) -> void:
 		return
 	_now += delta
 	_look(delta)
+	for t: Node2D in main.targets:  # o papel com o código está numa câmara: basta tê-la visto
+		if _kind(t) == "alarm" and main.active_room == main.room_of(t.note_at):
+			_code_seen = true
 	if main.room_phase == "talking":
 		_talk(delta)
 		return
@@ -95,18 +114,41 @@ func tick(delta: float) -> void:
 			return
 	else:
 		_door_t = 0.0
+	if _console_t > 0.0:  # na consola: o feed está tapado e o cúmplice fica onde está
+		if main.room_phase != "":
+			_console_t = 0.0  # vem aí alguém: fecha antes que veja
+			main.console_open = false
+			return
+		_console_t -= delta
+		doing = "na consola do alarme"
+		if _console_t <= 0.0:
+			main.console_open = false
+			var alarmed := _console_for
+			if randf() < alarmed.BOT_WRONG_CODE * (1.0 - hands):
+				main.noise(alarmed.global_position)
+			else:
+				alarmed.disarm()
+		return
+	if _pickup_t > 0.0:
+		_pickup_t -= delta
+		doing = "a apanhar a escultura"
+		if _pickup_t <= 0.0:
+			_carrying.loose = false
+		return
 	if _stealing:  # continua mesmo a olhar para outro lado, como o roubo real
 		if skill.plan and _danger_tiles().has(main.tile_of(acc.global_position)):
+			if _kind(_stealing) != "":
+				_mini_left[_stealing] = _need - _steal_t
+				_leave_spot()
 			_stealing = null  # larga a tecla: o tempo perdido é melhor que ser visto
 			return
 		_steal_t += delta
-		doing = "a roubar"
-		if _steal_t >= STEAL_TIME:
-			main.steal(_stealing)
-			_found.erase(_stealing)
-			_stealing = null
-			_order.clear()
-			_goal = Vector2i(-1, -1)
+		doing = "a roubar" if _kind(_stealing) in ["", "alarm", "carry"] else "num mini-jogo"
+		while not _fail_at.is_empty() and _steal_t >= _fail_at[0]:
+			_fail_at.pop_front()
+			main.noise(acc.global_position)
+		if _steal_t >= _need:
+			_finish(_stealing)
 		return
 	if _scout_t > 0.0:
 		_scout_t -= delta
@@ -178,11 +220,27 @@ func _act(delta: float) -> void:
 	if target == null:
 		at_goal = main.exit
 	else:
-		if _can_steal(target):
-			_stealing = target
-			_steal_t = 0.0
-			return
-		at_goal = _spot_next_to(target)
+		var k := _kind(target)
+		if k == "alarm" and target.armed and main.room_phase == "":
+			if not _code_seen:  # o código está num papel noutra sala: vai vê-lo à câmara
+				main.active_room = main.room_of(target.note_at)
+				_scout_t = skill.camera_time
+				return
+			if not _in_danger(acc.global_position, 3.0) and not (skill.plan and _danger_tiles().has(main.tile_of(acc.global_position))):
+				main.console_open = true
+				_console_for = target
+				_console_t = target.BOT_TYPE * (2.0 - hands)
+				return
+		if k == "swap" and not target._bag_taken:
+			if acc.global_position.distance_to(target.global_position + target.bag) <= main.STEAL_REACH:
+				target._bag_taken = true
+				return
+			at_goal = _walkable(main.tile_of(target.global_position + target.bag))
+		else:
+			if _can_steal(target):
+				_start(target)
+				return
+			at_goal = _spot_next_to(target)
 	_think_t -= delta
 	if _think_t <= 0.0:
 		_think_t = skill.think
@@ -425,7 +483,13 @@ func _walk(delta: float) -> void:
 		return
 	if main.room_phase == "waiting":
 		main.guiding = true
-	var move := SPEED * delta
+	var move := SPEED * delta * (CARRY_SPEED if _carrying else 1.0)
+	if _carrying and randf() < _carrying.BOT_FALL * (1.0 - hands) * delta:  # balançou demais: caiu
+		_carrying.loose = true
+		_carrying._drop = acc.global_position - _carrying.global_position
+		main.noise(acc.global_position)
+		_pickup_t = PICK_UP
+		return
 	while move > 0.0 and not _route.is_empty():
 		var to: Vector2 = _route[0] - acc.global_position
 		if to.length() <= move:
@@ -506,6 +570,8 @@ func _find_hide() -> Vector2i:
 
 func _next_target() -> Variant:
 	var left: Array = _found.keys().filter(func(p): return not p.stolen)
+	if left.size() > 1:
+		left = left.filter(func(p): return _kind(p) != "carry")  # com a escultura nos braços não se rouba mais nada
 	if left.is_empty():
 		return null
 	if skill.tour:
@@ -567,8 +633,63 @@ func _spot_next_to(piece: Node2D) -> Vector2i:
 	return _walkable(main.tile_of(piece.global_position))
 
 
+func _kind(p: Node2D) -> String:
+	return "" if plain or not "kind" in p else p.kind
+
+
+func _start(target: Node2D) -> void:
+	_stealing = target
+	_steal_t = 0.0
+	_need = STEAL_TIME
+	_fail_at = []
+	var k := _kind(target)
+	if k == "":
+		return
+	var plan: Dictionary = target.bot_try(hands)
+	_need = plan.time
+	_fail_at = plan.fails
+	if _mini_left.has(target):  # retoma: só falta o resto, com os erros na mesma proporção
+		var f: float = _mini_left[target] / _need
+		_need = _mini_left[target]
+		_fail_at = _fail_at.map(func(x): return x * f)
+	if "stand" in target and k in ["canvas", "safe", "glass", "swap"]:
+		acc.global_position = target.global_position + target.stand
+
+
+# O sítio do mini-jogo não é o centro de um tile: volta ao centro e esquece a rota velha,
+# senão a linha reta até ao ponto seguinte entra no pedestal e daí já não há caminho.
+func _leave_spot() -> void:
+	var t: Vector2i = main.tile_of(acc.global_position)
+	if not main.astar.is_point_solid(t):
+		acc.global_position = main.tile_center(t)
+	_route = PackedVector2Array()
+	_goal = Vector2i(-1, -1)
+
+
+func _finish(p: Node2D) -> void:
+	var k := _kind(p)
+	_mini_left.erase(p)
+	if k != "":
+		_leave_spot()
+	if k == "carry":  # agora vai nos braços até à saída
+		_carrying = p
+		p.stolen = true
+		p.loose = false
+	else:
+		if k == "swap":
+			p.discovered = true  # o saco ficou no lugar do ovo
+		main.steal(p)
+	_found.erase(p)
+	_stealing = null
+	_order.clear()
+	_goal = Vector2i(-1, -1)
+
+
 func _can_steal(target: Node2D) -> bool:
-	if acc.global_position.distance_to(target.global_position) > main.STEAL_REACH:
+	if _kind(target) != "":
+		if main.piece_near(acc.global_position) != target or _kind(target) == "alarm" and target.armed:
+			return false
+	elif acc.global_position.distance_to(target.global_position) > main.STEAL_REACH:
 		return false
 	if skill.plan:
 		return not _danger_tiles().has(main.tile_of(acc.global_position))

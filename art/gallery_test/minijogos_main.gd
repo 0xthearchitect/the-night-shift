@@ -10,6 +10,7 @@ const SFX_KEY := preload("res://audio/mg_key.wav")
 const SFX_BEEP := preload("res://audio/mg_beep.wav")
 const SFX_OK := preload("res://audio/mg_ok.wav")
 
+var minis: Array = []  # o torneio escolhe que peças entram (por tipo); vazio = as seis
 var console_open := false
 var _typed := ""
 var _console := Control.new()
@@ -31,7 +32,7 @@ func _ready() -> void:
 
 
 func _pick_targets(_apart: int) -> Array:
-	return $Pieces.get_children().filter(func(p): return "kind" in p)
+	return $Pieces.get_children().filter(func(p): return "kind" in p and (minis.is_empty() or p.kind in minis))
 
 
 func _alarmed() -> Node2D:

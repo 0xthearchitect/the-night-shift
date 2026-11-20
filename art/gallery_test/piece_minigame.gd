@@ -617,3 +617,47 @@ func _keys(n: Node2D, keys: String) -> void:  # as teclas aos pés dele: por cim
 
 func disarm() -> void:
 	armed = false
+
+
+# Os ladrões automáticos não carregam em teclas: jogam um modelo de cada mini-jogo com as mesmas durações.
+# hands (0..1) é a destreza do nível. Devolve quanto tempo leva e em que instantes falha (cada falha faz barulho).
+const BOT_FALL := 0.05  # carry: quedas por segundo a andar, com destreza 0
+const BOT_TYPE := 1.5  # alarm: segundos a escrever o código, mais outro tanto com destreza 0
+const BOT_WRONG_CODE := 0.25
+
+
+func bot_try(hands: float) -> Dictionary:
+	var slip := 1.0 - hands
+	var t := 0.0
+	var fails := []
+	match kind:
+		"canvas":  # o perímetro à velocidade da lâmina; nas três esquinas pode forçar para o lado errado
+			var side := _path.size() / CUT_SPEED / 3.0
+			for corner in 3:
+				t += side + 0.4 - 0.3 * hands
+				if randf() < 0.35 * slip:
+					fails.append(t)
+			t += side
+		"safe":  # roda num sentido até ouvir o click; às vezes prende o número errado
+			for k in 3:
+				t += randi_range(1, NUMBERS - 1) * TURN + 0.5 - 0.3 * hands
+				if randf() < 0.3 * slip:
+					fails.append(t)
+					t += 0.5
+		"glass":  # espera pelo verde; falhar é esperar mais uma volta
+			for k in 3:
+				t += randf() * GLASS_REV + 0.2
+				while randf() < 0.4 * slip:
+					fails.append(t)
+					t += GLASS_REV
+		"swap":  # parte do tempo a agulha foge do verde; se sair da barra, recomeça
+			var need := SWAP_TIME / (0.6 + 0.4 * hands)
+			while randf() < 0.5 * slip:
+				t += randf() * need
+				fails.append(t)
+			t += need
+		"carry":
+			t = 0.3
+		_:
+			t = owner.accomplice.STEAL_TIME
+	return {"time": t, "fails": fails}

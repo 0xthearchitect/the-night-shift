@@ -502,12 +502,14 @@ Ordem proposta: 1, depois 2. Cada mudança medida com os ladrões automáticos p
 
 | Nível | Mini-jogo | Peça | Quem joga |
 |---|---|---|---|
-| Fácil | B. Carregar: anda mais devagar, pode largar e voltar | Escultura pesada | cúmplice |
 | Fácil | C. Ventosa: 3 toques de E no momento certo | Vitrine | cúmplice |
+| Médio | B. Carregar: anda mais devagar, pode largar e voltar | Escultura pesada | cúmplice |
 | Médio | A. Cortar a tela: contornar a moldura, o corte fica guardado | Quadro | cúmplice |
 | Médio | D. A troca: buscar um objeto para pôr no pedestal | Pedestal com sensor | cúmplice |
 | Difícil | E. Código na consola: achar o código, fechar a consola antes de o guarda entrar | Vitrine com alarme | jogador |
 | Difícil | F. Cofre: algarismos espalhados pelas câmaras, cúmplice à espera | Cofre | os dois |
+
+*(2026-11-20.)* A escultura passou de fácil a média: nos ladrões automáticos era a que mais castigava (o cauteloso desceu de 50% para 3% de vitórias).
 
 Regra do autor: os mini-jogos difíceis só aparecem nos níveis difíceis, e nunca nos fáceis.
 
