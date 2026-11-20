@@ -289,9 +289,7 @@ func _play_swap(delta: float, dir: Vector2) -> bool:
 			_needle = 0.0
 			_needle_v = 0.0
 			_swap = 0.0
-	else:
-		_needle = move_toward(_needle, 0.0, 3.0 * delta)
-		_needle_v = 0.0
+	# Largar o E não acalma o sensor: a agulha fica onde está e continua a fugir ao voltar a segurar.
 	if _swap >= 1.0:
 		discovered = true  # o saco ficou no lugar do ovo: quem passa não dá pela falta
 		_held.hide()

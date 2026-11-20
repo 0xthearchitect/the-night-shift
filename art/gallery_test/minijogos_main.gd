@@ -67,7 +67,7 @@ func _pick_targets(apart: int) -> Array:
 
 func _alarmed() -> Node2D:
 	for t in targets:
-		if t.kind == "alarm":
+		if t.get("kind") == "alarm":
 			return t
 	return null
 
