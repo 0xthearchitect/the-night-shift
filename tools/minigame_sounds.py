@@ -55,3 +55,17 @@ def vault(t):  # três trincos a correr e depois a porta pesada a abrir, a range
 
 
 save('vault', make(1.6, vault))
+
+
+def locker(t):  # o vigia verdadeiro aos pontapés dentro do cacifo de metal: duas pancadas surdas e a chapa a vibrar
+    out = 0.0
+    for k, amp in ((0.0, 1.0), (0.2, 0.75)):
+        if t >= k:
+            u = t - k
+            out += amp * (0.8 * math.sin(u * 2 * math.pi * (75 - 40 * u)) * env(u, 0.002, 0.07)
+                          + 0.5 * low(noise(), 0.15) * env(u, 0, 0.03)
+                          + 0.12 * sum(math.sin(u * 2 * math.pi * f) for f in (330, 517, 802)) * env(u, 0.001, 0.12))
+    return out
+
+
+save('locker', make(0.6, locker))

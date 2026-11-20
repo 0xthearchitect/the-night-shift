@@ -2,6 +2,7 @@ extends SceneTree
 # Joga partidas inteiras com um ladrão automático e imprime uma linha JSON por partida.
 # godot --headless -s tests/thief_tournament.gd -- --bot=mestre --games=10 [--fixed] [--minutes=15] [--role=Nome:funcao] [--difficulty="Just Another Tuesday"] [--radio=0] [chave=valor] [função.chave=valor]
 # Mini-jogos: --level=res://levels/museum_minijogos.tscn [--minis=canvas,safe] [--plain=1]
+# Mentiras: --level=res://levels/museum_mentiras.tscn [--lies=0]
 # Para ver a tabela: python3 dev/tournament.py
 
 const Bot := preload("res://dev/thief_bot.gd")
@@ -48,6 +49,7 @@ func _game(opts: Dictionary, fixed: bool, tweaks: Dictionary, roster: Dictionary
 		Stats.set_smart(main, false)
 	var bot: RefCounted = Bot.new(main, opts.bot)
 	bot.plain = opts.get("plain", "0") == "1"  # --plain=1: as peças dos mini-jogos roubam-se como as outras
+	bot.lies = opts.get("lies", "1") == "1"  # --lies=0: sem mentiras que mandam os guardas (levels/museum_mentiras.tscn)
 	if opts.has("radio"):  # --radio=0: o mesmo ladrão sem usar o rádio, para medir quanto vale
 		bot.skill = bot.skill.duplicate()
 		bot.skill.radio = opts.radio == "1"
@@ -75,6 +77,8 @@ func _game(opts: Dictionary, fixed: bool, tweaks: Dictionary, roster: Dictionary
 		"room": main.room_names.get(main.room_of(main.accomplice.global_position), "?"),
 		"by": catcher.guard_name if catcher else "", "role": catcher.role if catcher else "",
 		"surprises": main.get("surprises") if "surprises" in main else [],
+		"lies": main.get("lies_told") if "lies_told" in main else 0,
+		"contradictions": main.get("contradictions") if "contradictions" in main else 0,
 	}
 	main.free()
 	await process_frame

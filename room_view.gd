@@ -48,7 +48,10 @@ func _show_line(prefix: String) -> void:
 		var opts: Array = line.answers.duplicate()
 		opts.shuffle()
 		for a in opts:
-			_button(a[0], func(): _answer(a[1]))
+			_button(a[0], func():
+				if a.size() > 2 and owner.has_method("answered"):  # a resposta é uma ordem (mentiras_main.gd)
+					owner.answered(a[2])
+				_answer(a[1]))
 	answers.get_child(0).grab_focus()
 
 

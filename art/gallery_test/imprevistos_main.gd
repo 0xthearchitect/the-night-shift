@@ -17,7 +17,7 @@ const WAKE_AT := Vector2(60, 120)
 const WAKE_DEADLINE := 180.0  # depois das primeiras pancadas, até ele sair do cacifo
 const THUMP_EVERY := Vector2(4, 10)
 const THUMP_HEARD := 8.0  # suspeita, se um guarda estiver na sala quando ele bate
-const SFX_THUMP := preload("res://audio/knock.wav")
+const SFX_THUMP := preload("res://audio/mg_locker.wav")  # tools/minigame_sounds.py
 
 @export var test_keys := false
 static var force_rookie := false  # F2 no teste: o Rookie entra ao recomeçar a noite
@@ -42,9 +42,12 @@ func _ready() -> void:
 	force_rookie = false
 	if "rookie" in surprises:
 		_swap_rookie(d)  # antes do super: o _trim e o guard_brain já o contam como guarda da noite
+		if not rookie:  # ninguém podia faltar sem deixar uma função vazia: fica a câmara avariada
+			surprises.erase("rookie")
+			if "camera" not in surprises:
+				surprises.append("camera")
 	super()
 	_thump.stream = SFX_THUMP
-	_thump.pitch_scale = 0.55  # a porta do cacifo: mais grave e abafado do que bater à porta
 	add_child(_thump)
 	var said := 0
 	for k: String in surprises:
@@ -89,7 +92,12 @@ func _swap_rookie(d: String) -> void:
 		return k if k >= 0 else LEAVE_FIRST.size()
 	var out: Array = $Guards.get_children()
 	out.sort_custom(func(a, b): return order.call(a) < order.call(b))
-	var sick: Node2D = out.slice(maxi(out.size() - DIFFICULTIES.get(d, {}).get("guards", out.size()), 0)).pick_random()
+	var kept: Array = out.slice(maxi(out.size() - DIFFICULTIES.get(d, {}).get("guards", out.size()), 0))
+	# Só falta quem não deixa uma função vazia: o Rookie é runner, e o _trim garante uma de cada.
+	var can := kept.filter(func(g): return g.role == rook[0].role or kept.filter(func(o): return o.role == g.role).size() > 1)
+	if can.is_empty():
+		return
+	var sick: Node2D = can.pick_random()
 	rookie = rook[0]
 	rookie.patrol = sick.patrol
 	$Reserve.remove_child(rookie)

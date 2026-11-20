@@ -666,7 +666,8 @@ func test_world_runs_while_talking() -> void:
 func test_piece_is_solid() -> void:
 	await fresh()
 	guards_off()
-	var t: Node2D = main.targets[0]
+	# O quadro e o cofre estão pendurados na parede (piece_minigame.gd): não têm expositor no chão.
+	var t: Node2D = main.targets.filter(func(p): return p.collision_layer != 0)[0]
 	var side := beside(t)
 	put_acc(side)
 	var dir := side.direction_to(t.global_position)

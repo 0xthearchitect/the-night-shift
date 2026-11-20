@@ -36,6 +36,7 @@ var acc: Node2D
 var skill: Dictionary
 var hands := 0.0
 var plain := false  # as peças dos mini-jogos roubam-se como as outras, para comparar
+var lies := true  # --lies=0: o mesmo ladrão sem mandar os guardas, para medir quanto vale
 var radio_calls := 0
 var doing := "a procurar as peças"  # só para o laboratório mostrar
 var known := {}  # guarda -> {pos, vel, facing, t}
@@ -739,6 +740,10 @@ func _talk(delta: float) -> void:
 
 func _answer_for(line: Dictionary) -> String:
 	var answers: Array = line.answers
+	if skill.plan and lies:
+		var lie := _lie_for(answers)
+		if lie != "":
+			return lie
 	# "Onde está X?": só acerta quem o viu mesmo. Não há batota com a posição real.
 	for g: Node2D in known:
 		if g.guard_name in line.text and line.text.begins_with("Have you seen"):
@@ -750,3 +755,26 @@ func _answer_for(line: Dictionary) -> String:
 		if a[1] < best[1]:
 			best = a
 	return best[0]
+
+
+# Mentiras (levels/museum_mentiras.tscn): uma resposta que manda o guarda a uma sala é uma ordem.
+# Manda-o para longe do cúmplice, mas nunca atrás de uma segunda sombra enquanto outro ainda procura a primeira.
+func _lie_for(answers: Array) -> String:
+	var orders := answers.filter(func(a): return a.size() > 2 and a[2] is Dictionary)
+	if orders.is_empty():
+		return ""
+	var hops: Dictionary = main.room_hops(main.room_of(acc.global_position))
+	var far := func(a): return hops.get(a[2].room, 0)
+	if orders[0][2].what == "shadow":
+		if main._sent.values().any(func(o): return o.what == "shadow"):
+			return ""
+		return orders[0][0]
+	# "Onde está X?": a verdade, se a sabe e o manda para longe; senão, a sala mais longe.
+	for g: Node2D in known:
+		if g.guard_name == orders[0][2].name:
+			var truth := "On %s." % main.cam_label(main.room_of(known[g].pos))
+			var right := orders.filter(func(a): return a[0] == truth)
+			if right and far.call(right[0]) >= 2:
+				return truth
+	orders.sort_custom(func(a, b): return far.call(a) > far.call(b))
+	return orders[0][0]

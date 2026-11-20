@@ -498,6 +498,14 @@ Ordem proposta: 1, depois 2. Cada mudança medida com os ladrões automáticos p
 
 *(2026-11-16, opinião do autor.)* A 3 é a favorita. A 2 sim, mas com imprevistos ligeiros, que ficam um pouco mais pesados a cada dificuldade. A 1 deve parecer natural: os guardas reagem ao que se lhes diz, sem parecer um sistema à parte.
 
+**Mentiras da ideia 1 (2026-11-20, testadas, ainda só na cópia `levels/museum_mentiras.tscn`).** O código está em `art/gallery_test/mentiras_main.gd`.
+- **Respostas que são ordens.** Algumas respostas apontam uma câmara: "Something moved on CAM 11 · Loading Dock. Take a look." A câmara é sempre a sala mais longe do cúmplice, e o guarda vai lá ao sair da sala de segurança.
+- **"Have you seen X?"** O guarda vai procurar o colega à sala que se disser. Errar custa 4 de suspeita (antes eram 15), e o resto cobra-se depois.
+- **Contas na visita seguinte.** Se a ordem deu em nada, sai a notícia "Frank found nothing on CAM 11". Na visita seguinte, esse guarda começa por pedir contas, e todas as respostas custam suspeita (5 a 15).
+- **Contradições.** Uma segunda "sombra" noutra sala, enquanto outro guarda ainda procura a primeira, faz os guardas compararem as histórias pelo rádio: mais 10 de suspeita.
+
+Os bots que planeiam (profissional e mestre) mentem cerca de 1 a 2 vezes por noite. Com 80 jogos por ladrão, mentir não mudou nada que se distinga do acaso. Com e sem mentiras, o mestre ganha 78/81% no Candy, 59/45% no Tuesday, 26/25% no High Risk e 1/1% no Lawyer. A escada de dificuldade fica igual: as mentiras são uma ferramenta para quem joga, não um atalho.
+
 **Imprevistos da ideia 2 (2026-11-20, testados e aprovados, já no jogo).** Estão em `art/gallery_test/imprevistos_main.gd` e `monitor_imprevistos.gd`. A cópia `levels/museum_imprevistos.tscn` tem F1–F4 para forçar cada um.
 
 | Peso | Imprevisto | O que muda |

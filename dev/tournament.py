@@ -49,6 +49,10 @@ def main():
                                for b in bots for rs in [[r for r in results if r['bot'] == b and k in r['surprises']]])
             for k in kinds) + f"  ({'/'.join(bots)})")
         print(f"Vigia saiu do cacifo: {sum(r['result'] == 'watchman' for r in results) * 100 // len(results)}% das noites")
+    if any(r.get('lies') for r in results):  # levels/museum_mentiras.tscn
+        print('Mentiras por noite: ' + ', '.join(
+            f"{b} {sum(r['lies'] for r in rs) / max(len(rs), 1):.1f} ({sum(r['contradictions'] for r in rs)} contradições)"
+            for b in bots for rs in [[r for r in results if r['bot'] == b]]))
     if dump:
         json.dump(results, open(dump, 'w'))
 
