@@ -520,6 +520,10 @@ Regra do autor: os mini-jogos difíceis só aparecem nos níveis difíceis, e nu
 | High Risk | 3 | pelo menos um difícil e um fácil ou médio |
 | Lawyer | 3 | só mini-jogos |
 
+*(2026-11-20.)* Já estão no jogo: `levels/museum.tscn` tem as seis peças da cópia de teste, e `SLOTS` em `art/gallery_test/minijogos_main.gd` sorteia, para cada peça-alvo, primeiro o nível e depois a peça. No Candy sai metade das vezes a redoma e metade uma peça normal. A cópia `levels/museum_minijogos.tscn` continua com as seis de uma vez (`all_minis`). Cuidado: `art/concepts/src/promote_test.py` reescreve o `museum.tscn` a partir da Great Gallery de teste e apagaria os mini-jogos.
+
+Com os mini-jogos, o mestre, o profissional e o cauteloso ganham 80/75/19% no Candy, 50/38/9% no Tuesday, 32/21/0% no High Risk e 6/4/0% no Lawyer (80 jogos por ladrão). Antes eram 89/81/26, 54/48/9, 39/21/3 e 5/2/1. Fica tudo um pouco mais difícil, mas dentro do acaso, e a escada entre níveis mantém-se: não foi preciso afinar nada.
+
 Regras comuns: cada mini-jogo pode-se largar e retomar (o guarda pode bater à porta); dura 3 a 8 s; falhar faz barulho ou alerta; não se repete o mesmo mini-jogo na mesma noite; os ladrões automáticos têm de os saber jogar, para se voltar a medir a dificuldade.
 
 ## Resumo final

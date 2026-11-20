@@ -1,6 +1,10 @@
 [gd_scene format=4]
 
 [ext_resource type="PackedScene" path="res://main.tscn" id="1_main"]
+[ext_resource type="Script" path="res://art/gallery_test/minijogos_main.gd" id="mg_main"]
+[ext_resource type="Script" path="res://art/gallery_test/accomplice_mini.gd" id="mg_acc"]
+[ext_resource type="Script" path="res://art/gallery_test/piece_minigame.gd" id="mg_piece"]
+[ext_resource type="Texture2D" path="res://art/gallery_test/canvas_sad_clown.png" id="mg_canvas"]
 [ext_resource type="Script" path="res://art/gallery_test/guard_lit.gd" id="3_guard"]
 [ext_resource type="Script" path="res://piece.gd" id="5_piece"]
 [ext_resource type="Script" path="res://art/gallery_test/piece_lit.gd" id="6_plit"]
@@ -54,6 +58,7 @@
 shader = ExtResource("9_scan")
 
 [node name="Main" unique_id=2091222257 instance=ExtResource("1_main")]
+script = ExtResource("mg_main")
 smart_guards = true
 grid = Vector2i(6, 5)
 exit = Vector2i(178, 42)
@@ -89,11 +94,13 @@ tile_map_data = PackedByteArray("AAA=")
 tile_set = ExtResource("tiles")
 
 [node name="Scarab" type="StaticBody2D" parent="Pieces" index="0" unique_id=1288784276]
-position = Vector2(1176, 104)
-script = ExtResource("6_plit")
+position = Vector2(1200, 80)
+script = ExtResource("mg_piece")
 art = ExtResource("p_piece_ruby_scarab")
 art_empty = ExtResource("12_pe")
 title = "Ruby Scarab"
+kind = "safe"
+stand = Vector2(0, 7)
 
 [node name="Tiara" type="StaticBody2D" parent="Pieces" index="1" unique_id=1989409317]
 position = Vector2(1240, 168)
@@ -111,17 +118,22 @@ title = "Grumpy Cat Mummy"
 
 [node name="GoldenDuck" type="StaticBody2D" parent="Pieces" index="3" unique_id=96902777]
 position = Vector2(760, 440)
-script = ExtResource("6_plit")
+script = ExtResource("mg_piece")
 art = ExtResource("p_piece_golden_duck")
 art_empty = ExtResource("12_pe")
 title = "The Golden Duck"
+kind = "glass"
+stand = Vector2(19, 2)
 
 [node name="SadClown" type="StaticBody2D" parent="Pieces" index="4" unique_id=549850387]
-position = Vector2(1080, 360)
-script = ExtResource("6_plit")
+position = Vector2(1128, 342)
+script = ExtResource("mg_piece")
 art = ExtResource("10_pm")
 art_empty = ExtResource("12_pe")
 title = "Sad Clown No. 4"
+kind = "canvas"
+canvas = ExtResource("mg_canvas")
+stand = Vector2(28, -1)
 
 [node name="Sneeze" type="StaticBody2D" parent="Pieces" index="5" unique_id=1372965973]
 position = Vector2(1336, 456)
@@ -139,10 +151,11 @@ title = "Bust of Nobody"
 
 [node name="TiredThinker" type="StaticBody2D" parent="Pieces" index="7" unique_id=245515391]
 position = Vector2(1736, 440)
-script = ExtResource("6_plit")
+script = ExtResource("mg_piece")
 art = ExtResource("p_piece_tired_thinker")
 art_empty = ExtResource("12_pe")
 title = "The Tired Thinker"
+kind = "carry"
 
 [node name="Sword" type="StaticBody2D" parent="Pieces" index="8" unique_id=1710025182]
 position = Vector2(2136, 440)
@@ -160,10 +173,13 @@ title = "Helmet of Sir Lancelittle"
 
 [node name="DodoEgg" type="StaticBody2D" parent="Pieces" index="10" unique_id=1009609364]
 position = Vector2(696, 648)
-script = ExtResource("6_plit")
+script = ExtResource("mg_piece")
 art = ExtResource("p_piece_dodo_egg")
 art_empty = ExtResource("12_pe")
 title = "Dodo Egg"
+kind = "swap"
+stand = Vector2(19, 8)
+bag = Vector2(-179, -8)
 
 [node name="Meteorite" type="StaticBody2D" parent="Pieces" index="11" unique_id=1966124879]
 position = Vector2(760, 712)
@@ -202,10 +218,12 @@ title = "Untitled (Again)"
 
 [node name="JadeNoodle" type="StaticBody2D" parent="Pieces" index="16" unique_id=1195202035]
 position = Vector2(1176, 920)
-script = ExtResource("6_plit")
+script = ExtResource("mg_piece")
 art = ExtResource("p_piece_jade_noodle")
 art_empty = ExtResource("12_pe")
 title = "Jade Noodle"
+kind = "alarm"
+note_at = Vector2(312, 310)
 
 [node name="Vase" type="StaticBody2D" parent="Pieces" index="17" unique_id=1868778743]
 position = Vector2(1240, 984)
@@ -223,7 +241,7 @@ title = "Amphora of Regret"
 
 [node name="Accomplice" parent="." index="3"]
 position = Vector2(56, 504)
-script = ExtResource("7_acc")
+script = ExtResource("mg_acc")
 
 [node name="Guard1" type="Node2D" parent="Guards" index="0" unique_id=1235596361]
 script = ExtResource("3_guard")

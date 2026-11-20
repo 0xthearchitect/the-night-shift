@@ -59,6 +59,7 @@ shader = ExtResource("9_scan")
 
 [node name="Main" unique_id=2091222257 instance=ExtResource("1_main")]
 script = ExtResource("mg_main")
+all_minis = true
 smart_guards = true
 grid = Vector2i(6, 5)
 exit = Vector2i(178, 42)

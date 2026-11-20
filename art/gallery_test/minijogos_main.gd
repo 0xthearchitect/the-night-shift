@@ -10,7 +10,18 @@ const SFX_KEY := preload("res://audio/mg_key.wav")
 const SFX_BEEP := preload("res://audio/mg_beep.wav")
 const SFX_OK := preload("res://audio/mg_ok.wav")
 
-var minis: Array = []  # o torneio escolhe que peças entram (por tipo); vazio = as seis
+# Nível de cada mini-jogo (ideia.md, secção 15); 0 = peça sem mini-jogo.
+const TIER := {"glass": 1, "carry": 2, "canvas": 2, "swap": 2, "safe": 3, "alarm": 3}
+# Por dificuldade, os níveis que cada peça-alvo pode ter (uma lista por peça).
+const SLOTS := {
+	"Like Taking Candy from a Baby": [[0, 1]],
+	"Just Another Tuesday": [[1, 2], [0, 1, 2]],
+	"High Risk, High Reward": [[3], [1, 2], [0, 1, 2, 3]],
+	"You're Gonna Need a Lawyer": [[1, 2, 3], [1, 2, 3], [1, 2, 3]],
+}
+
+var minis: Array = []  # o torneio escolhe que peças entram (por tipo)
+@export var all_minis := false  # cópia de teste: os objetivos são sempre as seis peças com mini-jogo
 var console_open := false
 var _typed := ""
 var _console := Control.new()
@@ -31,8 +42,27 @@ func _ready() -> void:
 	add_child(_console_sfx)
 
 
-func _pick_targets(_apart: int) -> Array:
-	return $Pieces.get_children().filter(func(p): return "kind" in p and (minis.is_empty() or p.kind in minis))
+func _pick_targets(apart: int) -> Array:
+	if all_minis or minis:
+		return $Pieces.get_children().filter(func(p): return "kind" in p and (minis.is_empty() or p.kind in minis))
+	if not SLOTS.has(difficulty):
+		return super(apart)
+	# Cada peça sorteia primeiro o nível e depois a peça desse nível, longe das outras.
+	var by_tier := {}
+	for p: Node2D in $Pieces.get_children():
+		by_tier.get_or_add(TIER.get(p.get("kind"), 0) if "kind" in p else 0, []).append(p)
+	for attempt in 50:
+		var chosen := []
+		for slot: Array in SLOTS[difficulty]:
+			var pool: Array = by_tier.get(slot.pick_random(), []).filter(func(p):
+				var hops := room_hops(room_of(p.global_position))
+				return p not in chosen and chosen.all(func(c): return hops.get(room_of(c.global_position), 99) >= apart))
+			if pool.is_empty():
+				break
+			chosen.append(pool.pick_random())
+		if chosen.size() == SLOTS[difficulty].size():
+			return chosen
+	return _pick_targets(apart - 1)  # o museu não deixa: aceita peças mais perto
 
 
 func _alarmed() -> Node2D:
