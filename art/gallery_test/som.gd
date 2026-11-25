@@ -62,6 +62,8 @@ func _looped(name: String) -> AudioStreamWAV:
 
 
 func sfx(name: String, db := 0.0, pitch := 1.0) -> void:
+	if not is_inside_tree():  # a tecla que muda de cena ainda chega cá
+		return
 	var p := _player(load("res://audio/%s.%s" % [name, "ogg" if name.begins_with("music_") else "wav"]), db)
 	p.pitch_scale = pitch
 	p.finished.connect(p.queue_free)
