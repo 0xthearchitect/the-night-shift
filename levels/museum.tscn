@@ -2,6 +2,7 @@
 
 [ext_resource type="PackedScene" path="res://main.tscn" id="1_main"]
 [ext_resource type="Script" path="res://art/gallery_test/imprevistos_main.gd" id="mg_main"]
+[ext_resource type="Script" path="res://art/gallery_test/som.gd" id="som"]
 [ext_resource type="Script" path="res://art/gallery_test/accomplice_mini.gd" id="mg_acc"]
 [ext_resource type="Script" path="res://art/gallery_test/piece_minigame.gd" id="mg_piece"]
 [ext_resource type="Texture2D" path="res://art/gallery_test/canvas_sad_clown.png" id="mg_canvas"]
@@ -1744,3 +1745,6 @@ metadata/box = Rect2(1357, 949, 25, 107)
 tile_map_data = PackedByteArray("AABUADwAAgALAFkAAAA=")
 tile_set = ExtResource("tiles")
 metadata/box = Rect2(1359, 963, 1, 1)
+
+[node name="Som" type="Node" parent="."]
+script = ExtResource("som")

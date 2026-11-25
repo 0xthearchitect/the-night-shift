@@ -1,5 +1,5 @@
 extends SceneTree
-# godot --headless -s tests/som_check.gd : cada momento da noite na cópia de teste do som toca o som certo.
+# godot --headless -s tests/som_check.gd : cada momento da noite no jogo real toca o som certo.
 
 var heard: Array[String] = []
 var fails := 0
@@ -25,13 +25,13 @@ func expect(name: String, what: String) -> void:
 func _init() -> void:
 	var Main = load("res://main.gd")
 	Main.picked = ""
-	change_scene_to_file("res://levels/museum_som.tscn")  # o main.gd só mostra o título se for a cena principal
+	change_scene_to_file("res://levels/museum.tscn")  # o main.gd só mostra o título se for a cena principal
 	await frames(5)
 	check(paused and current_scene.get_node("Som")._music.title.playing, "o ecrã de título tem a música do título")
 	paused = false
 	current_scene.free()
 	Main.picked = "Just Another Tuesday"
-	var main: Node2D = load("res://levels/museum_som.tscn").instantiate()
+	var main: Node2D = load("res://levels/museum.tscn").instantiate()
 	root.add_child(main)
 	var som: Node = main.get_node("Som")
 	som.child_entered_tree.connect(func(n):
