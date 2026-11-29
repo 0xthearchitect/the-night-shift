@@ -96,7 +96,7 @@ def stamp(d, x, y, text, col):
 
 
 def stamp_c(d, x0, x1, y, text, col):
-    """Texto centrado entre x0 e x1, inclusive."""
+    """Text centred between x0 and x1, inclusive."""
     stamp(d, x0 + (x1 - x0 + 1 - text_w(text)) // 2, y, text, col)
 
 

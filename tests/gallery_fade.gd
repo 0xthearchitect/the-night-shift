@@ -9,7 +9,7 @@ func alpha_at(p: Vector2) -> float:
 	for obj: Node2D in main.get_node("GalleryOver").get_children():
 		if obj.get_meta("box").has_point(p):
 			return obj.modulate.a
-	assert(false, "nada em %s" % p)
+	assert(false, "nothing at %s" % p)
 	return -1.0
 
 

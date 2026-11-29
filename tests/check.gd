@@ -775,7 +775,7 @@ func test_museum() -> void:
 	# The doors worked out from the tiles are the prototype's.
 	var expected := [[Vector2i(0, 0), Vector2i(1, 0)], [Vector2i(1, 0), Vector2i(2, 0)], [Vector2i(0, 0), Vector2i(0, 1)],
 			[Vector2i(2, 0), Vector2i(2, 1)], [Vector2i(0, 1), Vector2i(1, 1)], [Vector2i(1, 1), Vector2i(2, 1)]]
-	check(main.doors.size() == expected.size() and expected.all(func(d): return d in main.doors), "portas deduzidas erradas: %s" % [main.doors])
+	check(main.doors.size() == expected.size() and expected.all(func(d): return d in main.doors), "doors worked out wrong: %s" % [main.doors])
 	await test_level()
 
 
@@ -1592,8 +1592,8 @@ func test_difficulties() -> void:
 		check(names.size() == mini(d.guards, full_guards), "%s: %d guards instead of %d" % [name, names.size(), d.guards])
 		check(main.get_node("Reserve").get_child_count() == d.reserve, "%s: wrong reinforcements" % name)
 		check(main.targets.size() == d.pieces, "%s: %d pieces instead of %d" % [name, main.targets.size(), d.pieces])
-		check(is_equal_approx(main.brain.tune.speed, full_speed * d.speed), "%s: velocidade errada" % name)
-		check(main.brain.tune.notice == d.notice, "%s: margem errada" % name)
+		check(is_equal_approx(main.brain.tune.speed, full_speed * d.speed), "%s: wrong speed" % name)
+		check(main.brain.tune.notice == d.notice, "%s: wrong grace" % name)
 		for a: Node2D in main.targets:
 			var hops: Dictionary = main.room_hops(main.room_of(a.global_position))
 			for b: Node2D in main.targets:

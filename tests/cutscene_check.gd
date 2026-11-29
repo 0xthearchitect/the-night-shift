@@ -34,7 +34,7 @@ func monitor() -> Control:
 # Watches a cutscene to the end: full text, inside the panel, and [Space] moving on.
 func watch(name: String, count: int) -> void:
 	var c: Control = monitor().playing
-	check(c != null and c.frames.size() == count, "%s: %d imagens" % [name, count])
+	check(c != null and c.frames.size() == count, "%s: %d images" % [name, count])
 	if c == null:
 		return
 	for i in count:

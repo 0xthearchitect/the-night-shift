@@ -501,6 +501,10 @@ func title(levels: Dictionary, done: Callable) -> void:
 	_dark.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_dark.draw.connect(_draw_dark)
 	hud.add_child(_dark)
+	var links := Socials.new()  # goes away with _dark when the shift starts
+	links.position = Vector2(MON.position.x, MON.end.y + 9)
+	links.size = Vector2(MON.size.x, 12)
+	_dark.add_child(links)
 	var t := Title.new()
 	t.levels = {"START SHIFT": {}, "HOW TO PLAY": {}, "CREDITS": {}}
 	t.done = func(name: String):
@@ -509,6 +513,7 @@ func title(levels: Dictionary, done: Callable) -> void:
 			t.queue_redraw()
 			return
 		t.blank = true  # only the overlay stays over the static until the night picker replaces it
+		links.hide()  # the intro and the pan come next, the links are done
 		t.queue_redraw()
 		_start_shift(levels, done, t)
 	t.position = FEED.position
@@ -560,6 +565,64 @@ func _draw_dark() -> void:
 		_dark.draw_rect(r, desk)
 
 
+# The studio's links under the monitor on the title screen, like other games put theirs. Click to open.
+class Socials extends Control:
+	const HANDLE := "0xthearchitect"  # the font has no @; X is 0xxthearchitect, the rest match
+	const LINKS := [  # icon, url; the handle itself goes to the site
+		["", "https://0xthearchitect.github.io"],
+		[["...#####...", ".#########.", "##.#####.##", "##..###..##", "#.........#", "#.........#", "#.........#", "##.......##",
+				"#.##...####", ".#.....###.", "...#...#..."], "https://github.com/0xthearchitect"],
+		[[".#########.", "#.........#", "#.......#.#", "#...###...#", "#..#...#..#", "#..#...#..#", "#..#...#..#", "#...###...#",
+				"#.........#", "#.........#", ".#########."], "https://instagram.com/0xthearchitect"],
+		[["##........#", ".##......#.", "..##....#..", "...##..#...", "....###....", ".....##....", "....#.##...", "...#...##..",
+				"..#.....##.", ".#.......##", "#........##"], "https://x.com/0xxthearchitect"],
+	]
+	const GAP := 8
+	const ICON := 11
+	var hot := -1
+	var _boxes: Array[Rect2] = []
+
+	func _ready() -> void:
+		process_mode = Node.PROCESS_MODE_ALWAYS  # the title pauses the game
+		mouse_filter = Control.MOUSE_FILTER_STOP
+		var w := FONT.get_string_size(HANDLE, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
+		var x := floorf((size.x - (w + (LINKS.size() - 1) * (GAP + ICON))) / 2)
+		_boxes.append(Rect2(x, 0, w, 10))
+		x += w
+		for i in LINKS.size() - 1:
+			x += GAP
+			_boxes.append(Rect2(x, -1, ICON, ICON))  # centred on the capitals, two pixels past them each way
+			x += ICON
+
+	func _at(p: Vector2) -> int:
+		for i in _boxes.size():
+			if _boxes[i].grow(2).has_point(p):
+				return i
+		return -1
+
+	func _gui_input(e: InputEvent) -> void:
+		if e is InputEventMouseMotion and _at(e.position) != hot:
+			hot = _at(e.position)
+			mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if hot >= 0 else Control.CURSOR_ARROW
+			queue_redraw()
+		elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT and _at(e.position) >= 0:
+			OS.shell_open(LINKS[_at(e.position)][1])
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_MOUSE_EXIT and hot != -1:
+			hot = -1
+			queue_redraw()
+
+	func _draw() -> void:
+		draw_string(FONT, Vector2(_boxes[0].position.x, 8), HANDLE, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, LIT if hot == 0 else STAMPED)
+		for i in range(1, LINKS.size()):
+			var rows: Array = LINKS[i][0]
+			for y in rows.size():
+				for x in rows[y].length():
+					if rows[y][x] == "#":
+						draw_rect(Rect2(_boxes[i].position + Vector2(x, y), Vector2.ONE), LIT if hot == i else STAMPED)
+
+
 class Title extends Picker:
 	const PAGES := {
 		"HOW TO PLAY": [
@@ -580,7 +643,7 @@ class Title extends Picker:
 			"Theme: SHIFT",
 			"",
 			"Made with Godot",
-			"Game, art and code: Samucahub",
+			"Game, art and code: TheArchitect",
 			"Instruments: FluidR3 GM soundfont",
 			"by Frank Wen (MIT licence)",
 		],

@@ -1,5 +1,7 @@
 # The Night Shift
 
+<img src="art/the_night_shift_logo.gif" width="128" alt="The partner's masked face, then the same face on a CCTV monitor">
+
 A stealth game made for **GitHub Game Off 2026** (theme: **SHIFT**).
 
 Two thieves rob a museum at night. Your partner sneaks through fourteen rooms and grabs the pieces on the list.
@@ -24,7 +26,7 @@ Open the project in [Godot 4.7](https://godotengine.org/) and press Play, or exp
 
 ## Credits
 
-- Game, art and code: Samucahub
+- Game, art and code: TheArchitect
 - Music played with the FluidR3 GM soundfont by Frank Wen (MIT licence)
 - Made with Godot Engine
 

@@ -18,7 +18,31 @@ from monitor_frame import BAYER, GLASS, GOLD, INK, LED, PAPER, RED, SHELL, WALL,
 
 base.GAME = True
 OUT = frank.ROOT / 'art/gallery_test/cutscenes'
-BAG = 18  # the partner's backpack: pixels past the back
+BAG = 18  # room left of the partner for the backpack
+PACK = [  # the backpack from the side, its right edge tucked behind the partner's back
+    '.....kkk.....',
+    '....k...k....',
+    '...kkkkkkkk..',
+    '..kllllllllk.',
+    '.kllllllllllk',
+    '.klllllllllLk',
+    '.kLlllllllLLk',
+    '.kkkkkk9kkkkk',
+    '.kLLLLL9LLLLk',
+    '.kLLLLLLLLLLk',
+    '.kLLLLLLLLLLk',
+    'kkkkkkkLLLLLk',
+    'klllllkLLLLLk',
+    'kLLLLLkLLLLLk',
+    'kLLLLLkLLLLLk',
+    'kLLLLLkLLLLLk',
+    'khhhhhkLLLLhk',
+    'kkkkkkkLLLLhk',
+    '.kLLLLLLLLLhk',
+    '.khhhhhhhhhhk',
+    '..khhhhhhhhk.',
+    '...kkkkkkkk..',
+]
 W, H, PANEL, FEET, FLOOR_Y = 320, 180, 138, room.FEET, room.FLOOR_Y
 ART = frank.ROOT / 'art/gallery_test'
 POLO = roupas.OUTFITS['A']['pal']
@@ -192,23 +216,27 @@ def partner(flip=False, frame=True, gear=True):
                 rows[y][x] = 'u' if rows[y][x] == 'T' else 'U'
     pad = BAG if gear else 10
     rows = [['.'] * pad + r for r in rows]
-    for y in range(31, 47) if gear else ():  # the strap
-        x = pad + 24 - (y - 31) * 3 // 2
-        for k in range(3):
-            if rows[y][x + k] != '.':
-                rows[y][x + k] = 'L'
-    top = 26 if frame else 31
-    for y in range(top, 53) if gear else ():  # backpack on the back, behind the body; the frame peeks out over the top
-        for x in range(pad + 5):
-            if rows[y][x] != '.':
-                continue
-            if y < 32 and frame:
-                c = 'k' if y == 26 or x == 1 else '.' if x == 0 else 'f' if y < 29 else 'i' if y == 29 else 'v'
-            else:
-                c = 'k' if y in (31, 32, 52) or x == 0 else 'l' if y < 39 else 'L' if y < 48 else 'h'
-            rows[y][x] = c
-    for x, y in ((8, 41), (9, 41), (9, 42), (10, 42), (10, 43), (11, 43)) if gear else ():  # zip
-        rows[y][x] = 't' if y == 41 else '9'
+    if gear:
+        # Side view, so the strap is only seen where the arm doesn't cover it: over the shoulder and down the
+        # front of the chest, then again coming out under the arm back to the bottom of the pack.
+        strap = [(1, 35), (2, 34), (3, 34), (4, 33), (5, 33), (6, 32), (7, 32), (10, 31), (11, 31), (12, 31),
+                 (13, 31), (14, 31), (15, 31), (20, 32), (21, 33), (22, 33), (23, 34), (24, 35), (25, 35),
+                 (1, 41), (2, 41), (3, 41), (4, 40), (5, 40), (6, 40), (7, 39), (8, 39), (9, 38), (10, 38)]
+        for x, y in strap:
+            for yy in (y, y + 1):
+                if rows[yy][pad + x] not in '.k':
+                    rows[yy][pad + x] = 'L' if yy == y else 'h'
+        top = 28
+        if frame:  # the stolen painting sticks out of the top of the pack
+            for y in range(23, 31):
+                for x in range(pad - 9, pad):
+                    edge = y == 23 or x in (pad - 9, pad - 1)
+                    rows[y][x] = 'k' if edge else 'f' if y == 24 or x in (pad - 8, pad - 2) else 'v'
+        for dy, line in enumerate(PACK[0 if not frame else 2:], 0 if not frame else 2):
+            for dx, c in enumerate(line):
+                x, y = pad - 10 + dx, top + dy
+                if c != '.' and (rows[y][x] == '.' or rows[y][x] in 'fv' and dy >= 2):
+                    rows[y][x] = c
     return figure(join(rows), {'G': 'e67a24', 'g': 'c4611c', 'r': 'ffa24a', 'R': '8f4516', 'M': '1d1a26', 'e': 'c9c0aa', 'E': 'efe7d0',
                                'B': '5b4030', 'u': '7f7d9c', 'U': '5b5a75', 'l': '8a5a30', 'L': '573820', 'f': 'd9ab3e', 'i': 'a67c28',
                                'v': '8fb0c0', '7': '5364a0', '8': '3d4769', 'a': '28315a'}, flip)
@@ -685,4 +713,4 @@ if __name__ == '__main__':
             for i, n in enumerate(names[part:part + 6]):
                 sheet.paste(done[n].convert('RGB').crop((0, 0, W, PANEL)).resize((W * 2, PANEL * 2), Image.NEAREST), (i % 2 * (W * 2 + 8), i // 2 * (PANEL * 2 + 8)))
             sheet.save(Path(sys.argv[1]) / f'cenas_{part // 6 + 1}.png')
-    print(len(done), 'cenas')
+    print(len(done), 'scenes')

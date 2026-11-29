@@ -11,9 +11,12 @@ config_version=5
 [application]
 
 config/name="The Night Shift"
-run/main_scene="res://levels/museum.tscn"
+run/main_scene="res://splash.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
-config/icon="res://icon.svg"
+config/icon="res://icon.png"
+boot_splash/bg_color=Color(0.050980393, 0.06666667, 0.09019608, 1)
+boot_splash/image="res://icon.png"
+boot_splash/use_filter=false
 
 [display]
 

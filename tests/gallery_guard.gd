@@ -88,7 +88,7 @@ func _init() -> void:
 		g.facing = c[0]
 		await tick()
 		g._look()
-		assert(signf(g._beam.fan[0].x) == c[1], "%s: lente em %s" % [c[0], g._beam.fan[0]])
+		assert(signf(g._beam.fan[0].x) == c[1], "%s: lens at %s" % [c[0], g._beam.fan[0]])
 	g.facing = Vector2.LEFT
 	await tick()
 

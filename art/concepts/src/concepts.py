@@ -733,7 +733,7 @@ for key, (name, fn) in FLOORS.items():
     print(f'{key:10} floor {fc} thief {r(thief_c):.1f}:1 guard {r(guard_c):.1f}:1')
 
 # Even greenish night.
-print('noite')
+print('night')
 NIGHT = {'leve': (.62,.74,.64), 'media': (.46,.58,.50), 'forte': (.34,.44,.38)}
 def night(im, m, scan=.93):
     out = im.convert('RGBA').copy(); p = out.load()

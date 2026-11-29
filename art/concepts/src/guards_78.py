@@ -332,4 +332,4 @@ if __name__ == '__main__':
             row.alpha_composite(im, (x, 84 - im.height - 4))
             x += im.width + 8
         row.resize((row.width * 4, row.height * 4), Image.NEAREST).save(Path(sys.argv[1]) / 'fila_78.png')
-    print('guardas:', ', '.join(f'{n} {im.size}' for n, im in ims.items()))
+    print('guards:', ', '.join(f'{n} {im.size}' for n, im in ims.items()))
