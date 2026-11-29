@@ -1,16 +1,16 @@
 # The Night Shift — Game Design Document (GitHub Game Off 2026)
 
-Versão 1.1 · Conceito e mecânicas definidos · Nome: *The Night Shift*
+Version 1.1 · Concept and mechanics settled · Name: *The Night Shift*
 
-Projeto
+Project
 
-Jogo 2D de furtividade e estratégia
+2D stealth and strategy game
 
 Game jam
 
 GitHub Game Off 2026
 
-Tema
+Theme
 
 SHIFT
 
@@ -18,58 +18,58 @@ Engine
 
 Godot 4 + GDScript
 
-Prazo
+Deadline
 
-\~1 mês
+\~1 month
 
-## 1. Conceito
+## 1. Concept
 
-Dois ladrões planeiam assaltar um museu durante a noite. Um deles infiltra-se na sala de segurança, neutraliza o vigilante responsável pelas câmaras e assume a sua identidade. O outro entra no museu para roubar as peças.
+Two thieves plan to rob a museum at night. One of them sneaks into the security room, takes out the watchman in charge of the cameras and takes his place. The other goes into the museum to steal the pieces.
 
-O jogador assume o papel do ladrão infiltrado na sala de segurança, controlando remotamente o seu cúmplice através das câmaras CCTV.
+The player is the thief in the security room, guiding their partner remotely through the CCTV cameras.
 
-O problema? Os restantes seguranças continuam a fazer rondas e podem aparecer na sala de vigilância para fazer perguntas.
+The catch? The other guards are still doing their rounds, and they can turn up at the security room to ask questions.
 
-O jogador tem de alternar entre guiar o cúmplice pelo museu e fingir ser um segurança legítimo, evitando que qualquer um dos dois seja descoberto.
+The player has to switch between guiding the partner through the museum and passing as a real guard, so that neither of them gets found out.
 
-A premissa central é simples:
+The core idea is simple:
 
-Consegues coordenar um assalto enquanto finges que és a pessoa responsável por o impedir?
+Can you run a heist while pretending to be the person whose job is to stop it?
 
-## 2. Integração do tema SHIFT
+## 2. How the SHIFT theme fits
 
-O tema manifesta-se diretamente nas principais mecânicas:
+The theme shows up directly in the main mechanics:
 
-- Camera Shift: alternar livremente entre as câmaras CCTV para explorar e vigiar diferentes salas.
-- Perspective Shift: alternar a atenção entre controlar o cúmplice e responder aos seguranças na sala de vigilância.
-- Identity Shift: o protagonista assume a identidade do segurança que neutralizou.
-- Risk Shift: cada roubo altera o estado de alerta do museu e aumenta a pressão sobre o jogador.
+- Camera Shift: switch freely between CCTV cameras to explore and watch different rooms.
+- Perspective Shift: split your attention between guiding the partner and answering the guards in the security room.
+- Identity Shift: the protagonist takes over the identity of the guard they knocked out.
+- Risk Shift: every theft changes the museum's alert level and turns up the pressure.
 
-Não é apenas um tema visual: a alternância de atenção é o centro da experiência.
+It isn't just a visual theme: switching your attention is the heart of the game.
 
-## 3. Estrutura do museu
+## 3. The museum
 
-O museu é um único mapa 2D contínuo, construído manualmente, com arquitetura fixa.
+The museum is a single continuous hand-built 2D map with fixed architecture.
 
-O espaço é dividido visualmente em blocos retangulares CCTV, semelhantes à organização das salas de The Binding of Isaac.
+The space is split visually into rectangular CCTV blocks, a bit like the rooms in The Binding of Isaac.
 
-Cada bloco pode ter uma a quatro ligações, nas direções cima, baixo, esquerda e direita.
+Each block can have one to four connections: up, down, left and right.
 
-Cada bloco corresponde à imagem de uma câmara de vigilância.
+Each block is what one security camera sees.
 
-Regras fundamentais:
+Ground rules:
 
-- O jogador pode selecionar qualquer câmara, mesmo que não seja adjacente à atual.
-- Os guardas continuam a mover-se em todo o museu, independentemente da câmara selecionada.
-- O cúmplice só se movimenta quando está na câmara ativa e o jogador o controla.
-- Quando o cúmplice atravessa para outro bloco, a câmara acompanha-o automaticamente.
-- Se o jogador mudar para uma câmara distante, o cúmplice permanece parado onde está.
+- The player can pick any camera, even one that isn't next to the current one.
+- Guards keep moving all over the museum whatever camera is on screen.
+- The partner only moves when they're on the active camera and the player is steering them.
+- When the partner walks into another block, the camera follows them automatically.
+- If the player switches to a camera somewhere else, the partner stays put.
 
-Esta última regra cria uma escolha importante: observar outra zona significa deixar o cúmplice temporariamente vulnerável.
+That last rule makes for a real choice: looking at another area means leaving the partner exposed for a while.
 
-### Mapas
+### Maps
 
-- **`levels/museum.tscn`: mapa principal.** É o esboço `mapa.png`: 14 salas numa grelha de 6×5 blocos (os blocos sem sala ficam vazios), com 7 guardas, 2 reforços e 19 peças. *(primeira versão, para afinar a jogar)*
+- **`levels/museum.tscn`: the main map.** It follows the `mapa.png` sketch: 14 rooms on a 6×5 block grid (blocks with no room stay empty), with 7 guards, 2 reinforcements and 19 pieces. *(first version, to be tuned by playing)*
 
   ```
              [Jewel Vault]
@@ -79,482 +79,482 @@ Esta última regra cria uma escolha importante: observar outra zona significa de
                             |           |
                        [Asian Art]---[Greek]
                                         |
-                                     [Lobby]  <- entrada
+                                     [Lobby]  <- entrance
   ```
-  O cúmplice começa no Storage (ponta esquerda) e a saída fica na Loading Dock (ponta direita). A entrada e a sala de segurança ficam no Lobby. Há quatro becos sem saída: Jewel Vault, Storage, Armory e Loading Dock.
-- **Blocos vazios:** um bloco sem nada pintado não é sala. As câmaras são numeradas só pelas salas que existem, por ordem de leitura (CAM 01–14), e o mapa CCTV desenha só essas.
-- **`levels/dev.tscn`: mapa de testes e futuro tutorial.** É o protótipo original de 3×2 blocos. Aqui cada guarda tem a sua zona, por isso quando um vai à sala a zona dele fica vazia, o que serve para ensinar.
-- Os dois mapas herdam `main.tscn`, que tem as regras e o HUD. Um mapa novo é só uma cena nova em `levels/`.
-- **Pintar um mapa:**
-  - No editor, abre a cena do nível, seleciona o nó **Walls** (TileMapLayer) e pinta no painel TileMap, em baixo. Basta marcar o que é parede e o que é chão, com qualquer tile (os do atlas provisório servem).
-  - Depois corre `python3 tools/tiles.py paint levels/<mapa>.tscn` com a cena fechada no editor: escolhe a face, o topo, os cantos, o tapete, as sombras e os quadros, sem mudar o que é parede ou chão.
-  - Cada bloco tem 30×17 tiles de 16 px, e a grelha de blocos é a propriedade `grid` da cena.
-  - Um tile com polígono de colisão (camada de física 0) é parede: bloqueia o movimento e a lanterna, e os guardas contornam-no. Um tile sem colisão é chão.
-  - As **portas deduzem-se sozinhas**: uma abertura pintada na parede dupla entre dois blocos liga-os no mapa CCTV e no aviso de guarda perto.
-  - Peças, guardas, entrada, saída e sala de segurança continuam a ser nós e propriedades da cena.
-- **Arte:** o estilo de referência é `art/museum_room.pxo`. O tileset é o `art/tiles.tres`, com o atlas `art/tiles_museum.png` (fonte editável: `art/tiles_museum.pxo`) e o provisório `art/placeholder_tiles.png`. As sombras, os quadros e a rosácea ficam na camada **Decor**, sem colisão. Se retocares o atlas no Pixelorama, exporta por cima do PNG e não corras `tools/tiles.py art`, que o gera de novo e apaga os retoques. Qualquer tile a que dês colisão passa a contar como parede.
-- **Teste da Great Gallery:** `levels/museum_gallery_test.tscn` é uma cópia do museu com a sala (2,1) refeita, noite média e lanterna suave; o código e a arte dela estão em `art/gallery_test/`, e o gerador em `art/concepts/src/gallery.py`. Abre-se com `godot --path . levels/museum_gallery_test.tscn`. É onde se experimenta: cada sala tem a maqueta em `art/concepts/src/<sala>.py` e entra no teste com `room_into_test.py`.
-- **Desde 2026-11-11 o mapa do jogo é o teste aprovado:** `levels/museum.tscn` é uma cópia do `museum_gallery_test.tscn` com as 14 salas novas, mais a IA dos guardas (`smart_guards`), os papéis deles e o ponto de partida do ladrão na Storage. O mapa antigo ficou em `levels/museum_classic.tscn`. Para passar mudanças do teste para o jogo: `python3 art/concepts/src/promote_test.py` (copia e repõe essas três coisas).
-- **Validações dos tiles (testes):**
-  - não há tiles por pintar dentro do museu;
-  - não há nada pintado fora da grelha;
-  - o contorno exterior está fechado;
-  - mais as regras de desenho abaixo (alcançável, patrulhas, cobertura, peças vistas).
-- Cada sala pode ter um nome (`room_names`). O nome aparece no mapa ("07 Greek"), no HUD ("CAM 07 · Greek"), no aviso de guarda perto e nas respostas do "Have you seen X?". Os testes verificam que o nome cabe na célula do mapa e que o texto do HUD não pisa a barra de suspeita.
-- Regras de desenho, verificadas pelos testes:
-  - tudo é alcançável;
-  - as patrulhas nunca atravessam paredes nem expositores;
-  - com a IA ligada, as vigias veem todos os tiles, e a memória dos guardas bate certo com o que a lanterna vê;
-  - todas as peças são vistas por alguma patrulha, senão roubá-las nunca seria descoberto (no museu, a IA tem de encontrar uma peça roubada);
-  - o cúmplice parado no início está seguro (no museu, durante os primeiros 90 s).
-- Nos blocos do museu, a linha e a coluna do meio (as que ligam as portas) ficam livres: são os corredores das patrulhas. Os cantos ficam para as paredes interiores, as peças e os esconderijos.
+  The partner starts in Storage (far left) and the exit is in the Loading Dock (far right). The entrance and the security room are in the Lobby. There are four dead ends: Jewel Vault, Storage, Armory and Loading Dock.
+- **Empty blocks:** a block with nothing painted isn't a room. Cameras are numbered only by the rooms that exist, in reading order (CAM 01–14), and the CCTV map only draws those.
+- **`levels/dev.tscn`: test map and future tutorial.** It's the original 3×2 block prototype. Here each guard has their own area, so when one goes to the security room their area is left empty, which is handy for teaching.
+- Both maps inherit `main.tscn`, which has the rules and the HUD. A new map is just a new scene in `levels/`.
+- **Painting a map:**
+  - In the editor, open the level scene, select the **Walls** node (TileMapLayer) and paint in the TileMap panel at the bottom. You only need to mark what's wall and what's floor, with any tile (the placeholder atlas ones are fine).
+  - Then run `python3 tools/tiles.py paint levels/<map>.tscn` with the scene closed in the editor: it picks the face, top, corners, carpet, shadows and paintings without changing what's wall or floor.
+  - Each block is 30×17 tiles of 16 px, and the block grid is the scene's `grid` property.
+  - A tile with a collision polygon (physics layer 0) is wall: it blocks movement and the flashlight, and guards walk around it. A tile without collision is floor.
+  - **Doors work themselves out**: an opening painted in the double wall between two blocks connects them on the CCTV map and for the guard-nearby warning.
+  - Pieces, guards, entrance, exit and security room are still nodes and scene properties.
+- **Art:** the reference style is `art/museum_room.pxo`. The tileset is `art/tiles.tres`, with the atlas `art/tiles_museum.png` (editable source: `art/tiles_museum.pxo`) and the placeholder `art/placeholder_tiles.png`. Shadows, paintings and the rosette go on the **Decor** layer, with no collision. If you touch up the atlas in Pixelorama, export over the PNG and don't run `tools/tiles.py art`, which regenerates it and wipes your changes. Any tile you give collision to counts as wall.
+- **Great Gallery test:** `levels/museum_gallery_test.tscn` is a copy of the museum with room (2,1) redone, medium night and a soft flashlight; its code and art live in `art/gallery_test/`, and the generator in `art/concepts/src/gallery.py`. Open it with `godot --path . levels/museum_gallery_test.tscn`. That's where we try things out: every room has its mock-up in `art/concepts/src/<room>.py` and goes into the test with `room_into_test.py`.
+- **Since 2026-11-11 the game map is the test map:** `levels/museum.tscn` is a copy of `museum_gallery_test.tscn` with the 14 new rooms, plus the guard AI (`smart_guards`), their roles and the thief's starting point in Storage. The old map is kept in `levels/museum_classic.tscn`. To move changes from the test into the game: `python3 art/concepts/src/promote_test.py` (copies it and puts those three things back).
+- **Tile checks (tests):**
+  - no unpainted tiles inside the museum;
+  - nothing painted outside the grid;
+  - the outer wall is closed;
+  - plus the layout rules below (reachable, patrols, coverage, pieces seen).
+- Each room can have a name (`room_names`). The name shows on the map ("07 Greek"), in the HUD ("CAM 07 · Greek"), in the guard-nearby warning and in the "Have you seen X?" answers. The tests check that the name fits in its map cell and that the HUD text doesn't run over the suspicion bar.
+- Layout rules, checked by the tests:
+  - everything is reachable;
+  - patrols never go through walls or display cases;
+  - with the AI on, the vantage points see every tile, and the guards' memory matches what the flashlight sees;
+  - every piece is seen by some patrol, otherwise stealing it would never be found out (in the museum, the AI has to find a stolen piece);
+  - the partner standing still at the start is safe (in the museum, for the first 90 s).
+- In the museum blocks, the middle row and column (the ones linking the doors) stay clear: they're the patrol corridors. The corners are for inner walls, pieces and hiding spots.
 
-## 4. Exploração e interface
+## 4. Exploring and the interface
 
-### Mapa CCTV
+### CCTV map
 
-O jogador pode abrir um mapa com a disposição dos blocos do museu.
+The player can open a map showing how the museum's blocks are laid out.
 
-O mapa apresenta as ligações entre salas, a localização do cúmplice e a saída de serviço.
+The map shows the connections between rooms, where the partner is and the service exit.
 
-Não revela onde estão as peças a roubar.
+It doesn't show where the pieces to steal are.
 
-Ao clicar num bloco, o jogador muda imediatamente para a respetiva câmara e o mapa fecha.
+Clicking a block switches straight to that camera and closes the map.
 
-Enquanto o mapa está aberto, o cúmplice não se move, mas os guardas continuam as suas patrulhas.
+While the map is open the partner doesn't move, but the guards keep patrolling.
 
-Tecla provisória: `Tab`.
+Placeholder key: `Tab`.
 
-### Lista de objetivos
+### Objectives list
 
-No início de cada partida, o jogo seleciona aleatoriamente um conjunto de peças entre os objetos disponíveis no museu.
+At the start of each game, a set of pieces is picked at random from the objects in the museum.
 
-A lista mostra os nomes das peças a roubar, mas não as suas localizações.
+The list shows the names of the pieces to steal, but not where they are.
 
-Nas câmaras, cada peça selecionada tem um marcador com o respetivo nome por cima.
+On the cameras, each listed piece has a marker with its name above it.
 
-Quando uma peça é roubada, o objetivo é marcado como concluído e o marcador desaparece.
+When a piece is stolen, the objective is ticked off and the marker goes away.
 
-Só as peças da lista podem ser roubadas. *(decisão provisória)*
+Only the pieces on the list can be stolen. *(for now)*
 
-A lista é um painel no canto, começa fechada e não congela o cúmplice (ao contrário do mapa). *(decisão provisória)*
+The list is a corner panel that starts closed and doesn't freeze the partner (unlike the map). *(for now)*
 
-Tecla provisória: `L`.
+Placeholder key: `L`.
 
-## 5. Roubo das peças
+## 5. Stealing the pieces
 
-O cúmplice aproxima-se de uma peça e utiliza uma tecla de interação para a roubar.
+The partner walks up to a piece and presses an interact key to steal it.
 
-Tecla provisória: `E`.
+Placeholder key: `E`.
 
-O roubo demora aproximadamente 1,5 a 2 segundos, durante os quais o cúmplice fica imóvel numa animação que não pode ser cancelada.
+The theft takes roughly 1.5 to 2 seconds, and the partner is stuck in an animation that can't be cancelled the whole time.
 
-Os guardas continuam a mover-se normalmente durante esse período.
+Guards keep moving as usual during that time.
 
-Se o jogador mudar de câmara a meio, o roubo continua: o cúmplice já está a fazê-lo e só precisa de ajuda para se mover. *(decisão provisória)*
+If the player switches camera halfway, the theft carries on: the partner is already doing it and only needs help to move. *(for now)*
 
-Isto transforma cada roubo numa decisão de risco: não basta chegar à peça; é necessário escolher o momento certo para a retirar.
+That turns every theft into a risky call: getting to the piece isn't enough, you have to pick the right moment to take it.
 
-Roubar uma peça não desencadeia automaticamente um alarme.
+Stealing a piece doesn't set off an alarm by itself.
 
-O perigo começa quando alguém repara que a peça desapareceu.
+The trouble starts when someone notices it's gone.
 
-## 6. Guardas e deteção
+## 6. Guards and detection
 
-Os guardas patrulham o museu autonomamente.
+Guards patrol the museum on their own.
 
-**IA das rondas (`guard_brain.gd`, ligada no museu com `smart_guards`).** Os guardas partilham uma memória de quando cada tile foi iluminado. Nunca sabem onde está o cúmplice: só sabem o que as lanternas já viram.
+**Patrol AI (`guard_brain.gd`, on in the museum through `smart_guards`).** The guards share a memory of when each tile was last lit. They never know where the partner is, only what their flashlights have already seen.
 
-- **Vigias:** ao carregar o nível, calcula-se um conjunto pequeno de sítios de onde se vê todo o chão, as portas e as peças. É por isto que ninguém entra num canto que já se vê da porta. Tudo é deduzido dos tiles, por isso acompanha as alterações ao mapa.
-- **Próxima vigia:** cada guarda escolhe a que tem mais para ver por segundo gasto a lá chegar. O que outro guarda já vai ver não conta.
-- **Cantos atrasados:** o valor de um tile cresce muito depressa com o tempo sem ser visto, por isso um canto esquecido acaba por ganhar a uma sala meio vista.
-- **Na vigia:** o guarda só varre com a lanterna o que ainda precisa de ser visto.
-- **A caminho:** se outro guarda já viu tudo o que ia ver, muda de destino.
-- **Uma sala, um guarda de revista:** quando um guarda vai revistar uma sala, os outros procuram noutro sítio, e quem já ia a caminho muda de destino. Só o porteiro entra na mesma, porque é lá o posto dele.
-- **Territórios:** cada guarda só escolhe salas de que nenhum outro esteja mais perto (conta-se em portas, a partir do destino do outro). Uma sala atrasada chama o guarda mais próximo, não todos, e assim o museu nunca fica com um canto cheio de guardas e o resto vazio. Quem não tem trabalho no seu lado vai ajudar onde houver. O detalhista segue as peças-alvo onde quer que estejam, por isso não fica preso a um território, e o porteiro vai sempre para o posto dele.
+- **Vantage points:** when the level loads, it works out a small set of spots that together see all the floor, doors and pieces. That's why nobody walks into a corner you can already see from the door. Everything comes from the tiles, so it keeps up with map changes.
+- **Next vantage point:** each guard picks the one with the most to see per second spent getting there. Whatever another guard is already going to see doesn't count.
+- **Overdue corners:** a tile's value grows very fast the longer it goes unseen, so a forgotten corner ends up beating a half-seen room.
+- **At a vantage point:** the guard only sweeps the flashlight over what still needs looking at.
+- **On the way:** if another guard has already seen everything this one was going to see, they change course.
+- **One room, one guard searching:** when a guard goes to search a room, the others look elsewhere, and anyone already on the way changes course. Only the doorman goes in anyway, because their post is there.
+- **Territories:** each guard only picks rooms no other guard is closer to (counted in doors, from the other guard's target). An overdue room calls the nearest guard, not all of them, so the museum never ends up with one corner packed with guards and the rest empty. Anyone with no work on their side goes to help where there is some. The inspector follows the listed pieces wherever they are, so they aren't tied to a territory, and the doorman always goes to their post.
 
-**Funções dos guardas** (`role` em cada guarda; valores afináveis no laboratório):
+**Guard roles** (`role` on each guard; values can be tuned in the lab):
 
-| Função | No museu | Como se comporta |
+| Role | In the museum | How they behave |
 |---|---|---|
-| **Equilibrado** (`balanced`) | Frank, Marge, Walt, Pearl | Faz a ronda normal e cobre os cantos que os outros deixam. |
-| **Corredor** (`runner`) | Gus, Rookie | Vai de sala em sala em linha reta, pelo centro de cada uma. É mais rápido, tem a lanterna mais estreita e não para a varrer. |
-| **Detalhista** (`inspector`) | Dolores, Night Owl | É lento e minucioso, e volta sempre às peças que o jogador quer roubar. Tem a lanterna mais aberta. |
-| **Porteiro** (`doorman`) | Big Tony | Alterna entre a entrada e a porta da sala de segurança (Lobby) e a saída (Loading Dock). É ele quem faz a maioria das visitas à sala de segurança. |
+| **Balanced** (`balanced`) | Frank, Marge, Walt, Pearl | Does the normal round and covers the corners the others leave. |
+| **Runner** (`runner`) | Gus, Rookie | Goes room to room in a straight line through the middle. Faster, narrower flashlight, doesn't stop to sweep. |
+| **Inspector** (`inspector`) | Dolores, Night Owl | Slow and thorough, always comes back to the pieces the player wants to steal. Wider flashlight. |
+| **Doorman** (`doorman`) | Big Tony | Switches between the entrance and the security room door (Lobby) and the exit (Loading Dock). Makes most of the visits to the security room. |
 
-Os guardas com função têm também falas próprias em `dialogue.json` (campo `role`). Os reforços trazem mais especialistas. O aspeto de cada função ainda é só um esboço: `art/concepts/guardas_funcoes.png`. Até ser aprovado, no jogo muda apenas a cor do marcador provisório.
+Guards with a role also have their own lines in `dialogue.json` (the `role` field). Reinforcements bring more specialists. The look of each role is still only a sketch: `art/concepts/guardas_funcoes.png`. Until that's settled, the game only changes the colour of the placeholder marker.
 
-O `levels/dev.tscn` continua com patrulhas fixas, porque são mais fáceis de ler num tutorial.
+`levels/dev.tscn` keeps fixed patrols, because they're easier to read in a tutorial.
 
-**Laboratório (`dev/guard_lab.tscn`, fora da build web).** Corre o jogo a sério com o museu inteiro à vista: calor de cada tile, vigias, rotas e medidas ao vivo. Abre com F6 no editor, ou com `godot --path . res://dev/guard_lab.tscn`. Os valores afinam-se nos sliders e o botão Guardar escreve `guard_tuning.json`, que o jogo lê. Sem janela: `godot --headless -s tests/guard_sim.gd -- [--fixed] [--min=20] [--guards=7] [chave=valor]`.
+**Lab (`dev/guard_lab.tscn`, not in the web build).** Runs the real game with the whole museum in view: heat for every tile, vantage points, routes and live stats. Open it with F6 in the editor, or with `godot --path . res://dev/guard_lab.tscn`. Values are tuned with the sliders and the Save button writes `guard_tuning.json`, which the game reads. Without a window: `godot --headless -s tests/guard_sim.gd -- [--fixed] [--min=20] [--guards=7] [key=value]`.
 
-**Alarme.** Quando um guarda dá pela falta de uma peça, as outras peças valiosas e os caminhos entre a entrada, as peças e a saída passam a ser o mais urgente, e o porteiro vai para a saída. Valor em `alarm`; 0 desliga.
+**Alarm.** When a guard notices a piece is missing, the other valuable pieces and the paths between the entrance, the pieces and the exit become the most urgent thing, and the doorman goes to the exit. The value is `alarm`; 0 turns it off.
 
-**Ladrões automáticos (`dev/thief_bot.gd`, fora da build web).** Seis níveis jogam o jogo com as regras do jogador: só veem a câmara ativa, e o cúmplice para enquanto olham para outra sala. A exceção é o `oraculo`, que vê todos os guardas e o caminho deles, para medir o limite do que os guardas deixam passar. No laboratório, o menu "Ladrão automático" põe um a jogar noite após noite e conta as vitórias. Sem janela: `python3 dev/tournament.py [--games=40] [--bots=mestre,oraculo] [--fixed] [--role=Nome:funcao] [chave=valor]`.
+**Thief bots (`dev/thief_bot.gd`, not in the web build).** Six levels play the game by the player's rules: they only see the active camera, and the partner stops while they look at another room. The exception is `oraculo`, which sees every guard and their path, to measure the ceiling of what the guards let through. In the lab, the "Thief bot" menu has one play night after night and counts the wins. Without a window: `python3 dev/tournament.py [--games=40] [--bots=mestre,oraculo] [--fixed] [--role=Name:role] [key=value]`.
 
-| Ladrão | Vitórias com a equipa atual |
+| Thief | Wins against the current team |
 |---|---|
-| `burro`, `novato`, `cauteloso` | 0 a 1% |
-| `profissional` | cerca de 8% |
-| `mestre` | cerca de 12% |
-| `oraculo` | cerca de 41% |
+| `burro`, `novato`, `cauteloso` | 0 to 1% |
+| `profissional` | about 8% |
+| `mestre` | about 12% |
+| `oraculo` | about 41% |
 
-*(medido em 2026-11-05 com 240 a 400 jogos por ladrão, exceto os três primeiros, com 80. Os bots não aprendem o ritmo dos guardas nem substituem o teste com pessoas.)*
+*(measured on 2026-11-05 with 240 to 400 games per thief, except the first three, with 80. The bots don't learn the guards' rhythm and don't replace testing with people.)*
 
-A deteção depende da direção para onde estão virados, da linha de visão e dos obstáculos existentes.
+Detection depends on which way the guards face, line of sight and obstacles.
 
-Os guardas andam de lanterna. O feixe de luz **é** o campo de visão: é cortado pelas paredes e obstáculos exatamente como a deteção. Não há cones artificiais desenhados no chão; o que se vê iluminado é o que o guarda vê.
+Guards carry flashlights. The beam **is** the field of view: walls and obstacles cut it exactly like detection. There are no fake cones drawn on the floor; what you see lit is what the guard sees.
 
-Não há cantos seguros para sempre: um canto só é seguro até chegar a sua vez de ser revisto. Com 7 guardas, o cúmplice parado num tile ao calhas dura menos de 1 minuto (mediana, a meio do turno). *(a afinar a jogar: `revisit_floor` e o número de guardas)*
+No corner is safe forever: a corner is only safe until its turn to be checked comes round. With 7 guards, the partner standing on a random tile lasts under a minute (median, mid-shift). *(to tune by playing: `revisit_floor` and the number of guards)*
 
-Quando um guarda se aproxima do cúmplice numa câmara que não está a ser vista, o jogador recebe um aviso (o bloco pisca no mapa / ícone no canto / som). Só conta se o guarda estiver no mesmo bloco ou num bloco ligado por porta.
+When a guard gets close to the partner on a camera nobody is watching, the player gets a warning (the block flashes on the map / an icon in the corner / a sound). It only counts if the guard is in the same block or one connected by a door.
 
-Os guardas nunca atravessam paredes nem expositores (há um teste que verifica todas as rotas de patrulha).
+Guards never go through walls or display cases (there's a test that checks every patrol route).
 
-Os expositores são sólidos para o cúmplice e para os guardas, mas não bloqueiam a visão. *(decisão provisória: se quisermos usá-los como esconderijo, basta pô-los a bloquear a lanterna)*
+Display cases are solid for the partner and the guards, but don't block sight. *(for now: if we want them as hiding spots, we just make them block the flashlight)*
 
-Se um guarda avistar o cúmplice, a captura é imediata. Não existe uma fase de perseguição.
+If a guard spots the partner, it's an instant catch. There's no chase.
 
-### Descoberta de peças desaparecidas
+### Finding missing pieces
 
-Quando um guarda encontra um expositor vazio:
+When a guard finds an empty display case:
 
-1. A suspeita sobre o protagonista aumenta ligeiramente.
-2. Um segurança dirige-se à sala de vigilância para pedir explicações.
-3. Podem chegar guardas adicionais ao museu.
-4. As patrulhas tornam-se progressivamente mais atentas e móveis.
+1. Suspicion on the protagonist goes up a little.
+2. A guard heads to the security room for an explanation.
+3. Extra guards may arrive at the museum.
+4. Patrols get more alert and move around more.
 
-O alerta aumenta à medida que novas peças desaparecidas são descobertas.
+The alert climbs as more missing pieces are found.
 
-Se passar algum tempo sem incidentes, os guardas podem ficar ligeiramente menos atentos. No entanto, os reforços que chegaram permanecem no museu.
+If a while goes by with nothing happening, the guards can relax a little. Reinforcements who already arrived stay in the museum, though.
 
-O estado de alerta nunca regressa completamente ao inicial.
+The alert never goes all the way back to where it started.
 
-## 7. A sala de segurança
+## 7. The security room
 
-O protagonista está sentado na sala de vigilância, disfarçado de segurança.
+The protagonist sits in the security room, dressed as a guard.
 
-Periodicamente, os seguranças podem aparecer para fazer perguntas, sobretudo quando algo suspeito acontece.
+Every so often guards turn up to ask questions, especially when something fishy happens.
 
-O jogador escolhe respostas em diálogos para manter o disfarce.
+The player picks dialogue answers to keep their cover.
 
-### Duas perspetivas (ver `conceito_prespetivas.png`)
+### Two views (see `conceito_prespetivas.png`)
 
-- **Câmaras:** o protagonista olha para os monitores. É aqui que se guia o cúmplice.
-- **Sala:** vista lateral 2D da sala de segurança. O protagonista vira-se na cadeira para falar com o guarda; os monitores ficam atrás dele.
+- **Cameras:** the protagonist looks at the monitors. This is where you guide the partner.
+- **Room:** a 2D side view of the security room. The protagonist turns round in the chair to talk to the guard; the monitors are behind them.
 
-### Sequência de uma abordagem
+### How a visit goes
 
-1. O guarda entra na sala → aviso (porta / passos).
-2. O jogador continua nas câmaras e escolhe quando se vira. Enquanto continuar a guiar o cúmplice, está a "falar sozinho" e a ignorar o guarda → a suspeita sobe.
-3. O jogador vira-se → passa para a vista da sala. **Deixa de ver as câmaras.**
-4. O museu continua a correr em segundo plano: os guardas patrulham, o cúmplice fica parado onde ficou. O jogador não vê nada disto.
-5. Fim da conversa → volta às câmaras, na câmara do cúmplice, e descobre o que aconteceu entretanto.
+1. The guard comes into the room → warning (door / footsteps).
+2. The player stays on the cameras and chooses when to turn round. As long as they keep guiding the partner they're "talking to nobody" and ignoring the guard → suspicion goes up.
+3. The player turns round → switches to the room view. **They can't see the cameras anymore.**
+4. The museum keeps running in the background: guards patrol, the partner stays where they were left. The player sees none of it.
+5. Conversation over → back to the cameras, on the partner's camera, to find out what happened in the meantime.
 
-A mudança de perspetiva é decidida pelo jogador: arrumar o cúmplice num sítio seguro custa suspeita; virar-se logo deixa-o exposto.
+The player decides when to switch: tucking the partner somewhere safe first costs suspicion; turning round straight away leaves them exposed.
 
-As conversas são curtas (2–3 trocas), porque o jogador está cego enquanto fala.
+Conversations are short (2–3 exchanges), because the player is blind while talking.
 
-Ideia opcional (depois do protótipo): os monitores ao fundo da vista da sala mostram em miniatura a câmara do cúmplice — vê-se de canto do olho, mas não se pode agir.
+Optional idea (after the prototype): the monitors in the back of the room view show a tiny version of the partner's camera, so you can see it out of the corner of your eye but can't act.
 
-### Sistema de suspeita
+### Suspicion
 
-Existe uma única barra global de suspeita, partilhada por todos os seguranças.
+There's a single global suspicion bar, shared by all the guards.
 
-A suspeita aumenta quando:
+Suspicion goes up when:
 
-- O jogador ignora um segurança que espera na sala.
-- O protagonista "fala sozinho": continua a guiar o cúmplice (pelo rádio) com um guarda presente na sala.
-- O jogador escolhe respostas pouco convincentes.
-- Um guarda descobre uma peça desaparecida.
+- The player ignores a guard waiting in the room.
+- The protagonist "talks to nobody": keeps guiding the partner (over the radio) with a guard in the room.
+- The player picks unconvincing answers.
+- A guard finds a missing piece.
 
-Respostas convincentes podem reduzir ligeiramente a suspeita.
+Convincing answers can bring suspicion down a little.
 
-Quando a barra atinge 100%, os dois ladrões são descobertos.
+When the bar hits 100%, both thieves are found out.
 
-Não existem temporizadores para escolher respostas. A pressão vem do facto de o museu continuar em funcionamento enquanto o jogador está ocupado a conversar.
+There are no timers on the answers. The pressure comes from the museum carrying on while you're busy talking.
 
-## 8. Chamar guardas pelo rádio
+## 8. Calling guards on the radio
 
-O jogador pode selecionar um guarda visível numa câmara CCTV e utilizar a opção «Chamar pelo rádio».
+The player can select a guard visible on a CCTV camera and use "Call on radio".
 
-O guarda interrompe a sua atividade e dirige-se à sala de vigilância.
+The guard drops what they're doing and heads to the security room.
 
-Isto permite, por exemplo, afastar um segurança de uma sala antes que descubra um expositor vazio.
+That lets you, say, pull a guard out of a room before they spot an empty case.
 
-Contudo, quando o guarda chega, espera uma justificação para ter sido chamado.
+But when the guard arrives, they want to know why they were called.
 
-O jogador terá de responder através de diálogo, arriscando aumentar a suspeita.
+The player has to answer through dialogue, which can raise suspicion.
 
-Só é possível chamar um guarda de cada vez.
+You can only call one guard at a time.
 
-Esta mecânica permite manipular as patrulhas, mas transfere parte do risco do museu para a sala de segurança.
+It's a way to steer the patrols, but it moves some of the risk from the museum to the security room.
 
-## 9. Condições de vitória e derrota
+## 9. Winning and losing
 
-### Vitória
+### Winning
 
-O jogador tem de:
+The player has to:
 
-1. Encontrar e roubar todas as peças da lista.
-2. Guiar o cúmplice até à saída de serviço.
-3. Sair sem que o cúmplice seja capturado nem o disfarce do protagonista descoberto.
+1. Find and steal every piece on the list.
+2. Guide the partner to the service exit.
+3. Get out without the partner being caught or the protagonist's cover being blown.
 
-A saída de serviço está assinalada no mapa desde o início, mas só permite concluir o assalto depois de todas as peças terem sido roubadas.
+The service exit is on the map from the start, but it only ends the heist once every piece has been stolen.
 
-### Derrota
+### Losing
 
 Busted!
 
-Os dois ladrões são capturados. Acontece quando a suspeita chega a 100% ou quando o cúmplice é apanhado enquanto está um guarda na sala de vigilância (o guarda ouve o alerta pelo rádio e percebe tudo).
+Both thieves get caught. It happens when suspicion hits 100%, or when the partner is caught while a guard is in the security room (the guard hears the alert on the radio and puts it all together).
 
 Empty Pockets
 
-O cúmplice é capturado quando não há nenhuma conversa em curso na sala de vigilância. O protagonista consegue escapar, mas sem o saque.
+The partner is caught while there's no conversation going on in the security room. The protagonist gets away, but with nothing.
 
-## 10. Dificuldades
+## 10. Difficulty
 
-| Dificuldade                   | Objetivos      | Guardas                                   |
-| ----------------------------- | -------------- | ----------------------------------------- |
-| Like Taking Candy from a Baby | 1 peça         | Poucos, lentos, rotas previsíveis         |
-| Just Another Tuesday          | 2–3 peças      | Patrulhas com pequenas variações e pausas |
-| High Risk, High Reward        | Mais peças     | Mais rápidos, atentos e móveis            |
-| You're Gonna Need a Lawyer    | Desafio máximo | Patrulhas e pressão mais exigentes        |
+| Difficulty                    | Objectives     | Guards                                   |
+| ----------------------------- | -------------- | ---------------------------------------- |
+| Like Taking Candy from a Baby | 1 piece        | Few, slow, predictable routes            |
+| Just Another Tuesday          | 2–3 pieces     | Patrols with small variations and pauses |
+| High Risk, High Reward        | More pieces    | Faster, sharper, move around more        |
+| You're Gonna Need a Lawyer    | Hardest        | Tougher patrols and more pressure        |
 
-A última dificuldade é opcional, dependendo do tempo disponível.
+The last difficulty is optional, depending on how much time we have.
 
-A intenção é utilizar um único sistema de IA com parâmetros diferentes, em vez de programar quatro sistemas independentes.
+The plan is one AI system with different parameters, not four separate ones.
 
-**No jogo (`DIFFICULTIES` em `main.gd`).** O jogo abre no ecrã de título (só o monitor, em standby); START mostra a secretária e a escolha da noite. [R] recomeça no mesmo nível, [D] no fim da noite volta à escolha e [Esc] ao título. As peças-alvo sorteiam-se espalhadas (`apart`: portas mínimas entre as salas de duas peças). Com menos guardas, ficam em casa primeiro Pearl, Walt, Marge e Gus, para não faltar nenhuma função.
+**In the game (`DIFFICULTIES` in `main.gd`).** The game opens on the title screen (just the monitor, on standby); START shows the desk and the night picker. [R] restarts the same level, [D] at the end of the night goes back to the picker and [Esc] to the title. The listed pieces are drawn spread out (`apart`: minimum doors between the rooms of two pieces). With fewer guards, Pearl, Walt, Marge and Gus stay home first, so no role goes missing.
 
-| Nível | Peças | Distância entre peças | Guardas | Reforços | Velocidade / lanterna | Margem | Mestre ganha | Profissional | Cauteloso |
+| Level | Pieces | Distance between pieces | Guards | Reinforcements | Speed / flashlight | Grace | Mestre wins | Profissional | Cauteloso |
 |---|---|---|---|---|---|---|---|---|---|
-| Like Taking Candy from a Baby | 1 | – | 4 | 0 | 80% / 85% | 0,3 s | 89% | 81% | 26% |
-| Just Another Tuesday | 2 | salas diferentes | 5 | 1 | 90% / 90% | 0,2 s | 54% | 48% | 9% |
-| High Risk, High Reward | 3 | uma sala pelo meio | 5 | 1 | 90% / 90% | 0,1 s | 39% | 21% | 3% |
-| You're Gonna Need a Lawyer | 3 | uma sala pelo meio | 6 | 2 | 100% / 100% | 0 | 5% | 2% | 1% |
+| Like Taking Candy from a Baby | 1 | – | 4 | 0 | 80% / 85% | 0.3 s | 89% | 81% | 26% |
+| Just Another Tuesday | 2 | different rooms | 5 | 1 | 90% / 90% | 0.2 s | 54% | 48% | 9% |
+| High Risk, High Reward | 3 | one room in between | 5 | 1 | 90% / 90% | 0.1 s | 39% | 21% | 3% |
+| You're Gonna Need a Lawyer | 3 | one room in between | 6 | 2 | 100% / 100% | 0 | 5% | 2% | 1% |
 
-**Sala de segurança.** Quando o guarda entra, há 2 s de tolerância antes de a suspeita subir (`DOOR_GRACE`); depois sobe 3/s a ignorá-lo e mais 7/s a guiar o cúmplice.
+**Security room.** When the guard comes in there are 2 s of grace before suspicion starts climbing (`DOOR_GRACE`); after that it goes up 3/s for ignoring them and another 7/s for guiding the partner.
 
-**Margem antes da captura (`notice`).** O guarda que apanha o cúmplice no feixe ainda não o apanhou: para, mostra um "?" e vira a lanterna para onde o viu. Só é captura se o cúmplice continuar no feixe durante a margem. Sem o guarda parar, até 0,25 s fazia o mestre ganhar quase 80% em Tuesday.
+**Grace before a catch (`notice`).** A guard who gets the partner in the beam hasn't caught them yet: they stop, show a "?" and turn the flashlight to where they saw them. It's only a catch if the partner stays in the beam for the whole grace period. Without the guard stopping, even 0.25 s let the mestre win almost 80% on Tuesday.
 
-O que mais pesa é o número de peças: com 4 peças e 7 guardas, nem o mestre passava dos 2%.
+What matters most is the number of pieces: with 4 pieces and 7 guards, not even the mestre got past 2%.
 
-*(2026-11-16, com a lanterna a rodar com inércia em vez de saltar nas esquinas. A 2026-11-13 eram 88/82/37, 60/47/12, 41/29/2 e 11/4/0: a luz suave cobre mais chão ao virar, e o Lawyer voltou a ficar perto dos 4% de antes dos obstáculos.)*
+*(2026-11-16, with the flashlight turning with inertia instead of snapping at corners. On 2026-11-13 it was 88/82/37, 60/47/12, 41/29/2 and 11/4/0: the smooth light covers more floor when turning, and Lawyer is back near the 4% it had before the obstacles.)*
 
-*(160 jogos por ladrão, 2026-11-13, com as paletes e a gaiola na doca e o biombo na sala asiática. Antes destes obstáculos, a 2026-11-12, o mestre ganhava 83%, 55%, 37% e 4%: com 160 jogos a diferença está dentro do acaso, exceto no último nível, que ficou um pouco mais fácil. Falta jogar com pessoas.)*
+*(160 games per thief, 2026-11-13, with the pallets and the roll cage in the dock and the screen in the Asian room. Before these obstacles, on 2026-11-12, the mestre won 83%, 55%, 37% and 4%: with 160 games the difference is within chance, except on the last level, which got a bit easier. Still needs playing with people.)*
 
-## 11. Direção artística
+## 11. Art direction
 
 [museum stardew valley | Stardew valley, Stardew valley tips, Stardew valley layout](https://images.openai.com/static-rsc-4/VImvqrgTy9nvKHWlo2Dr6oAYrI6SL2ctVlMSn8m6UwFIteZ0nT0gZEiebfM3an3IWDNSTrrKp2KLAIGHfsxynLdq_9sJBURtFyeW6tAK4eAcfhma6Q9QpFrbl6CeIp2XRYy79px_BRJ3Q79cG6gkfKqr6AtzDv8Hg4m8ZIz0eOg?purpose=inline)
 
-Jogabilidade
+Gameplay
 
-Pixel art detalhada mas acessível, com Stardew Valley como referência de escala e legibilidade.
+Detailed but readable pixel art, with Stardew Valley as the reference for scale and readability.
 
 [RPG Maker MZ - KR Art and History Museum Tileset on Steam](https://images.openai.com/static-rsc-4/twuWzQ0v-VEssalg_B0FU5cBmWX0EmXqwmFciNEUH_oOYtiAh1otiEtd8jyohxN5gohA7eQ6VeUgFsHiK-dT0ATrQjBRR98oRySrCUXaHzqPbMQujwfE2n5RyLQjXtuN4hVbyT9-uBj4sZpaas7v-ik_K9EIWrI_eF7OpjNmlbc?purpose=inline)
 
-Ambiente
+Setting
 
-Museu clássico, com grandes quadros, esculturas, molduras douradas, mármore, madeira escura e iluminação noturna.
+A classic museum, with big paintings, sculptures, gold frames, marble, dark wood and night lighting.
 
 [ShelfLife: Art School Detective game revenue and stats on Steam – Steam Marketing Tool](https://images.openai.com/static-rsc-4/ZAXTV-1uMD3_GQpiKq5imYOIlNpcLTDKvdKIwx4C-iXaq8xBO-SeT4AuVX0Fb55Ekd1r_dNIbPTDju2aU4zneoni0GEs4BUkW7N_SDQhFFkd2rrgIjKu8VEruLb0tuQ23IkOoukWTM42qRrVHPqG7_M3eu8XjDyr4esQ1aUAb8s?purpose=inline)
 
-Diálogos e cutscenes
+Dialogue and cutscenes
 
-Estilo cartoon 2D, com personagens mais expressivas.
+2D cartoon style, with more expressive characters.
 
-Para caber no prazo: a vista da sala é **um fundo fixo** com as duas personagens e poucas poses. Intro e finais são 2–3 imagens estáticas com texto, não cutscenes animadas.
+To fit the deadline: the room view is **one fixed background** with the two characters and a few poses. Intro and endings are 2–3 still images with text, not animated cutscenes.
 
-As imagens CCTV terão um filtro ligeiramente esverdeado, para reforçar a sensação de vigilância, sem comprometer a legibilidade.
+The CCTV feed gets a slightly green filter to sell the surveillance feel, without hurting readability.
 
-A direção artística detalhada, o desenho das personagens e o aspeto final da interface ficam para a fase de produção visual.
+Detailed art direction, character design and the final look of the interface are left for the art phase.
 
-## 12. Tecnologia e implementação
+## 12. Tech and implementation
 
 Engine: Godot 4\
-Linguagem: GDScript\
-Dimensão: 2D\
-Mapa: construído manualmente\
-Rejogabilidade: seleção aleatória de objetivos, dificuldade e comportamento das patrulhas
+Language: GDScript\
+Dimension: 2D\
+Map: built by hand\
+Replayability: random objectives, difficulty and patrol behaviour
 
-Uma possível divisão dos sistemas seria:
+One possible way to split the systems:
 
-| Sistema               | Responsabilidade                  |
+| System                | Job                               |
 | --------------------- | --------------------------------- |
-| Museum                | Mapa, salas e objetos             |
-| CCTV Manager          | Seleção e transição entre câmaras |
-| Accomplice Controller | Movimento, interação e roubo      |
-| Guard AI              | Patrulhas, visão e reações        |
-| Alert System          | Descobertas, reforços e escalada  |
-| Security Room         | Interrogatórios e rádio           |
-| Suspicion System      | Barra global de suspeita          |
-| Heist Manager         | Objetivos, vitória e finais       |
+| Museum                | Map, rooms and objects            |
+| CCTV Manager          | Picking and switching cameras     |
+| Accomplice Controller | Movement, interaction and theft   |
+| Guard AI              | Patrols, sight and reactions      |
+| Alert System          | Discoveries, reinforcements, escalation |
+| Security Room         | Questioning and radio             |
+| Suspicion System      | Global suspicion bar              |
+| Heist Manager         | Objectives, winning and endings   |
 
-Esta é uma proposta de organização, não uma arquitetura obrigatória.
+This is a suggested layout, not a required architecture.
 
-### Build web (itch.io)
+### Web build (itch.io)
 
-- **Exportar:** `godot --headless --export-release "Web" build/web/index.html` (ou Project → Export → Web). Depois faz-se zip do conteúdo de `build/web/` e envia-se para o itch.
-- **Preset:** single-threaded, por isso no itch não é preciso ativar o SharedArrayBuffer. Inclui o `dialogue.json` à mão: não é um recurso do Godot e ficaria de fora da build.
-- **`build/.gdignore`:** impede o Godot de importar a própria build como recursos do jogo.
-- **Templates:** os web do 4.7.1 estão em `~/.local/share/godot/export_templates/4.7.1.stable/`.
-- **Testado no Chromium (3 nov):**
-  - sem erros na consola;
-  - 60 FPS na GPU Intel Iris Xe, a jogar e com o mapa aberto;
-  - ~33 FPS só em renderização por software;
-  - o `.wasm` tem 39 MB (10 MB comprimido).
-- **Tamanho no itch:** `scale_mode = integer`, por isso o jogo só aparece a 1×, 2×, 3×… sem esticar. No embed do itch, usar 960×544 (2× exato) e ativar o botão de ecrã inteiro.
+- **Export:** `godot --headless --export-release "Web" build/web/index.html` (or Project → Export → Web). Then zip the contents of `build/web/` and upload it to itch.
+- **Preset:** single-threaded, so there's no need to turn on SharedArrayBuffer on itch. It includes `dialogue.json` by hand: it isn't a Godot resource and would otherwise be left out of the build.
+- **`build/.gdignore`:** stops Godot from importing its own build as game resources.
+- **Templates:** the 4.7.1 web ones are in `~/.local/share/godot/export_templates/4.7.1.stable/`.
+- **Tested in Chromium (Nov 3):**
+  - no console errors;
+  - 60 FPS on an Intel Iris Xe GPU, playing and with the map open;
+  - ~33 FPS with software rendering only;
+  - the `.wasm` is 39 MB (10 MB compressed).
+- **Size on itch:** `scale_mode = integer`, so the game only shows at 1×, 2×, 3×… without stretching. In the itch embed, use 960×544 (exactly 2×) and turn on the fullscreen button.
 
-## 13. Prioridades para um mês de desenvolvimento
+## 13. Priorities for a month of work
 
-Para conseguirmos terminar o jogo, eu dividiria o trabalho em quatro etapas.
+To get the game finished, I'd split the work into four stages.
 
-SEMANA
+WEEK
 
 # 01
 
-Protótipo jogável
+Playable prototype
 
-Museu simples, movimento do cúmplice, troca de câmaras, guardas com patrulhas e deteção.
+Simple museum, partner movement, camera switching, guards with patrols and detection.
 
-SEMANA
+WEEK
 
 # 02
 
-Assalto completo
+Full heist
 
-Peças roubáveis, lista de objetivos, mapa CCTV, saída de serviço e condições de vitória e derrota.
+Stealable pieces, objectives list, CCTV map, service exit, winning and losing.
 
-SEMANA
+WEEK
 
 # 03
 
-Sala de segurança
+Security room
 
-Diálogos, suspeita, chamadas pelo rádio, descoberta de roubos e escalada de alerta.
+Dialogue, suspicion, radio calls, theft discovery and alert escalation.
 
-SEMANA
+WEEK
 
 # 04
 
-Arte, som e acabamento
+Art, sound and polish
 
-Pixel art final, ilustrações cartoon, cutscenes, dificuldades, testes, correção de erros e exportação.
+Final pixel art, cartoon illustrations, cutscenes, difficulty levels, testing, bug fixing and export.
 
-Esta divisão é uma referência inicial. O mais importante é conseguir uma partida completa, mesmo com arte provisória, antes de começar o acabamento visual.
+This split is a starting point. What matters most is getting a full game running, even with placeholder art, before starting on the visual polish.
 
-## 14. O que ainda falta definir
+## 14. Still to decide
 
-Não precisamos de resolver tudo antes de começar, mas ficam algumas decisões em aberto:
+We don't need to solve everything before starting, but a few decisions are still open:
 
-**Mecânica — decidido:**
+**Mechanics — decided:**
 
-1. **Visitas à sala:** de tempos a tempos, um guarda sai da patrulha e vai verificar a sala de segurança (além das visitas por peça desaparecida e por chamada de rádio). A sala tem uma porta no mapa e o guarda caminha até lá.
-2. **Chegada:** o guarda bate à porta («knock, knock»), passam ~3 s e entra. A partir daí, ignorá-lo faz subir a suspeita.
-3. **Dois guardas ao mesmo tempo:** entra o primeiro a chegar; o outro vê que alguém já está a tratar do assunto e segue caminho (volta à patrulha).
-4. **Sair a meio de uma conversa:** não é possível. A conversa tem de acabar.
-5. **Respostas convincentes:** as perguntas referem o que se passa no museu («Viste alguém na ala leste?»). Quem esteve atento às câmaras sabe responder; quem não esteve, arrisca.
-6. **Descoberta de peças roubadas:** o guarda tem de entrar na sala da peça e iluminar o expositor vazio com a lanterna.
-7. **Reforços:** entram pela entrada principal, um bloco fixo do mapa.
+1. **Room visits:** every so often a guard leaves their patrol to check on the security room (on top of the visits for a missing piece and for radio calls). The room has a door on the map and the guard walks there.
+2. **Arrival:** the guard knocks ("knock, knock"), ~3 s go by and they come in. From then on, ignoring them raises suspicion.
+3. **Two guards at once:** the first to arrive goes in; the other sees someone's already on it and moves on (back to patrolling).
+4. **Leaving mid-conversation:** not possible. The conversation has to finish.
+5. **Convincing answers:** the questions are about what's going on in the museum ("Seen anyone in the east wing?"). If you've been watching the cameras you know the answer; if not, you take your chances.
+6. **Finding stolen pieces:** the guard has to go into the piece's room and light up the empty case with the flashlight.
+7. **Reinforcements:** come in through the main entrance, a fixed block on the map.
 
-**Produção — decidido:**
+**Production — decided:**
 
-- Língua: inglês primeiro (traduções depois, se houver tempo).
-- Plataforma: build web para itch.io (renderer Compatibility).
-- Arte e som: feitos pelo Samu. Nas primeiras semanas o foco é o código; usam-se assets livres (ex.: Kenney, CC0) como provisórios.
+- Language: English first (translations later, if there's time).
+- Platform: web build for itch.io (Compatibility renderer).
+- Art and sound: done by Samu. The first weeks focus on code, with free assets (e.g. Kenney, CC0) as placeholders.
 
-**Semana 3 — decisões provisórias (a confirmar a jogar):**
+**Week 3 — for now (to confirm by playing):**
 
-- Virar para o guarda: `Space`. Durante o «knock, knock» (3 s) ainda não dá.
-- Suspeita: 2 s de tolerância quando o guarda chega; depois +3/s com um guarda à espera; +7/s extra enquanto se guia o cúmplice ("falar sozinho"); +5 por peça descoberta; respostas entre −5 e +15.
-- Conversa: 2 perguntas — uma do motivo (visita / rádio / descoberta) e outra «Onde está o guarda X?» (certa = câmara onde ele está agora) ou conversa de circunstância. Textos em `dialogue.json`.
-- Visitas de rotina: a cada 40–70 s, se ninguém estiver na sala nem a caminho.
-- Rádio: clicar num guarda visível na câmara ativa (qualquer parte do boneco) → botão «Call X on radio». Ocupado enquanto o chamado vai a caminho ou está na sala; o walkie-talkie da secretária mostra quem foi chamado e a antena pisca. A chamada conta como a visita de rotina (o relógio das visitas recomeça) e o chamado só diz uma fala. Medido com o mestre (240 noites): ganha o mesmo com e sem rádio; falta ver se uma pessoa tira mais partido dele.
-- Descoberta: quem descobre vai à sala falar da peça; se já ia, o assunto passa a ser a peça. Cada descoberta traz um reforço (há 2 na reserva).
-- Alerta: cada nível dá +15% velocidade, +10% alcance da lanterna e pausas mais curtas. Após 30 s sem incidentes desce 0,02/s, mas nunca abaixo de 0,5 por descoberta.
-- Finais: guarda à porta ou dentro da sala quando o cúmplice é apanhado → Busted; sala vazia → Empty Pockets; suspeita a 100% → Busted.
+- Turning to the guard: `Space`. Not possible yet during the "knock, knock" (3 s).
+- Suspicion: 2 s of grace when the guard arrives; then +3/s with a guard waiting; an extra +7/s while guiding the partner ("talking to nobody"); +5 per piece found; answers between −5 and +15.
+- Conversation: 2 questions — one about the reason (visit / radio / discovery) and one "Where's guard X?" (right answer = the camera they're on right now) or small talk. Lines are in `dialogue.json`.
+- Routine visits: every 40–70 s, if nobody is in the room or on the way.
+- Radio: click a guard visible on the active camera (any part of the sprite) → "Call X on radio" button. Busy while the called guard is on the way or in the room; the walkie-talkie on the desk shows who was called and the antenna blinks. The call counts as the routine visit (the visit clock restarts) and the called guard only says one line. Measured with the mestre (240 nights): it wins the same with and without the radio; still to see whether a person gets more out of it.
+- Discovery: whoever finds it goes to the room to talk about the piece; if they were already going, the topic becomes the piece. Each discovery brings one reinforcement (there are 2 in reserve).
+- Alert: each level adds +15% speed, +10% flashlight range and shorter pauses. After 30 s with nothing happening it drops 0.02/s, but never below 0.5 per discovery.
+- Endings: guard at the door or in the room when the partner is caught → Busted; empty room → Empty Pockets; suspicion at 100% → Busted.
 
-**Ainda em aberto:**
+**Still open:**
 
-- Aspeto definitivo das personagens e da interface.
-- Quantidade e disposição das salas do museu.
-- Número exato de guardas e peças por dificuldade.
-- Conteúdo dos diálogos e respetivas consequências.
-- Introdução e apresentação dos finais.
-- Música, efeitos sonoros e pequenos detalhes de ambiente.
+- Final look of the characters and the interface.
+- Number and layout of the museum's rooms.
+- Exact number of guards and pieces per difficulty.
+- Dialogue content and what it leads to.
+- Intro and how the endings are shown.
+- Music, sound effects and small ambience details.
 
-## 15. Ideias guardadas para dar mais identidade ao jogo
+## 15. Ideas saved to give the game more personality
 
-*(2026-11-12. Depois de jogar: "está fixe, mas muito simples e sempre a fazer a mesma coisa". Aprovadas em princípio; a ordem e os pormenores ficam para depois de definir outras coisas.)*
+*(2026-11-12. After playing: "it's cool, but very simple and always doing the same thing". Agreed in principle; the order and details come after other things are settled.)*
 
-O que torna o jogo único é a vida dupla: mentir aos guardas enquanto se guia o roubo. Hoje as duas metades quase não se tocam: a conversa é um questionário que só mexe na suspeita, e o assalto é sempre procurar, andar, roubar, sair.
+What makes the game unique is the double life: lying to the guards while running the heist. Right now the two halves barely touch: the conversation is a quiz that only moves suspicion, and the heist is always find, walk, steal, leave.
 
-1. **As mentiras mudam o museu.** As respostas passam a ser ordens: «I saw a shadow near the east wing» manda mesmo o guarda à ala leste, e abre caminho ao cúmplice. Os guardas lembram-se do que lhes foi dito: se foram à ala leste e não havia nada, ou se o Frank e a Dolores ouviram histórias diferentes, a suspeita sobe a sério. Cada conversa passa a ser um dilema: mentir dá espaço agora, mas pode cobrar-se depois. Usa o que já existe (diálogo, suspeita, `guard_brain.gd`).
-2. **Um imprevisto por noite.** Uma ou duas surpresas sorteadas que obrigam a mudar de plano: uma câmara avariada (sala às escuras), uma falha de luz de 20 s, um guarda novo que desconfia desde o início, o vigia verdadeiro a acordar no armário (barulhos e um prazo).
-3. **Peças que se roubam de maneiras diferentes.** Vitrine com alarme que se desliga na consola da secretária (mais uma coisa para fazer ao mesmo tempo), peça pesada que abranda o cúmplice, quadro que demora a cortar da moldura.
+1. **Lies change the museum.** Answers become orders: "I saw a shadow near the east wing" really sends the guard to the east wing, and clears the way for the partner. Guards remember what they were told: if they went to the east wing and found nothing, or if Frank and Dolores heard different stories, suspicion goes up for real. Every conversation becomes a dilemma: lying buys room now but can come back to bite you. Uses what's already there (dialogue, suspicion, `guard_brain.gd`).
+2. **One surprise per night.** One or two random surprises that force a change of plan: a broken camera (room in the dark), a 20 s blackout, a new guard who's suspicious from the start, the real watchman waking up in the locker (noises and a deadline).
+3. **Pieces stolen in different ways.** A display case with an alarm you switch off at the desk console (one more thing to do at once), a heavy piece that slows the partner down, a painting that takes time to cut out of its frame.
 
-Ordem proposta: 1, depois 2. Cada mudança medida com os ladrões automáticos para não estragar a dificuldade afinada.
+Suggested order: 1, then 2. Each change measured with the thief bots so the tuned difficulty doesn't break.
 
-*(2026-11-16, opinião do autor.)* A 3 é a favorita. A 2 sim, mas com imprevistos ligeiros, que ficam um pouco mais pesados a cada dificuldade. A 1 deve parecer natural: os guardas reagem ao que se lhes diz, sem parecer um sistema à parte.
+*(2026-11-16, author's take.)* 3 is the favourite. 2 yes, but with light surprises that get a bit heavier with each difficulty. 1 should feel natural: guards react to what they're told, without it feeling like a separate system.
 
-**Mentiras da ideia 1 (2026-11-20, testadas, ainda só na cópia `levels/museum_mentiras.tscn`).** O código está em `art/gallery_test/mentiras_main.gd`.
-- **Respostas que são ordens.** Algumas respostas apontam uma câmara: "Something moved on CAM 11 · Loading Dock. Take a look." A câmara é sempre a sala mais longe do cúmplice, e o guarda vai lá ao sair da sala de segurança.
-- **"Have you seen X?"** O guarda vai procurar o colega à sala que se disser. Errar custa 4 de suspeita (antes eram 15), e o resto cobra-se depois.
-- **Contas na visita seguinte.** Se a ordem deu em nada, sai a notícia "Frank found nothing on CAM 11". Na visita seguinte, esse guarda começa por pedir contas, e todas as respostas custam suspeita (5 a 15).
-- **Contradições.** Uma segunda "sombra" noutra sala, enquanto outro guarda ainda procura a primeira, faz os guardas compararem as histórias pelo rádio: mais 10 de suspeita.
+**Lies from idea 1 (2026-11-20, tested, only in the `levels/museum_mentiras.tscn` copy so far).** The code is in `art/gallery_test/mentiras_main.gd`.
+- **Answers that are orders.** Some answers point to a camera: "Something moved on CAM 11 · Loading Dock. Take a look." The camera is always the room furthest from the partner, and the guard goes there after leaving the security room.
+- **"Have you seen X?"** The guard goes looking for their colleague in the room you name. Getting it wrong costs 4 suspicion (it used to be 15), and the rest is collected later.
+- **Settling up on the next visit.** If the order led nowhere, the news "Frank found nothing on CAM 11" comes up. On the next visit that guard starts by asking for an explanation, and every answer costs suspicion (5 to 15).
+- **Contradictions.** A second "shadow" in another room while another guard is still chasing the first makes the guards compare stories over the radio: another 10 suspicion.
 
-Os bots que planeiam (profissional e mestre) mentem cerca de 1 a 2 vezes por noite. Com 80 jogos por ladrão, mentir não mudou nada que se distinga do acaso. Com e sem mentiras, o mestre ganha 78/81% no Candy, 59/45% no Tuesday, 26/25% no High Risk e 1/1% no Lawyer. A escada de dificuldade fica igual: as mentiras são uma ferramenta para quem joga, não um atalho.
+The planning bots (profissional and mestre) lie about 1 to 2 times a night. With 80 games per thief, lying made no difference you could tell from chance. With and without lies, the mestre wins 78/81% on Candy, 59/45% on Tuesday, 26/25% on High Risk and 1/1% on Lawyer. The difficulty ladder stays the same: lies are a tool for the player, not a shortcut.
 
-**Imprevistos da ideia 2 (2026-11-20, testados e aprovados, já no jogo).** Estão em `art/gallery_test/imprevistos_main.gd` e `monitor_imprevistos.gd`. A cópia `levels/museum_imprevistos.tscn` tem F1–F4 para forçar cada um.
+**Surprises from idea 2 (2026-11-20, tested and kept, in the game).** They're in `art/gallery_test/imprevistos_main.gd` and `monitor_imprevistos.gd`. The `levels/museum_imprevistos.tscn` copy has F1–F4 to force each one.
 
-| Peso | Imprevisto | O que muda |
+| Weight | Surprise | What changes |
 |---|---|---|
-| Leve | Câmara avariada | Uma sala sem peça-alvo tem a imagem aos soluços ("WEAK SIGNAL"). |
-| Leve | Guarda novo | Um guarda da noite mete baixa e o Rookie, que era reforço, fica com a ronda dele. Começa-se com 15% de suspeita, e com o Rookie à porta ela sobe 1,5 vezes mais depressa. |
-| Médio | Falha de luz | Entre os 45 e os 120 s, durante 20 s, todas as câmaras ficam em neve. Os guardas param, mas as lanternas continuam a ver. |
-| Pesado | O vigia acorda | Entre os 60 e os 120 s há pancadas no cacifo 1, onde estão as solas dele. A partir daí há 3 minutos (LOCKER no canto do feed); se acabarem, perde-se. Se um guarda estiver na sala quando ele bate, a suspeita sobe 8. |
+| Light | Broken camera | A room with no listed piece has a stuttering picture ("WEAK SIGNAL"). |
+| Light | New guard | One of the night guards calls in sick and Rookie, who was a reinforcement, takes over their round. You start on 15% suspicion, and with Rookie at the door it rises 1.5 times faster. |
+| Medium | Blackout | Somewhere between 45 and 120 s in, every camera turns to static for 20 s. Guards stop, but their flashlights keep seeing. |
+| Heavy | The watchman wakes up | Somewhere between 60 and 120 s in, there's banging in locker 1, where his soles stick out. From then on you have 3 minutes (LOCKER in the corner of the feed); if they run out, you lose. If a guard is in the room when he bangs, suspicion goes up 8. |
 
-Por noite: Candy nenhum, Tuesday um leve, High Risk um leve e um médio, Lawyer um médio e o vigia.
+Per night: none on Candy, one light on Tuesday, one light and one medium on High Risk, one medium and the watchman on Lawyer.
 
-Com 80 jogos por ladrão, o mestre, o profissional e o cauteloso ganham 54/36/8% no Tuesday e 30/14/1% no High Risk; sem imprevistos eram 50/38/9 e 32/21/0. No Lawyer, com 160 jogos, o mestre ganha 0% (2% sem imprevistos). Com 2 minutos no cacifo, o vigia saía em 12% das noites, muitas vezes com as três peças já roubadas, por isso o prazo passou a 3 minutos.
+With 80 games per thief, the mestre, profissional and cauteloso win 54/36/8% on Tuesday and 30/14/1% on High Risk; without surprises it was 50/38/9 and 32/21/0. On Lawyer, with 160 games, the mestre wins 0% (2% without surprises). With 2 minutes in the locker, the watchman got out on 12% of nights, often with all three pieces already stolen, so the deadline went up to 3 minutes.
 
-**Mini-jogos da ideia 3 (2026-11-16, aprovados os seis em princípio, ainda sem maquetes).**
+**Mini-games from idea 3 (2026-11-16, all six agreed in principle, no mock-ups yet).**
 
-| Nível | Mini-jogo | Peça | Quem joga |
+| Level | Mini-game | Piece | Who plays |
 |---|---|---|---|
-| Fácil | C. Ventosa: 3 toques de E no momento certo | Vitrine | cúmplice |
-| Médio | B. Carregar: anda mais devagar, pode largar e voltar | Escultura pesada | cúmplice |
-| Médio | A. Cortar a tela: contornar a moldura, o corte fica guardado | Quadro | cúmplice |
-| Médio | D. A troca: buscar um objeto para pôr no pedestal | Pedestal com sensor | cúmplice |
-| Difícil | E. Código na consola: achar o código, fechar a consola antes de o guarda entrar | Vitrine com alarme | jogador |
-| Difícil | F. Cofre: algarismos espalhados pelas câmaras, cúmplice à espera | Cofre | os dois |
+| Easy | C. Suction cup: 3 taps of E at the right moment | Display case | partner |
+| Medium | B. Carry: walks slower, can put it down and come back | Heavy sculpture | partner |
+| Medium | A. Cut the canvas: trace round the frame, the cut is kept | Painting | partner |
+| Medium | D. The swap: fetch an object to put on the pedestal | Pedestal with sensor | partner |
+| Hard | E. Console code: find the code, close the console before the guard comes in | Case with alarm | player |
+| Hard | F. Safe: digits scattered across the cameras, partner waiting | Safe | both |
 
-*(2026-11-20.)* A escultura passou de fácil a média: nos ladrões automáticos era a que mais castigava (o cauteloso desceu de 50% para 3% de vitórias).
+*(2026-11-20.)* The sculpture went from easy to medium: with the thief bots it was the one that hurt most (the cauteloso dropped from 50% to 3% wins).
 
-Regra do autor: os mini-jogos difíceis só aparecem nos níveis difíceis, e nunca nos fáceis.
+Author's rule: hard mini-games only show up on the hard levels, never on the easy ones.
 
-| Dificuldade | Peças | Mini-jogos |
+| Difficulty | Pieces | Mini-games |
 |---|---|---|
-| Candy | 1 | nenhum ou um fácil |
-| Tuesday | 2 | pelo menos um fácil ou médio, nunca difícil |
-| High Risk | 3 | pelo menos um difícil e um fácil ou médio |
-| Lawyer | 3 | só mini-jogos |
+| Candy | 1 | none or one easy |
+| Tuesday | 2 | at least one easy or medium, never hard |
+| High Risk | 3 | at least one hard and one easy or medium |
+| Lawyer | 3 | mini-games only |
 
-*(2026-11-20.)* Já estão no jogo: `levels/museum.tscn` tem as seis peças da cópia de teste, e `SLOTS` em `art/gallery_test/minijogos_main.gd` sorteia, para cada peça-alvo, primeiro o nível e depois a peça. No Candy sai metade das vezes a redoma e metade uma peça normal. A cópia `levels/museum_minijogos.tscn` continua com as seis de uma vez (`all_minis`). Cuidado: `art/concepts/src/promote_test.py` reescreve o `museum.tscn` a partir da Great Gallery de teste e apagaria os mini-jogos.
+*(2026-11-20.)* They're in the game now: `levels/museum.tscn` has the six pieces from the test copy, and `SLOTS` in `art/gallery_test/minijogos_main.gd` draws, for each listed piece, first the level and then the piece. On Candy it's the dome half the time and a normal piece the other half. The `levels/museum_minijogos.tscn` copy still has all six at once (`all_minis`). Careful: `art/concepts/src/promote_test.py` rewrites `museum.tscn` from the Great Gallery test and would wipe the mini-games.
 
-Com os mini-jogos, o mestre, o profissional e o cauteloso ganham 80/75/19% no Candy, 50/38/9% no Tuesday, 32/21/0% no High Risk e 6/4/0% no Lawyer (80 jogos por ladrão). Antes eram 89/81/26, 54/48/9, 39/21/3 e 5/2/1. Fica tudo um pouco mais difícil, mas dentro do acaso, e a escada entre níveis mantém-se: não foi preciso afinar nada.
+With the mini-games, the mestre, profissional and cauteloso win 80/75/19% on Candy, 50/38/9% on Tuesday, 32/21/0% on High Risk and 6/4/0% on Lawyer (80 games per thief). Before, it was 89/81/26, 54/48/9, 39/21/3 and 5/2/1. Everything gets a bit harder, but within chance, and the ladder between levels holds: nothing needed retuning.
 
-Regras comuns: cada mini-jogo pode-se largar e retomar (o guarda pode bater à porta); dura 3 a 8 s; falhar faz barulho ou alerta; não se repete o mesmo mini-jogo na mesma noite; os ladrões automáticos têm de os saber jogar, para se voltar a medir a dificuldade.
+Shared rules: every mini-game can be dropped and picked up again (a guard might knock); it lasts 3 to 8 s; failing makes noise or raises the alert; the same mini-game doesn't repeat in one night; the thief bots have to be able to play them, so the difficulty can be measured again.
 
-## Resumo final
+## Summary
 
-O jogo é um assalto furtivo em tempo real, em que o jogador coordena um cúmplice através de câmaras CCTV enquanto se faz passar pelo segurança responsável pela vigilância do museu.
+The game is a real-time stealth heist where the player guides a partner through CCTV cameras while posing as the guard in charge of watching the museum.
 
-O desafio não é apenas evitar os guardas: é gerir a própria atenção. Cada vez que o jogador se concentra numa parte do assalto, pode estar a deixar outra desprotegida.
+The challenge isn't just avoiding the guards: it's managing your own attention. Every time you focus on one part of the heist, you might be leaving another part wide open.
 
-A combinação entre controlo remoto, mudança de câmaras, interrogatórios, suspeita e patrulhas dinâmicas dá-nos uma identidade mecânica bastante clara.
+Remote control, camera switching, questioning, suspicion and dynamic patrols together give it a pretty clear mechanical identity.
 
-O objetivo para a game jam deve ser uma experiência curta, completa, rejogável e bem acabada — não um museu gigantesco.
+The goal for the jam should be a short, complete, replayable and well-finished experience, not a gigantic museum.
 
-Com isto, já temos uma base suficientemente definida para começar a desenvolver o primeiro protótipo em Godot.
+With this, we have a solid enough base to start building the first prototype in Godot.

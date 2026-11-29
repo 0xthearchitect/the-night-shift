@@ -1,16 +1,16 @@
-"""Partes comuns das maquetas de sala (egypt.py, vault.py, ...). Corre-se com exec, no início de cada sala.
-Traz as ferramentas do concepts.py, o contorno dos objetos, o filtro de noite e a verificação de alcance."""
+"""Shared bits for the room mock-ups (egypt.py, vault.py, ...). Each room execs it at the top.
+Brings in the concepts.py tools, the object outline, the night filter and the reachability check."""
 import sys
 from pathlib import Path
 SP = Path(sys.argv[1])
-exec((SP/'concepts.py').read_text().split('# ---------- correr ----------')[0])
+exec((SP/'concepts.py').read_text().split('# Run. gallery.py')[0])
 OUT.mkdir(parents=True, exist_ok=True)
 cast = ns['cast']
-NIGHT_M = (0.46, 0.58, 0.50)  # a cor do CanvasModulate do nível
+NIGHT_M = (0.46, 0.58, 0.50)  # the level's CanvasModulate colour
 
 
 def outlined(draw, line='ink'):
-    """Desenha numa camada à parte e contorna a silhueta a 1 px, como os outros objetos."""
+    """Draws on a separate layer and outlines the silhouette at 1 px, like the other objects."""
     target = ns['objs']
     tmp = new()
     ns['objs'] = tmp
@@ -36,16 +36,16 @@ def night(im, m=NIGHT_M, scan=.93):
 
 
 def finish(name, label, L, g, extra, pieces, doors):
-    """Verifica que todo o chão livre se alcança das portas, marca as peças e grava as imagens de revisão."""
+    """Checks every free floor tile can be reached from the doors, marks the pieces and saves the review images."""
     free = {(x, y) for y in range(17) for x in range(30) if g[y][x] != '#'} - set(extra)
     seen, st = {doors[0]}, [doors[0]]
     while st:
         x, y = st.pop()
         for n in ((x+1, y), (x-1, y), (x, y+1), (x, y-1)):
             if n in free and n not in seen: seen.add(n); st.append(n)
-    print('chão livre', len(free), 'alcançável', len(seen), 'portas', all(d in seen for d in doors),
-          'peças', [p in seen for p in pieces], 'por alcançar', sorted(free - seen))
-    for p in pieces:  # só nas imagens de revisão: onde ficam as peças roubáveis
+    print('free floor', len(free), 'reachable', len(seen), 'doors', all(d in seen for d in doors),
+          'pieces', [p in seen for p in pieces], 'unreachable', sorted(free - seen))
+    for p in pieces:  # review images only: where the stealable pieces are
         rect(L['Personagens'], p[0]*T + 4, p[1]*T + 4, 8, 8, C['gold'])
     save(name, L, g, extra, label)
     night(compose(L).crop((0, 1, 480, 271))).resize((1440, 810), Image.NEAREST).save(OUT/f'{name}_noite_3x.png')
@@ -53,7 +53,7 @@ def finish(name, label, L, g, extra, pieces, doors):
 
 
 def piece_pngs(specs):
-    """Arte das peças roubáveis, sobre o mesmo plinto das da Great Gallery: {ficheiro: (grelha, paleta, contorno)}."""
+    """Art for the stealable pieces, on the same plinth as the Great Gallery ones: {file: (grid, palette, outline)}."""
     for file, (grid_, pal, line) in specs.items():
         L2 = layers()
         top = ns['pedestal'](16, 46, 8, 18)
@@ -65,7 +65,7 @@ def piece_pngs(specs):
 
 
 def lighten(keys, floor):
-    """Aclara as cores do piso até o ladrão ter contraste 2:1 à noite, como no xadrez do cofre e na ardósia aprovada."""
+    """Lightens the floor colours until the thief has 2:1 contrast at night, like the vault checkerboard and the slate."""
     def lum_(c):
         f = lambda v: (v/255/12.92) if v/255 <= .03928 else ((v/255+.055)/1.055)**2.4
         return .2126*f(c[0]) + .7152*f(c[1]) + .0722*f(c[2])
@@ -84,10 +84,10 @@ def lighten(keys, floor):
     print('piso aclarado', round(f, 2))
 
 
-# ---------- escultura e estrados, partilhados desde a Natural History ----------
+# Sculpture and platforms, shared since the Natural History room.
 import math
 class Sculpt:
-    """Junta formas orgânicas num só bicho; cada forma traz a sua rampa (luz, meio, sombra)."""
+    """Merges organic shapes into one animal; each shape brings its own ramp (light, mid, shadow)."""
     def __init__(self): self.p = {}
     def ell(self, cx, cy, rx, ry, ramp, light=.45):
         for y in range(int(cy-ry)-1, int(cy+ry)+2):
@@ -97,7 +97,7 @@ class Sculpt:
                     l = u*.55 + v*.85
                     self.p[(x, y)] = ramp[0] if l < -light else ramp[2] if l > light else ramp[1]
     def bone(self, pts, r0, r1, ramp):
-        """Traço grosso por uma polilinha, de raio r0 a r1: ossos, pernas, trombas."""
+        """Thick stroke along a polyline, radius r0 to r1: bones, legs, trunks."""
         seg = list(zip(pts, pts[1:])); total = sum(math.dist(a, b) for a, b in seg) or 1; done = 0
         for a, b in seg:
             n = max(1, int(math.dist(a, b) * 2))
@@ -116,11 +116,11 @@ class Sculpt:
 
 
 def on_dais(x0, y0, w, h):
-    """Centro do estrado e a linha dos pés: a meio do tampo, nunca na aresta da frente."""
+    """Platform centre and the feet line: halfway across the top, never on the front edge."""
     return x0*T + w*T//2, y0*T + round((h*T - 6) * .65)
 
 def contact(cx, y, rw, rh):
-    """Sombra no tampo do estrado (a sombra normal fica por baixo dele): escurece o que lá está, aos quadradinhos."""
+    """Shadow on the platform top (the normal shadow goes under it): darkens what's there in a checker pattern."""
     o = ns['objs']
     for j in range(-rh, rh+1):
         for i in range(-rw, rw+1):

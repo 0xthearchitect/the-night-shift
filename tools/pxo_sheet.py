@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""pxo_sheet.py entrada.pxo saida.png: achata um .pxo numa folha, uma linha por etiqueta.
+"""pxo_sheet.py in.pxo out.png: flattens a .pxo into a sheet, one row per tag.
 
-Lê o .pxo e não o gerador, por isso os retoques feitos à mão no Pixelorama passam para o jogo.
+Reads the .pxo rather than the generator, so hand touch-ups in Pixelorama make it into the game.
 """
 import json
 import sys

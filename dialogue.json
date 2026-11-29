@@ -1,5 +1,5 @@
 {
-	"_help": "Cada pergunta: reason = visit | radio | discovery | small_talk. answers = [texto, variação de suspeita]. {piece} = nome da peça (alguns já trazem \"The\", não escrever \"the {piece}\"). role (opcional) = só esse tipo de guarda diz esta fala: runner | inspector | doorman.",
+	"_help": "Each question: reason = visit | radio | discovery | small_talk. answers = [text, suspicion change]. {piece} = the piece's name (some already start with \"The\", so don't write \"the {piece}\"). role (optional) = only that kind of guard says this line: runner | inspector | doorman.",
 	"questions": [
 		{"reason": "visit", "text": "Just checking in. All quiet on the monitors?", "answers": [
 			["Quiet as a tomb.", -4],

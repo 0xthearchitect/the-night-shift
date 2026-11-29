@@ -1,13 +1,13 @@
 extends StaticBody2D
-# Peça de museu. Só as escolhidas como objetivo têm marcador e podem ser roubadas.
-# O expositor é sólido (camada 3), mas não tapa a visão: os raios dos guardas só veem a camada 1.
+# A museum piece. Only the ones on the list get a marker and can be stolen.
+# The display case blocks walking (layer 3) but not sight: guards' light only checks layer 1.
 
 const SIZE := Vector2(14, 14)
 
 @export var title := "Piece"
 
 var target := false
-var discovered := false  # um guarda já viu o expositor vazio
+var discovered := false  # a guard has already seen the empty case
 var stolen := false:
 	set(v):
 		stolen = v
@@ -24,7 +24,7 @@ func _ready() -> void:
 
 
 func _draw() -> void:
-	draw_rect(Rect2(-SIZE / 2, SIZE), Color(0.55, 0.45, 0.3))  # pedestal/expositor
+	draw_rect(Rect2(-SIZE / 2, SIZE), Color(0.55, 0.45, 0.3))
 	if stolen:
 		return
 	draw_rect(Rect2(-4, -4, 8, 8), Color(0.95, 0.8, 0.3))

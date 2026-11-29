@@ -1,10 +1,10 @@
 extends "res://piece.gd"
-# Teste da Great Gallery: peça com arte; o expositor vazio mostra-se depois do roubo.
+# Pieces with art; the empty case shows after the theft.
 
 @export var art: Texture2D
 @export var art_empty: Texture2D
 
-# O título vai num nó à parte: tem de ficar por cima das colunas e fora da noite.
+# The title is a separate node so it stays above the columns and outside the night.
 var _title_node := Node2D.new()
 
 
@@ -26,7 +26,7 @@ func _draw() -> void:
 
 func _process(_delta: float) -> void:
 	if target and not stolen:
-		_title_node.queue_redraw()  # a indicação de [E] depende de onde está o cúmplice
+		_title_node.queue_redraw()  # the [E] hint depends on where your partner is
 
 
 func _draw_title() -> void:

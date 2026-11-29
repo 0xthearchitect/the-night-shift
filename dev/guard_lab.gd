@@ -1,48 +1,48 @@
 extends Node
-# Laboratório da IA dos guardas. Corre o jogo a sério, sem HUD, com o museu inteiro à vista.
-# godot --path . res://dev/guard_lab.tscn [-- res://levels/outro.tscn]
-# O menu "Ladrão automático" põe um bot (dev/thief_bot.gd) a jogar noite após noite e conta as vitórias.
-# Não entra na build web (export_presets.cfg exclui dev/).
+# Guard AI lab. Runs the real game without the HUD and with the whole museum in view.
+# godot --path . res://dev/guard_lab.tscn [-- res://levels/other.tscn]
+# The "Thief bot" menu has a bot (dev/thief_bot.gd) play night after night and counts the wins.
+# Not in the web build (export_presets.cfg leaves dev/ out).
 
 const Stats := preload("res://dev/patrol_stats.gd")
 const ThiefBot := preload("res://dev/thief_bot.gd")
 const PANEL_W := 380
-const TALK_TIME := 12.0  # quanto tempo o guarda fica na sala de segurança (ninguém joga aqui)
+const TALK_TIME := 12.0  # how long a guard stays in the security room (nobody is playing here)
 const NOWHERE := Vector2(-1000, -1000)
 const COLORS: Array[Color] = [Color.DEEP_SKY_BLUE, Color.ORANGE, Color.MAGENTA, Color.LIME, Color.YELLOW, Color.CYAN, Color.HOT_PINK, Color.WHITE, Color.CORAL]
 const KNOBS := [
-	["revisit_piece", "Rever peças a cada (s)", 10, 400, 5],
-	["revisit_door", "Rever portas a cada (s)", 10, 400, 5],
-	["revisit_floor", "Rever chão a cada (s)", 30, 800, 10],
-	["stale_at", "Ignorar o que foi visto há menos de (fração)", 0.0, 1.0, 0.05],
-	["urgency", "Peso dos cantos atrasados", 1.0, 8.0, 0.5],
-	["walk_cost", "Peso da distância", 0.0, 5.0, 0.1],
-	["stop_cost", "Custo de cada paragem (s)", 0.0, 10.0, 0.5],
-	["speed", "Velocidade (px/s)", 10, 120, 5],
-	["view_range", "Alcance da lanterna (px)", 48, 192, 8],
-	["fov_deg", "Abertura da lanterna (graus)", 30, 150, 5],
-	["turn_speed", "Rotação da lanterna (graus/s)", 30, 720, 10],
-	["pause", "Pausa entre vigias (s)", 0.0, 3.0, 0.1],
-	["post_time", "Doorman: tempo em cada posto (s)", 10, 300, 5],
-	["alarm", "Alarme ao dar pela falta de uma peça (0 = nenhum)", 0.0, 3.0, 0.25],
+	["revisit_piece", "Recheck pieces every (s)", 10, 400, 5],
+	["revisit_door", "Recheck doors every (s)", 10, 400, 5],
+	["revisit_floor", "Recheck floor every (s)", 30, 800, 10],
+	["stale_at", "Ignore what was seen less than (fraction) ago", 0.0, 1.0, 0.05],
+	["urgency", "Weight of overdue corners", 1.0, 8.0, 0.5],
+	["walk_cost", "Distance weight", 0.0, 5.0, 0.1],
+	["stop_cost", "Cost of each stop (s)", 0.0, 10.0, 0.5],
+	["speed", "Speed (px/s)", 10, 120, 5],
+	["view_range", "Flashlight range (px)", 48, 192, 8],
+	["fov_deg", "Flashlight angle (degrees)", 30, 150, 5],
+	["turn_speed", "Flashlight turn speed (degrees/s)", 30, 720, 10],
+	["pause", "Pause between vantage points (s)", 0.0, 3.0, 0.1],
+	["post_time", "Doorman: time at each post (s)", 10, 300, 5],
+	["alarm", "Alarm when a piece is found missing (0 = none)", 0.0, 3.0, 0.25],
 ]
 const ROLE_KNOBS := [
-	["floor", "Urgência do chão", 0.0, 3.0, 0.05],
-	["door", "Urgência das portas", 0.0, 3.0, 0.05],
-	["piece", "Urgência das peças", 0.0, 3.0, 0.05],
-	["value", "Urgência à volta das peças-alvo", 0.0, 12.0, 0.25],
-	["post", "Urgência dos postos", 0.0, 12.0, 0.25],
-	["stale", "Exigência (menos = revê mais cedo)", 0.05, 2.0, 0.05],
-	["walk", "Peso da distância", 0.0, 6.0, 0.1],
-	["stop", "Custo das paragens", 0.0, 4.0, 0.1],
-	["speed", "Velocidade", 0.3, 2.0, 0.05],
-	["turn", "Rotação da lanterna", 0.2, 2.0, 0.05],
-	["wait", "Pausa", 0.0, 8.0, 0.1],
-	["fov", "Abertura da lanterna", 0.4, 1.6, 0.05],
+	["floor", "Floor urgency", 0.0, 3.0, 0.05],
+	["door", "Door urgency", 0.0, 3.0, 0.05],
+	["piece", "Piece urgency", 0.0, 3.0, 0.05],
+	["value", "Urgency around listed pieces", 0.0, 12.0, 0.25],
+	["post", "Post urgency", 0.0, 12.0, 0.25],
+	["stale", "Strictness (lower = rechecks sooner)", 0.05, 2.0, 0.05],
+	["walk", "Distance weight", 0.0, 6.0, 0.1],
+	["stop", "Stop cost", 0.0, 4.0, 0.1],
+	["speed", "Speed", 0.3, 2.0, 0.05],
+	["turn", "Flashlight turn speed", 0.2, 2.0, 0.05],
+	["wait", "Pause", 0.0, 8.0, 0.1],
+	["fov", "Flashlight angle", 0.4, 1.6, 0.05],
 ]
 const ROLE_LABEL := {"balanced": "Equilibrado", "runner": "Corredor", "inspector": "Detalhista", "doorman": "Porteiro"}
 
-# Sobrevivem ao recarregar a cena: cada noite do bot é um jogo novo com os mesmos ajustes.
+# Survive reloading the scene: each bot night is a fresh game with the same settings.
 static var bot_level := ""
 static var score := {}  # bot -> {played, won}
 static var last_game := ""
@@ -61,7 +61,7 @@ var show_heat := true
 var show_vantages := true
 var show_routes := true
 var show_territory := true
-var thief_at := -1.0  # desde quando o cúmplice está escondido; -1 = não há cúmplice no mapa
+var thief_at := -1.0  # since when the partner has been hidden; -1 = no partner on the map
 var last_thief := ""
 var _talk := 0.0
 var _slow_t := 0.0
@@ -84,7 +84,7 @@ func _ready() -> void:
 	main.get_node("HUD").hide()
 	main.get_node("CanvasModulate").hide()
 	if main.has_node("Decor"):
-		main.get_node("Decor").hide()  # os tapetes escondem as cores do calor
+		main.get_node("Decor").hide()  # carpets hide the heat colours
 	if not kept_tune.is_empty():
 		brain.tune = kept_tune.duplicate(true)
 		brain.apply_tune()
@@ -148,7 +148,7 @@ func _finish_bot_game() -> void:
 	tally.played += 1
 	tally.won += 1 if won else 0
 	score[bot_level] = tally
-	last_game = "Última: %s aos %d s, %d peças (%s)" % [text.get_slice("\n", 0), brain.now, main.targets.filter(func(p): return p.stolen).size(), bot.doing]
+	last_game = "Last: %s at %d s, %d pieces (%s)" % [text.get_slice("\n", 0), brain.now, main.targets.filter(func(p): return p.stolen).size(), bot.doing]
 	_restart(1.0)
 
 
@@ -222,7 +222,7 @@ func _draw_overlay() -> void:
 	overlay.draw_string(font, brain.center[s.oldest] + Vector2(11, 4) * px, "%d s" % s.oldest_age, HORIZONTAL_ALIGNMENT_LEFT, -1, int(11 * px), Color.RED)
 
 
-# O ladrão, a sala para onde está a olhar e onde julga que estão os guardas (cruz = já não os vê).
+# The thief, the room it's looking at and where it thinks the guards are (cross = it lost sight of them).
 func _draw_bot(px: float, font: Font) -> void:
 	var at: Vector2 = main.accomplice.global_position
 	var r: Vector2i = main.active_room
@@ -245,50 +245,50 @@ func _update_text() -> void:
 	var lines := PackedStringArray()
 	if bot:
 		var tally: Dictionary = score.get(bot_level, {"played": 0, "won": 0})
-		lines.append("Ladrão: %s, %s. Peças %d/%d" % [bot_level, bot.doing, main.targets.filter(func(p): return p.stolen).size(), main.targets.size()])
-		lines.append("Ganhou %d de %d noites" % [tally.won, tally.played])
+		lines.append("Thief: %s, %s. Pieces %d/%d" % [bot_level, bot.doing, main.targets.filter(func(p): return p.stolen).size(), main.targets.size()])
+		lines.append("Won %d of %d nights" % [tally.won, tally.played])
 		if last_game:
 			lines.append(last_game)
-	lines.append("Tempo medido: %d s   Vigias: %d   Alerta: %.1f" % [brain.now - stats.since, brain.vantages.size(), main.alert])
-	lines.append("Maior espera por um olhar (pior / média):")
+	lines.append("Measured: %d s   Vantage points: %d   Alert: %.1f" % [brain.now - stats.since, brain.vantages.size(), main.alert])
+	lines.append("Longest wait for a look (worst / average):")
 	for k in 3:
 		var d: Dictionary = s.kinds[k]
-		lines.append("  %s: %d s / %d s%s" % [["chão", "portas", "peças"][k], d.worst, d.sum / maxi(d.count, 1), "  (%d nunca vistos)" % d.never if d.never else ""])
-	lines.append("Fora do prazo agora: %d de %d tiles" % [s.overdue, brain.tiles.size()])
-	lines.append("Zona das peças-alvo (ouro): %d s   Zona dos postos (verde): %d s" % [s.value_worst, s.post_worst])
-	lines.append("Dois a revistar a mesma sala: %.1f s" % stats.shared_search)
-	lines.append("Juntos: 4+ %d%%, 5+ %d%% do tempo (sala e vizinhas); 3+ na mesma sala %d%%" % [stats.crowded(4) * 100, stats.crowded(5) * 100, stats.same_room(3) * 100])
-	lines.append("Salas sem guarda perto: %.1f em média; pior %d s" % [stats.quiet_rooms / maxf(stats.total_t, 0.01), stats.quiet_worst])
-	lines.append("Tempo útil (a lanterna apanha o que precisa): %d%%" % (stats.useful_all() * 100))
+		lines.append("  %s: %d s / %d s%s" % [["floor", "doors", "pieces"][k], d.worst, d.sum / maxi(d.count, 1), "  (%d never seen)" % d.never if d.never else ""])
+	lines.append("Overdue now: %d of %d tiles" % [s.overdue, brain.tiles.size()])
+	lines.append("Listed pieces area (gold): %d s   Posts area (green): %d s" % [s.value_worst, s.post_worst])
+	lines.append("Two searching the same room: %.1f s" % stats.shared_search)
+	lines.append("Bunched up: 4+ %d%%, 5+ %d%% of the time (room and neighbours); 3+ in one room %d%%" % [stats.crowded(4) * 100, stats.crowded(5) * 100, stats.same_room(3) * 100])
+	lines.append("Rooms with no guard nearby: %.1f on average; worst %d s" % [stats.quiet_rooms / maxf(stats.total_t, 0.01), stats.quiet_worst])
+	lines.append("Useful time (flashlight catching what it needs): %d%%" % (stats.useful_all() * 100))
 	if bot:
 		pass
 	elif thief_at >= 0.0:
-		lines.append("Cúmplice escondido há %d s" % (brain.now - thief_at))
+		lines.append("Partner hidden for %d s" % (brain.now - thief_at))
 	elif last_thief:
 		lines.append(last_thief)
 	else:
-		lines.append("Clique direito: esconder o cúmplice")
+		lines.append("Right click: hide the partner")
 	_stats_label.text = "\n".join(lines)
 
 	var minutes := maxf((brain.now - stats.since) / 60.0, 0.01)
 	for g: Node2D in _guard_status:
-		_guard_status[g].text = "%s | útil %d%% | %.1f salas/min | postos %d%% | alvos %d%%" % [_doing(g), stats.useful(g) * 100, stats.rooms_entered.get(g, 0) / minutes, stats.at_post.get(g, 0.0) / minutes / 0.6, stats.at_value.get(g, 0.0) / minutes / 0.6]
+		_guard_status[g].text = "%s | useful %d%% | %.1f rooms/min | posts %d%% | targets %d%%" % [_doing(g), stats.useful(g) * 100, stats.rooms_entered.get(g, 0) / minutes, stats.at_post.get(g, 0.0) / minutes / 0.6, stats.at_value.get(g, 0.0) / minutes / 0.6]
 
 
 func _doing(g: Node2D) -> String:
 	if g.state == g.State.IN_ROOM:
-		return "na sala (%s)" % main.room_phase
+		return "in the room (%s)" % main.room_phase
 	if g.heading_to_room():
-		return "à sala: %s" % g.reason
+		return "to the room: %s" % g.reason
 	if not main.smart_guards:
-		return "patrulha fixa"
+		return "fixed patrol"
 	if g.state == g.State.PATROL:
-		return "a varrer"
-	return "-> %s" % main.room_names.get(main.room_of(brain.center[g.goal]), "?") if g.goal >= 0 else "a voltar"
+		return "sweeping"
+	return "-> %s" % main.room_names.get(main.room_of(brain.center[g.goal]), "?") if g.goal >= 0 else "heading back"
 
 
 func _thief_seen() -> void:
-	last_thief = "Cúmplice visto ao fim de %d s" % (brain.now - thief_at)
+	last_thief = "Partner seen after %d s" % (brain.now - thief_at)
 	thief_at = -1.0
 	main.accomplice.global_position = NOWHERE
 
@@ -337,21 +337,21 @@ func _build_panel() -> void:
 		_button(speed_row, "%dx" % x, func(): Engine.time_scale = x)
 	var row := HBoxContainer.new()
 	box.add_child(row)
-	_check(row, "Calor", show_heat, func(v): show_heat = v)
-	_check(row, "Vigias", show_vantages, func(v): show_vantages = v)
-	_check(row, "Rotas", show_routes, func(v): show_routes = v)
-	_check(box, "Territórios (pontos no canto de cada sala)", show_territory, func(v): show_territory = v)
-	_check(box, "IA ligada (desligada = patrulhas fixas)", true, func(v):
+	_check(row, "Heat", show_heat, func(v): show_heat = v)
+	_check(row, "Vantage points", show_vantages, func(v): show_vantages = v)
+	_check(row, "Routes", show_routes, func(v): show_routes = v)
+	_check(box, "Territories (dots in each room's corner)", show_territory, func(v): show_territory = v)
+	_check(box, "AI on (off = fixed patrols)", true, func(v):
 		Stats.set_smart(main, v)
 		stats.reset())
 
 	var thief_row := HBoxContainer.new()
 	box.add_child(thief_row)
 	var thief_label := Label.new()
-	thief_label.text = "Ladrão automático:"
+	thief_label.text = "Thief bot:"
 	thief_row.add_child(thief_label)
 	var thief_menu := OptionButton.new()
-	thief_menu.add_item("nenhum")
+	thief_menu.add_item("none")
 	for level: String in ThiefBot.LEVELS:
 		thief_menu.add_item(level)
 		if level == bot_level:
@@ -371,14 +371,14 @@ func _build_panel() -> void:
 
 	var actions := HBoxContainer.new()
 	box.add_child(actions)
-	_button(actions, "Limpar medidas", func(): stats.reset())
-	_button(actions, "- guarda", _remove_guard)
-	_button(actions, "+ guarda", _add_guard)
+	_button(actions, "Reset stats", func(): stats.reset())
+	_button(actions, "- guard", _remove_guard)
+	_button(actions, "+ guard", _add_guard)
 	var actions2 := HBoxContainer.new()
 	box.add_child(actions2)
-	_button(actions2, "Roubar peça", _steal_one)
-	_button(actions2, "Guardar", _save)
-	_button(actions2, "Recomeçar", func():
+	_button(actions2, "Steal a piece", _steal_one)
+	_button(actions2, "Save", _save)
+	_button(actions2, "Restart", func():
 		get_tree().paused = false
 		Engine.time_scale = 1.0
 		kept_tune = {}
@@ -403,7 +403,7 @@ func _build_panel() -> void:
 			brain.apply_tune())
 
 	var role_title := Label.new()
-	role_title.text = "Afinar a função:"
+	role_title.text = "Tune the role:"
 	box.add_child(role_title)
 	var role_pick := _role_menu("balanced")
 	box.add_child(role_pick)
@@ -512,4 +512,4 @@ func _steal_one() -> void:
 func _save() -> void:
 	var f := FileAccess.open(brain.TUNING_FILE, FileAccess.WRITE)
 	f.store_string(JSON.stringify(brain.tune, "\t"))
-	last_thief = "Guardado em guard_tuning.json"
+	last_thief = "Saved to guard_tuning.json"

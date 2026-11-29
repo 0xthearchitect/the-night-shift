@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Gera art/thief_anim.pxo: todas as animações do cúmplice, a 8 fps.
+"""Builds art/thief_anim.pxo: every partner animation, at 8 fps.
 
-idle e walk nas 3 direções (lado virado à direita; o esquerdo é espelhar), steal de lado,
-busted e victory de frente. A 8 fps o steal dura 1,75 s, tal como STEAL_TIME no accomplice.gd.
+idle and walk in 3 directions (side faces right; left is mirrored), steal from the side,
+busted and victory from the front. At 8 fps steal lasts 1.75 s, same as STEAL_TIME in accomplice.gd.
 """
 import sys
 from pathlib import Path
@@ -21,7 +21,7 @@ DROP = ".B. BBB .B."
 
 
 def put(im, grid, x, y):
-    """Como o de characters, mas o que sai do quadro corta-se: os saltos chegam ao topo."""
+    """Like the one in characters, but anything outside the frame gets cut, since the jumps reach the top."""
     for j, row in enumerate(grid.split()):
         for i, ch in enumerate(row):
             if ch != '.' and 0 <= x + i < SIZE and 0 <= y + j < SIZE:
@@ -34,7 +34,7 @@ def line(a, b):
 
 
 def stroke(im, cells):
-    """cells: {(x, y): cor}. Pinta o membro com contorno, por cima do que lá estiver."""
+    """cells: {(x, y): colour}. Paints the limb with an outline over whatever is there."""
     for (x, y) in cells:
         for n in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
             if n not in cells and 0 <= n[0] < SIZE and 0 <= n[1] < SIZE:
@@ -45,7 +45,7 @@ def stroke(im, cells):
 
 
 def arm(im, shoulder, elbow, hand, dark=False):
-    """Manga às riscas e luva, 2 px de largura; as riscas seguem o braço."""
+    """Striped sleeve and glove, 2 px wide; the stripes follow the arm."""
     path = line(shoulder, elbow) + line(elbow, hand)[1:]
     cells = {}
     for i, (x, y) in enumerate(path):
@@ -63,7 +63,7 @@ def arm(im, shoulder, elbow, hand, dark=False):
 
 
 def leg_side(im, hip, foot, lift, near):
-    """Perna de lado, de 3 px, com o joelho a dobrar para a frente quando o pé sobe."""
+    """Side-on leg, 3 px, knee bending forward as the foot lifts."""
     fx, fy = hip[0] + foot, 28 - lift
     knee = ((hip[0] + fx) // 2 + 1 + lift, (hip[1] + fy) // 2)
     hi, mid, lo = (PAL['O'], PAL['p'], PAL['P']) if near else (PAL['P'], PAL['P'], PAL['P'])
@@ -74,7 +74,7 @@ def leg_side(im, hip, foot, lift, near):
     for i in range(5):
         for j in range(2):
             cells[(fx + i - 1, fy + j)] = toe if i < 3 else PAL['W']
-    # o ténis aponta para a direita: a sola fica sempre em baixo
+    # the sneaker points right, the sole always stays at the bottom
     stroke(im, cells)
 
 
@@ -120,7 +120,7 @@ def bag_down(L, y, sway=0):
 
 def bag_side(L, y, dy=0, stuffed=None):
     put(L['Bolsa atras'], FRAME_CORNER, 3, y + 6 + dy)
-    if stuffed:  # entre a moldura e a frente da bolsa: parece que entra lá dentro
+    if stuffed:  # between the frame and the front of the bag, so it looks like it goes in
         put(L['Bolsa atras'], PICTURE, *stuffed)
     put(L['Bolsa atras'], BAG, 3, y + 11 + dy)
 
@@ -131,7 +131,7 @@ def bag_up(L, y):
 
 
 def front(view, y=4, lifts=(0, 0), jump=0, arms=(0, 0), eyes='we', mouth=None, dx=0, sway=0, shade=9, bag_y=None):
-    """Pose de frente ou de costas. arms: quanto cada mão sobe (-) ou desce (+)."""
+    """Front or back pose. arms: how far each hand goes up (-) or down (+)."""
     L = blank()
     shadow(L['Sombra'], shade)
     yy = y - jump
@@ -149,7 +149,7 @@ def front(view, y=4, lifts=(0, 0), jump=0, arms=(0, 0), eyes='we', mouth=None, d
 
 def side(y=4, near=(2, 0), far=(-2, 0), hand=(0, 0), elbow=None, far_hand=(0, 0), eyes='we', mouth=None,
          flip=False, bag_dy=0, stuffed=None):
-    """Pose de lado. near/far: (avanço do pé, altura do pé). hand: mão em relação à posição caída."""
+    """Side pose. near/far: (foot forward, foot height). hand: hand relative to hanging down."""
     L = blank()
     shadow(L['Sombra'])
     put(L['Corpo'], T_BODY['side'], X0, y + 11)
@@ -166,18 +166,18 @@ def side(y=4, near=(2, 0), far=(-2, 0), hand=(0, 0), elbow=None, far_hand=(0, 0)
     return L
 
 
-# ---------- andar: contacto, descida, passagem, subida, e o mesmo com a outra perna ----------
+# Walking: contact, down, passing, up, then the same with the other leg.
 BOB = (0, 1, 0, -1, 0, 1, 0, -1)
 LIFT_L = (0, 0, 0, 1, 2, 3, 2, 1)
 LIFT_R = (2, 3, 2, 1, 0, 0, 0, 1)
 SWING = (-1, -1, 0, 1, 1, 1, 0, -1)
-# Pé da perna de perto ao longo do passo: apoia e recua, depois sobe e volta à frente.
+# Near leg's foot through the step: plants and pushes back, then lifts and comes forward again.
 FOOT = ((6, 0), (3, 0), (0, 0), (-3, 0), (-6, 0), (-3, 2), (1, 3), (4, 1))
 HAND = (-4, -3, -1, 1, 4, 3, 1, -1)
 
 
 def walk_front(view):
-    # a bolsa vai um quadro atrasada em relação ao corpo: é o que lhe dá peso
+    # the bag lags one frame behind the body, that's what gives it weight
     return [front(view, 4 + BOB[f], (LIFT_L[f], LIFT_R[f]), arms=(SWING[f], -SWING[f]),
                   sway=SWING[f] // 2 if view == 'down' else 0, bag_y=4 + BOB[f - 1]) for f in range(8)]
 
@@ -187,7 +187,7 @@ def walk_side():
                  (-HAND[f], -abs(HAND[f]) // 3), bag_dy=BOB[f - 1] - BOB[f]) for f in range(8)]
 
 
-# ---------- parado: respira, pisca e, de frente, olha por cima do ombro para cada lado ----------
+# Idle: breathes, blinks and, facing front, glances over each shoulder.
 def idle_down():
     out = []
     for f in range(16):
@@ -207,7 +207,7 @@ def idle_side():
                  bag_dy=0) for f in range(8)]
 
 
-# ---------- roubar: vigia, estica-se, tira o quadro e guarda-o na bolsa ----------
+# Stealing: looks around, reaches up, takes the painting and puts it in the bag.
 def steal():
     frames = []
     fwd = dict(hand=(11, -9), elbow=(X0 + 10, 4 + 15), far_hand=(10, -8))
@@ -216,24 +216,24 @@ def steal():
         if item:
             put(L['Objeto'], PICTURE, *item)
         frames.append(L)
-    add(y=5)                                                # baixa-se
-    add(y=5, flip=True)                                     # olha para trás
+    add(y=5)  # crouches
+    add(y=5, flip=True)  # looks back
     add(y=5, flip=True)
-    add(y=5, eyes='ew')                                     # e para a frente
-    add(y=4, hand=(5, -4), far_hand=(4, -4))                # as mãos sobem
+    add(y=5, eyes='ew')  # and forward
+    add(y=4, hand=(5, -4), far_hand=(4, -4))  # hands go up
     add(y=4, hand=(9, -8), elbow=(X0 + 9, 19), far_hand=(8, -7))
-    add(y=3, near=(2, 1), far=(-1, 1), hand=(11, -8), elbow=(X0 + 10, 18), far_hand=(10, -7))  # em bicos de pés
+    add(y=3, near=(2, 1), far=(-1, 1), hand=(11, -8), elbow=(X0 + 10, 18), far_hand=(10, -7))  # on tiptoe
     add(y=3, near=(2, 1), far=(-1, 1), item=(23, 9), hand=(11, -8), elbow=(X0 + 10, 18), far_hand=(10, -7))
-    add(y=4, item=(22, 13), hand=(10, -6), elbow=(X0 + 9, 19), far_hand=(9, -5))  # tira-o, abaixo da cara
-    add(y=4, item=(15, 15), hand=(4, -4), elbow=(X0 + 8, 20), far_hand=(3, -3))  # puxa ao peito
-    add(y=4, stuffed=(5, 8), hand=(-4, -6), elbow=(X0 + 3, 21), far_hand=(-2, -4))  # por trás do ombro
-    add(y=5, stuffed=(5, 12), hand=(-5, -6), elbow=(X0 + 2, 22), far_hand=(-3, -3), bag_dy=1)  # entra na bolsa
-    add(y=5, hand=(-4, -3), elbow=(X0 + 2, 22), bag_dy=1)   # dá-lhe uma palmada
-    add(y=4, mouth='grin')                                  # missão cumprida
+    add(y=4, item=(22, 13), hand=(10, -6), elbow=(X0 + 9, 19), far_hand=(9, -5))  # takes it down, below the face
+    add(y=4, item=(15, 15), hand=(4, -4), elbow=(X0 + 8, 20), far_hand=(3, -3))  # pulls it to the chest
+    add(y=4, stuffed=(5, 8), hand=(-4, -6), elbow=(X0 + 3, 21), far_hand=(-2, -4))  # behind the shoulder
+    add(y=5, stuffed=(5, 12), hand=(-5, -6), elbow=(X0 + 2, 22), far_hand=(-3, -3), bag_dy=1)  # into the bag
+    add(y=5, hand=(-4, -3), elbow=(X0 + 2, 22), bag_dy=1)  # gives it a pat
+    add(y=4, mouth='grin')  # job done
     return frames
 
 
-# ---------- apanhado: salta de susto, mãos no ar, a tremer ----------
+# Caught: jumps in fright, hands up, shaking.
 UP = {'l': ((X0, 0), (X0 - 3, -2), (X0 - 3, -9)), 'r': ((X0 + 11, 0), (X0 + 14, -2), (X0 + 14, -9))}
 
 
@@ -267,7 +267,7 @@ def busted():
     return intro, loop
 
 
-# ---------- vitória: agacha, salta de punhos no ar, aterra ----------
+# Victory: crouches, jumps with fists in the air, lands.
 def jump_pose(y=4, jump=0, how=0.0, shade=9, eyes='we'):
     L = front('down', y, jump=jump, mouth='grin', eyes=eyes, shade=shade)
     L['Bracos'] = Image.new('RGBA', (SIZE, SIZE))
@@ -283,7 +283,7 @@ def victory():
 COLORS = dict(idle='6fa8dcff', walk='ff8c26ff', steal='d9ab3eff', busted='e0483aff', victory='6db560ff')
 if __name__ == '__main__':
     intro, loop = busted()
-    assert len(steal()) / 8 == 1.75, 'tem de durar o STEAL_TIME do accomplice.gd'
+    assert len(steal()) / 8 == 1.75, 'has to last as long as STEAL_TIME in accomplice.gd'
     anims = [('idle_down', idle_down()), ('idle_up', idle_up()), ('idle_side', idle_side()),
              ('walk_down', walk_front('down')), ('walk_up', walk_front('up')), ('walk_side', walk_side()),
              ('steal', steal()), ('busted', intro), ('busted_loop', loop), ('victory', victory())]
@@ -294,7 +294,7 @@ if __name__ == '__main__':
         at += len(fr)
     flat = write_pxo(REPO / 'art/thief_anim.pxo', frames, tags)
     print(len(frames), 'frames:', ', '.join(f'{n} {len(f)}' for n, f in anims))
-    if len(sys.argv) > 1:  # folhas e GIF de revisão, fora do repositório
+    if len(sys.argv) > 1:  # review sheets and GIF, outside the repo
         out, i = Path(sys.argv[1]), 0
         Z, gif_cols = 3, 5
         sheet = Image.new('RGBA', (SIZE * 16, SIZE * len(anims)), (128, 138, 128, 255))

@@ -1,8 +1,8 @@
 extends "res://room_view.gd"
-# A sala de segurança aprovada (art/concepts/sala_seguranca_320.pxo) a 320x180, mostrada a 2x do ecrã de 640x360.
-# O fundo vem de security_room_320.py; aqui escrevem-se as horas, o balão, as respostas e a suspeita,
-# tudo a esta escala para não haver dois tamanhos de píxel no mesmo ecrã.
-# Diálogo: variante B de art/concepts/dialogo/ (mais ar entre linhas, respostas sem caixa e seta na escolhida).
+# The security room (art/concepts/sala_seguranca_320.pxo) at 320x180, shown at 2x on the 640x360 screen.
+# The background comes from security_room_320.py. The clock, speech bubble, answers and suspicion are drawn here,
+# all at this scale so there are never two pixel sizes on screen.
+# Dialogue layout is variant B from art/concepts/dialogo/: more line spacing, answers without boxes, an arrow on the selected one.
 
 const BACKGROUND := preload("res://art/gallery_test/security_room.png")
 const FONT := preload("res://art/gallery_test/pixel_font.fnt")
@@ -12,46 +12,46 @@ const PAPER := [Color("6f6a58"), Color("8f8a72"), Color("aaa48a"), Color("c4bea2
 const GLASS := Color("0a120e")
 const RED := Color("b0383c")
 const LED := Color("7fe08a")
-# As mesmas medidas do security_room_320.py.
+# Same measurements as security_room_320.py.
 const PANEL := 138
-const SUSP := Rect2i(236, 8, 81, 26)  # (236, 8) a (316, 33)
-const SCREEN := Rect2i(219, 61, 55, 29)  # ecrã do monitor, por dentro do vidro
+const SUSP := Rect2i(236, 8, 81, 26)  # (236, 8) to (316, 33)
+const SCREEN := Rect2i(219, 61, 55, 29)  # the monitor screen, inside the glass
 const BUBBLE_AT := Vector2i(56, 8)
-const PAD := 8  # do contorno do balão ao texto
-const LEAD := 12  # de linha a linha, nome incluído
-const TEXT_W := 160  # o balão acaba antes da placa da suspeita
-const ANSWER_X := 12  # o texto das respostas começa depois da seta
+const PAD := 8  # bubble outline to text
+const LEAD := 12  # line to line, name included
+const TEXT_W := 160  # the bubble stops before the suspicion plate
+const ANSWER_X := 12  # answer text starts after the arrow
 const ANSWER_W := 312 - ANSWER_X - 5
-const TAIL_X := 88  # por cima do boné do Frank
-const MAX_LINES := 2  # com 3, o balão desce até ao boné
-const CAP_TOP := 57  # topo do boné: a ponta do balão não lhe toca
+const TAIL_X := 88  # above Frank's cap
+const MAX_LINES := 2  # at 3 the bubble comes down onto the cap
+const CAP_TOP := 57  # top of the cap, the bubble's tail must not touch it
 const STATIC_FPS := 12.0
-# As pessoas, por cima do fundo (security_room_320.py), para estarem vivas: respiram (a cabeça desce 1 px),
-# piscam os olhos e mexem a boca. Medidas em píxeis da figura, a contar do canto de cima.
-# Cada guarda tem a sua figura a 78 px (art/concepts/src/guards_78.py), todas com a mesma grelha do Frank;
-# faces.json diz onde ficam o olho, a cor da pálpebra e a boca de cada um.
+# The people are drawn over the background so they feel alive: they breathe (head drops 1 px),
+# blink and move their mouths. Measured in the figure's pixels from the top left corner.
+# Every guard has a 78 px figure (art/concepts/src/guards_78.py), all on Frank's grid;
+# faces.json says where each one's eye, eyelid colour and mouth are.
 const GUARDS := "res://art/gallery_test/sr_guards/"
 const HERO := preload("res://art/gallery_test/sr_hero.png")
-const GUARD_AT := Vector2(61, 57)  # o Frank aprovado em (70, 57), menos as 9 colunas de folga das figuras
+const GUARD_AT := Vector2(61, 57)  # Frank at (70, 57), minus the figures' 9 columns of padding
 const HERO_AT := Vector2(150, 41)
-const GUARD_NECK := 31  # a cabeça são as filas de cima até aqui
+const GUARD_NECK := 31  # the head is the rows from the top down to here
 const HERO_NECK := 53
 const HERO_EYE := Rect2(24, 40, 6, 4)
 const HERO_MOUTH := Rect2(23, 48, 5, 2)
 const SKIN := Color("f7d3ad")
 const CHARS_PER_SEC := 45.0
-const HERO_TALK := 0.5  # o protagonista responde antes de o guarda continuar
-const MUG := Vector2(282, 86)  # por cima da caneca da secretária
-const RADIO_LED := Vector2(294, 79)  # ponta da antena
+const HERO_TALK := 0.5  # you answer before the guard goes on
+const MUG := Vector2(282, 86)  # above the mug on the desk
+const RADIO_LED := Vector2(294, 79)  # tip of the antenna
 const MON_LED := Vector2(274, 92)
 
 var _idle := _box(Color.TRANSPARENT, INK)
 var _picked := _box(GLASS, LED)
 var _static_seed := 0
-var _reaction := ""  # "Hm. Okay." ou "...Right.": vai para a linha do nome, para a fala caber em 2 linhas
+var _reaction := ""  # "Hm. Okay." or "...Right." goes on the name line so the speech fits in 2 lines
 var _t := 0.0
-var _chars := 0.0  # quantas letras da fala já apareceram; negativo enquanto o protagonista ainda fala
-var _blink := {"guard": 2.0, "hero": 3.3}  # segundos até ao próximo piscar
+var _chars := 0.0  # letters of the line shown so far; negative while you're still talking
+var _blink := {"guard": 2.0, "hero": 3.3}  # seconds to the next blink
 var _guard_tex: Texture2D
 var _face := {}
 var _faces: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(GUARDS + "faces.json"))
@@ -68,7 +68,7 @@ func start(guard_name: String, lines: Array) -> void:
 
 func _ready() -> void:
 	super()
-	_speech.hide()  # o texto vai para o balão, desenhado em _draw
+	_speech.hide()  # the text goes in the bubble, drawn in _draw
 	answers.position = Vector2(4, PANEL + 3)
 	answers.size = Vector2(312, 39)
 	answers.add_theme_constant_override("separation", 0)
@@ -104,7 +104,7 @@ func _box(fill: Color, edge: Color) -> StyleBox:
 
 func _show_line(prefix: String) -> void:
 	_reaction = prefix.strip_edges()
-	_chars = -HERO_TALK * CHARS_PER_SEC if _reaction else 0.0  # depois de uma resposta, fala primeiro o protagonista
+	_chars = -HERO_TALK * CHARS_PER_SEC if _reaction else 0.0  # after an answer you speak first
 	super("")
 
 
@@ -113,7 +113,7 @@ func _button(text: String, cb: Callable) -> void:
 	var b: Button = answers.get_child(-1)
 	b.add_theme_font_override("font", FONT)
 	b.add_theme_stylebox_override("normal", _idle)
-	# Só a resposta com o foco acende; o rato muda o foco (room_view.gd).
+	# Only the focused answer lights up; the mouse moves the focus (room_view.gd).
 	b.add_theme_stylebox_override("hover", _idle)
 	for state in ["pressed", "focus", "hover_pressed"]:
 		b.add_theme_stylebox_override(state, _picked)
@@ -130,13 +130,13 @@ func _arrow(b: Button) -> void:
 			b.draw_rect(Rect2(4 + k, 3 + k, 1, 7 - 2 * k), LED)
 
 
-# A letra tem o topo das maiúsculas 7 píxeis acima da linha de base.
+# Capitals in this font sit 7 px above the baseline.
 func _stamp(x: int, y: int, text: String, col: Color) -> void:
 	draw_string(FONT, Vector2(x, y + 7), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, col)
 
 
 func width(text: String) -> int:
-	return int(FONT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x) - 1  # sem o espaço depois da última letra
+	return int(FONT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x) - 1  # minus the space after the last letter
 
 
 func _stamp_c(x0: int, x1: int, y: int, text: String, col: Color) -> void:
@@ -154,7 +154,7 @@ func _wrap(text: String) -> PackedStringArray:
 	return out
 
 
-# A figura com a cabeça 1 px abaixo enquanto expira; o olho fechado e a boca aberta por cima.
+# The figure with the head 1 px lower while breathing out, closed eye and open mouth on top.
 func _person(tex: Texture2D, at: Vector2, neck: int, period: float, eye: Rect2, lid: Color, closed: bool, mouth: Rect2, talking: bool) -> void:
 	var w := tex.get_width()
 	var bob := 1.0 if fmod(_t, period) > period * 0.55 else 0.0
@@ -169,13 +169,13 @@ func _person(tex: Texture2D, at: Vector2, neck: int, period: float, eye: Rect2, 
 
 
 func _ambient() -> void:
-	# o LED do monitor pisca ao segundo; o rádio dá dois toques de 3 em 3 segundos
+	# the monitor LED blinks every second; the radio beeps twice every 3 seconds
 	if int(_t) % 2 == 1:
 		draw_rect(Rect2(MON_LED, Vector2.ONE), SHELL[2])
 	var r := fmod(_t, 3.0)
 	if r < 0.1 or (r > 0.25 and r < 0.35):
 		draw_rect(Rect2(RADIO_LED, Vector2.ONE), RED)
-	# vapor da caneca: três fios que sobem e se desfazem
+	# steam from the mug: three wisps rising and fading
 	for k in 3:
 		var life := fmod(_t / 2.4 + k / 3.0, 1.0)
 		var y := MUG.y - floorf(life * 10.0)
@@ -186,31 +186,30 @@ func _ambient() -> void:
 func _draw() -> void:
 	draw_texture(BACKGROUND, Vector2.ZERO)
 	_ambient()
-	var guard_talks := _chars >= 0.0 and _chars < _speech.text.length() - _guard_name.length() - 2  # sem o "Frank: "
+	var guard_talks := _chars >= 0.0 and _chars < _speech.text.length() - _guard_name.length() - 2  # without the "Frank: "
 	var e: Array = _face.eye
 	var m: Array = _face.mouth
 	_person(_guard_tex, GUARD_AT, GUARD_NECK, 3.2, Rect2(e[0], e[1], e[2], e[3]), Color(_face.lid), _blink.guard < 0.0,
 			Rect2(m[0], m[1], m[2], m[3]), guard_talks)
 	_person(HERO, HERO_AT, HERO_NECK, 3.7, HERO_EYE, SKIN, _blink.hero < 0.0, HERO_MOUTH, _chars < 0.0)
-	# Estática: a conversar, o jogador não vê as câmaras.
+	# Static: while talking you can't see the cameras.
 	var rng := RandomNumberGenerator.new()
 	rng.seed = _static_seed
 	for y in SCREEN.size.y:
 		for x in SCREEN.size.x:
 			draw_rect(Rect2(SCREEN.position + Vector2i(x, y), Vector2.ONE), SHELL[rng.randi_range(0, 3)])
-	# As horas são as mesmas da vista das câmaras.
+	# Same time as on the camera view.
 	var clock: Label = owner.get_node("HUD/Monitor")._clock
 	var hm := clock.text.left(5)
-	if int(clock.text.right(2)) % 2 == 1:  # os dois pontos piscam ao segundo
+	if int(clock.text.right(2)) % 2 == 1:  # the colon blinks every second
 		hm = hm.replace(":", " ")
 	_stamp_c(10, 44, 11, hm, LED)
-	# Suspeita
 	var inner := Rect2i(SUSP.position + Vector2i(4, 13), Vector2i(SUSP.size.x - 8, SUSP.size.y - 17))
 	var fill := int(round(inner.size.x * owner.suspicion / 100.0))
 	if fill > 0:
 		draw_rect(Rect2(inner.position, Vector2(fill, inner.size.y)), RED)
 	_stamp_c(SUSP.position.x + 3, SUSP.end.x - 4, SUSP.position.y + 14, "%d%%" % int(owner.suspicion), PAPER[3])
-	# Balão do guarda: nome em cima, fala por baixo. Enquanto o protagonista responde, ainda não há balão.
+	# Guard's bubble: name on top, line below. No bubble yet while you're answering.
 	if _chars < 0.0:
 		return
 	var parts := _speech.text.split(": ", true, 1)
@@ -229,7 +228,7 @@ func _draw() -> void:
 	draw_rect(Rect2i(x0 + 1, y0, x1 - x0 - 1, y1 - y0 + 1), INK)
 	draw_rect(Rect2i(x0, y0 + 1, x1 - x0 + 1, y1 - y0 - 1), INK)
 	draw_rect(Rect2i(x0 + 1, y0 + 1, x1 - x0 - 1, y1 - y0 - 1), PAPER[3])
-	# A ponta encolhe quando o balão cresce, para não tocar no boné.
+	# The tail shrinks as the bubble grows, so it never touches the cap.
 	var tail := clampi(CAP_TOP - 2 - y1, 0, 5)
 	for i in tail:
 		var hw := tail - 1 - i

@@ -1,48 +1,48 @@
 extends Node2D
-# Regras do jogo. O mapa vem da cena do nível (levels/*.tscn).
+# The game rules. Each level's map comes from its scene in levels/.
 
 const TILE := 16
-const ROOM := Vector2i(30, 17)  # tamanho de um bloco em tiles = 480x272 px; o ecrã tem 480x270 (4x exato em 1080p), corta 1 px de parede em cima e em baixo
-# O mapa: cada cena em levels/ herda main.tscn, pinta o TileMapLayer "Walls" (tiles com colisão = parede)
-# e preenche isto (mais Pieces, Guards, Reserve e a posição do Accomplice).
+const ROOM := Vector2i(30, 17)  # 30x17 tiles is 480x272 px. The screen is 270 tall, so we lose 1 px of wall top and bottom.
+# Each scene in levels/ inherits main.tscn, paints its walls on the "Walls" TileMapLayer
+# and fills in these fields, plus the pieces, the guards and where the partner starts.
 @export var grid := Vector2i(1, 1)
-@export var exit := Vector2i.ZERO  # saída de serviço (tile global)
-@export var security_door := Vector2i.ZERO  # porta da sala de segurança (tile junto a uma parede de baixo)
-@export var entrance := Vector2i.ZERO  # entrada principal: por onde chegam os reforços
-@export var room_names: Dictionary = {}  # bloco -> nome da sala (no mapa e no HUD); opcional
-var markers := true  # EXIT, ENTRANCE e SECURITY por cima do mapa; o monitor desliga-os, porque o museu já os tem desenhados
+@export var exit := Vector2i.ZERO  # the service door, in tiles
+@export var security_door := Vector2i.ZERO  # against a bottom wall
+@export var entrance := Vector2i.ZERO  # reinforcements come in here
+@export var room_names: Dictionary = {}
+var markers := true  # the EXIT, ENTRANCE and SECURITY labels; the monitor turns them off since the museum art already has them
 const EXIT_REACH := 12.0
 const STEAL_REACH := 18.0
-const WARN_DIST := 120.0  # guarda a esta distância (e no mesmo bloco ou num ligado por porta) -> aviso
+const WARN_DIST := 120.0
 
-# Sala de segurança. ponytail: valores a afinar a jogar
-const KNOCK_TIME := 3.0  # "knock, knock" -> o guarda entra
-const IGNORE_RATE := 3.0  # suspeita/s com um guarda à espera e o jogador nas câmaras
-const TALK_RATE := 7.0  # suspeita/s extra enquanto guia o cúmplice ("fala sozinho")
-const DOOR_GRACE := 2.0  # segundos depois de o guarda entrar em que ainda não estranha nada
-const VISIT_EVERY := Vector2(30, 55)  # segundos entre visitas de rotina
+# Security room. These numbers are still eyeballed, they need tuning by playing.
+const KNOCK_TIME := 3.0
+const IGNORE_RATE := 3.0  # suspicion per second while you leave the guard waiting
+const TALK_RATE := 7.0  # and this on top if you keep moving your partner in front of them
+const DOOR_GRACE := 2.0  # how long the guard takes to find anything odd
+const VISIT_EVERY := Vector2(30, 55)
 const DOORMAN_VISITS := 0.7
 const WHERE_RIGHT := -5.0
 const WHERE_WRONG := 15.0
 
-# Alerta. ponytail: valores a afinar a jogar
+# Alert. Eyeballed too.
 const DISCOVERY_SUSPICION := 5.0
-const ALERT_SPEED := 0.15  # +15% velocidade por nível de alerta
-const ALERT_SIGHT := 0.10  # +10% alcance da lanterna por nível
-const ALERT_PAUSE := 0.30  # pausas mais curtas
-const ALERT_FLOOR := 0.5  # cada descoberta deixa este mínimo para sempre
-const CALM_TIME := 30.0  # segundos sem incidentes até o alerta começar a descer
-const ALERT_DECAY := 0.02  # nível/s a descer depois disso
+const ALERT_SPEED := 0.15  # +15% speed per level
+const ALERT_SIGHT := 0.10  # +10% flashlight reach
+const ALERT_PAUSE := 0.30
+const ALERT_FLOOR := 0.5  # once a theft is found, the alert never drops below this
+const CALM_TIME := 30.0  # quiet seconds before it starts going down
+const ALERT_DECAY := 0.02
 
-var solid := {}  # Vector2i (tile global) -> true; lido dos tiles com colisão
-var rooms: Array[Vector2i] = []  # blocos que são salas (têm chão pintado), por ordem de leitura = nº da câmara
-var door_mid := {}  # [bloco, bloco] -> meio da abertura, em píxeis do mundo
-var doors: Array = []  # [bloco, bloco], o 1º à esquerda/acima: deduzidas das aberturas pintadas entre blocos
+var solid := {}  # tiles with collision
+var rooms: Array[Vector2i] = []  # the camera number is the order they show up in
+var door_mid := {}  # middle of each door opening, in pixels
+var doors: Array = []  # the first block of each pair is the left or top one
 var astar := AStarGrid2D.new()
-var room_guard: Node2D = null  # guarda à porta ou dentro da sala de segurança
-var room_phase := ""  # "" | "knock" | "waiting" | "talking"
+var room_guard: Node2D = null  # whoever is at the door or already inside
+var room_phase := ""
 var suspicion := 0.0
-var guiding := false  # o cúmplice foi mexido pelo jogador no último frame
+var guiding := false  # the player moved the partner this frame
 var questions: Array = (JSON.parse_string(FileAccess.get_file_as_string("res://dialogue.json")) as Dictionary).questions
 var alert := 0.0
 var discoveries := 0
@@ -53,7 +53,7 @@ var _door_queue: Array[Node2D] = []
 var _visit_t := randf_range(VISIT_EVERY.x, VISIT_EVERY.y)
 var danger := false
 var over := false
-var elapsed := 0.0  # tempo da noite, para o balanço do fim
+var elapsed := 0.0  # shown in the end-of-night summary
 var active_room := Vector2i.ZERO:
 	set(r):
 		active_room = r
@@ -61,23 +61,23 @@ var active_room := Vector2i.ZERO:
 		$HUD/Cam.text = "%s   [Tab] map  [L] list  [WASD] move  [E] steal  [Click] guard" % cam_label(r)
 		$HUD/Radio.hide()
 
-@export var objective_count := 3  # a dificuldade escolhida manda mais do que isto
-# apart: quantas portas, no mínimo, entre as salas de duas peças-alvo (1 = salas diferentes).
-# Os quatro níveis do GDD: o mesmo museu e a mesma IA, com mais ou menos peças, guardas e pressão.
-# Afinados com os ladrões automáticos (python3 dev/tournament.py --difficulty=...).
+@export var objective_count := 3  # the chosen difficulty overrides this
+# apart is the minimum number of doors between the rooms of two listed pieces (1 just means different rooms).
+# Same museum and same AI every time. Only the number of pieces, guards and pressure changes.
+# The numbers came out of the thief bot tournaments (python3 dev/tournament.py --difficulty=...).
 const DIFFICULTIES := {
 	"Like Taking Candy from a Baby": {"pieces": 1, "apart": 0, "guards": 4, "reserve": 0, "speed": 0.8, "sight": 0.85, "notice": 0.3},
 	"Just Another Tuesday": {"pieces": 2, "apart": 1, "guards": 5, "reserve": 1, "speed": 0.9, "sight": 0.9, "notice": 0.2},
 	"High Risk, High Reward": {"pieces": 3, "apart": 2, "guards": 5, "reserve": 1, "speed": 0.9, "sight": 0.9, "notice": 0.1},
 	"You're Gonna Need a Lawyer": {"pieces": 3, "apart": 2, "guards": 6, "reserve": 2, "speed": 1.0, "sight": 1.0, "notice": 0.0},
 }
-const LEAVE_FIRST := ["Pearl", "Walt", "Marge", "Gus"]  # com menos guardas, estes ficam em casa
-static var picked := ""  # a escolha do jogador: sobrevive ao [R]
-static var titled := false  # o título só aparece ao abrir o jogo e com [Esc] no fim da noite
-var difficulty := ""  # vazio: a cena tal como está (testes e laboratório)
-@export var smart_guards := false  # false: patrulhas fixas (mapa tutorial); true: decide o guard_brain.gd
+const LEAVE_FIRST := ["Pearl", "Walt", "Marge", "Gus"]  # with fewer guards, these stay home
+static var picked := ""  # survives pressing [R]
+static var titled := false  # only when the game opens, or [Esc] at the end of the night
+var difficulty := ""  # empty in tests and in the AI lab
+@export var smart_guards := false  # false on the tutorial map, which has fixed patrols
 var brain: RefCounted = null
-var on_caught := Callable()  # laboratório da IA: conta a captura em vez de acabar o jogo
+var on_caught := Callable()  # the AI lab counts the catch instead of ending the night
 
 var targets: Array[Node2D] = []
 
@@ -111,7 +111,7 @@ func _ready() -> void:
 		_scale_guards(level.speed, level.sight, level.notice)
 
 
-# Peças ao calhas, mas espalhadas: a noite obriga a atravessar o museu.
+# Random pieces, but spread out, so you have to cross the museum.
 func _pick_targets(apart: int) -> Array:
 	var pool := $Pieces.get_children()
 	var count := mini(objective_count, pool.size())
@@ -124,10 +124,10 @@ func _pick_targets(apart: int) -> Array:
 				chosen.append(p)
 		if chosen.size() == count:
 			return chosen
-	return _pick_targets(apart - 1)  # o museu não deixa: aceita peças mais perto
+	return _pick_targets(apart - 1)  # no pieces that far apart, settle for closer ones
 
 
-# Portas a atravessar desde a sala `start` até cada uma das outras.
+# How many doors from room `start` to every other room.
 func room_hops(start: Vector2i) -> Dictionary:
 	var dist := {start: 0}
 	var todo: Array[Vector2i] = [start]
@@ -165,11 +165,11 @@ func _scale_guards(speed: float, sight: float, notice: float) -> void:
 		g.view_range *= sight
 
 
-# O título (só no monitor) e a escolha da noite aparecem por cima do jogo parado; a escolha recomeça a noite.
+# The title and the night picker show up over the paused game. Picking restarts the night.
 func _pick_difficulty() -> void:
 	get_tree().paused = true
 	var monitor := get_node_or_null("HUD/Monitor")
-	if monitor and monitor.has_method("pick_difficulty"):  # no museu, a escolha é feita no próprio monitor
+	if monitor and monitor.has_method("pick_difficulty"):  # in the museum the monitor asks itself
 		var start := func(name: String):
 			picked = name
 			get_tree().paused = false
@@ -231,17 +231,15 @@ func tile_center(t: Vector2i) -> Vector2:
 	return (Vector2(t) + Vector2(0.5, 0.5)) * TILE
 
 
-# Caminho (centros de tiles) que contorna paredes e expositores.
 func path_to(from: Vector2, to: Vector2i) -> PackedVector2Array:
 	return astar.get_point_path(tile_of(from), to)
 
 
-# Um guarda chegou à porta da sala de segurança.
 func guard_at_door(g: Node2D) -> void:
 	if room_guard and g.reason == "visit":
-		g.return_to_patrol()  # visita de rotina: já está alguém lá dentro, segue caminho
+		g.return_to_patrol()  # just a routine round and the room's taken
 	elif room_guard:
-		# Um roubo descoberto ou uma chamada pelo rádio não se perdem: espera à porta pela vez dele.
+		# If they're here about a theft or were called on the radio, they wait at the door for their turn.
 		g.enter_room()
 		_door_queue.append(g)
 	else:
@@ -259,7 +257,7 @@ func guard_leaves() -> void:
 		guard_at_door(_door_queue.pop_front())
 
 
-# --- Rádio: clicar num guarda visível na câmara ativa e chamá-lo à sala. Um de cada vez.
+# Radio: click a guard on the camera you're watching and they come to the room. One at a time.
 var radio_pick: Node2D = null
 const GUARD_CLICK := Rect2(-12, -38, 24, 48)
 
@@ -275,7 +273,7 @@ func can_call(g: Node2D) -> bool:
 func guard_at_screen(screen: Vector2) -> Node2D:
 	var world := get_canvas_transform().affine_inverse() * screen
 	for g: Node2D in $Guards.get_children():
-		# O boneco inteiro, da cabeça aos pés (a origem do guarda está nos pés).
+		# A guard's origin is at their feet, so count the whole sprite upwards.
 		if g.visible and room_of(g.global_position) == active_room and GUARD_CLICK.has_point(world - g.global_position):
 			return g
 	return null
@@ -294,11 +292,10 @@ func pick_radio(g: Node2D, screen: Vector2) -> void:
 func call_radio() -> void:
 	if radio_pick and can_call(radio_pick):
 		radio_pick.go_to_room("radio")
-		_visit_t = randf_range(VISIT_EVERY.x, VISIT_EVERY.y)  # a chamada conta como a visita de rotina: o jogador escolhe quando
+		_visit_t = randf_range(VISIT_EVERY.x, VISIT_EVERY.y)  # the call counts as the routine visit, so you pick the time
 	$HUD/Radio.hide()
 
 
-# Um guarda iluminou um expositor vazio.
 func discover(p: Node2D, g: Node2D) -> void:
 	p.discovered = true
 	discoveries += 1
@@ -310,7 +307,7 @@ func discover(p: Node2D, g: Node2D) -> void:
 	news("%s noticed: %s is missing!" % [g.guard_name, p.title])
 	g.found_piece = p.title
 	if g.heading_to_room():
-		g.reason = "discovery"  # já ia à sala: agora é para falar disto
+		g.reason = "discovery"  # they were coming anyway, now it's to talk about this
 	elif g.state != g.State.IN_ROOM:
 		g.go_to_room("discovery")
 	var reserve := $Reserve.get_children()
@@ -343,10 +340,10 @@ func turn_around() -> void:
 func end_talk() -> void:
 	room_view.hide()
 	guard_leaves()
-	active_room = room_of(accomplice.global_position)  # volta à câmara do cúmplice
+	active_room = room_of(accomplice.global_position)
 
 
-# 1 pergunta do motivo da visita + 1 "onde está X?" (estado real do museu) ou conversa.
+# One question about why they're here, then either where someone is (for real, from the museum's state) or small talk.
 func conversation(g: Node2D) -> Array:
 	var lines := []
 	var own := _lines(g.reason, g)
@@ -354,7 +351,7 @@ func conversation(g: Node2D) -> Array:
 		own = _lines("visit", g)
 	lines.append(_fill(own.pick_random(), g))
 	if g.reason == "radio":
-		return lines  # foi chamado: só quer saber o que se passa
+		return lines  # they were called, they just want to know what's going on
 	var others := $Guards.get_children().filter(func(o): return o != g and o.visible)
 	if others and randf() < 0.6:
 		lines.append(where_is(others.pick_random()))
@@ -363,7 +360,7 @@ func conversation(g: Node2D) -> Array:
 	return lines
 
 
-# As falas marcadas com "role" só saem desse tipo de guarda.
+# Lines tagged with "role" only come from that kind of guard.
 func _lines(why: String, g: Node2D) -> Array:
 	return questions.filter(func(q): return q.reason == why and q.get("role", g.role) == g.role)
 
@@ -382,7 +379,6 @@ func _fill(q: Dictionary, g: Node2D) -> Dictionary:
 	return {"text": q.text.format({"piece": g.found_piece}), "answers": q.answers}
 
 
-# Mesmo bloco ou blocos com porta entre eles.
 func linked(a: Vector2i, b: Vector2i) -> bool:
 	return a == b or [a, b] in doors or [b, a] in doors
 
@@ -419,14 +415,14 @@ func _physics_process(delta: float) -> void:
 	$HUD/Door.text = door.get(room_phase, "")
 
 
-# Visita de rotina: um guarda a patrulhar vai à sala, se ninguém já lá estiver ou a caminho.
+# Routine visit: a guard on his round drops by the room, if nobody's there or on the way.
 func send_visit() -> void:
 	var gs := $Guards.get_children()
 	if room_guard or gs.any(func(g): return g.heading_to_room()):
 		return
 	var free := gs.filter(func(g): return g.state == g.State.PATROL or g.goal >= 0)
 	if free:
-		# O doorman está de olho na sala: é quase sempre ele a passar por lá.
+		# The doorman keeps an eye on the room, so it's nearly always them.
 		var posted := free.filter(func(g): return g.role == "doorman")
 		(posted if posted and randf() < DOORMAN_VISITS else free).pick_random().go_to_room("visit")
 
@@ -453,7 +449,7 @@ func _process(_delta: float) -> void:
 					and g.global_position.distance_to(accomplice.global_position) < WARN_DIST:
 				danger = true
 	var blink := danger and Time.get_ticks_msec() % 500 < 300
-	# Com o mapa aberto, o aviso é o bloco vermelho; virado para o guarda, o jogador está cego.
+	# With the map open the warning is the red block. Turned to the guard, you can't see the cameras.
 	$HUD/Warn.visible = blink and not map.visible and room_phase != "talking"
 	$HUD/Warn.text = "! GUARD NEAR %s" % cam_label(room_of(accomplice.global_position))
 	map.blink = blink
@@ -479,7 +475,7 @@ func cam_number(r: Vector2i) -> int:
 	return rooms.find(r) + 1
 
 
-# Com um guarda na sala (à porta ou dentro), ele ouve o alerta pelo rádio: apanham os dois.
+# If a guard is with you, they hear the alert on the radio and you're both caught.
 func caught() -> void:
 	if on_caught.is_valid():
 		on_caught.call()
@@ -496,11 +492,11 @@ func _end(text: String) -> void:
 	map.hide()
 	room_view.hide()
 	$HUD/Radio.hide()
-	active_room = room_of(accomplice.global_position)  # mostra onde foi apanhado
+	active_room = room_of(accomplice.global_position)  # so you see where your partner got caught
 	$HUD/Msg.text = text + "\n[R] restart   [D] difficulty   [Esc] title"
 
 
-# Uma tecla largada noutro separador nunca chega cá: sem isto, o cúmplice continuava a andar.
+# If you let go of a key in another tab the game never finds out, and the partner kept walking on their own.
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		for a in InputMap.get_actions():
@@ -532,7 +528,7 @@ func _unhandled_input(e: InputEvent) -> void:
 
 func _read_walls() -> void:
 	var walls: TileMapLayer = $Walls
-	# Parede = tile com colisão. Tile por pintar (blocos vazios entre salas) também conta como parede.
+	# Tiles with collision are walls. So are the unpainted ones between rooms.
 	for x in grid.x * ROOM.x:
 		for y in grid.y * ROOM.y:
 			var t := Vector2i(x, y)
@@ -542,14 +538,14 @@ func _read_walls() -> void:
 			elif not Vector2i(x / ROOM.x, y / ROOM.y) in rooms:
 				rooms.append(Vector2i(x / ROOM.x, y / ROOM.y))
 	rooms.sort_custom(func(a, b): return a.y < b.y or (a.y == b.y and a.x < b.x))
-	# Porta = algum par de tiles livres frente a frente na parede dupla entre dois blocos.
+	# There's a door wherever two free tiles face each other across the double wall between two blocks.
 	for a in rooms:
 		for step in [Vector2i.RIGHT, Vector2i.DOWN]:
 			var b: Vector2i = a + step
 			if not b in rooms:
 				continue
-			var along := Vector2i(step.y, step.x)  # ao longo da parede
-			var first: Vector2i = b * ROOM  # primeiro tile do bloco b junto à parede
+			var along := Vector2i(step.y, step.x)
+			var first: Vector2i = b * ROOM  # first tile of block b next to the wall
 			var gap := []
 			for k in (ROOM.y if step == Vector2i.RIGHT else ROOM.x):
 				var t: Vector2i = first + along * k
@@ -557,15 +553,14 @@ func _read_walls() -> void:
 					gap.append(k)
 			if not gap.is_empty():
 				doors.append([a, b])
-				# o meio da abertura, em cima da linha que separa os dois blocos
 				door_mid[[a, b]] = Vector2(first * TILE) + Vector2(along) * (gap[0] + gap[-1] + 1) * TILE / 2.0
 
 
 func _build_nav() -> void:
 	astar.region = Rect2i(Vector2i.ZERO, grid * ROOM)
 	astar.cell_size = Vector2(TILE, TILE)
-	astar.offset = Vector2(TILE, TILE) / 2  # pontos no centro dos tiles
-	astar.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES  # nunca corta esquinas
+	astar.offset = Vector2(TILE, TILE) / 2
+	astar.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES  # never cuts corners
 	astar.update()
 	for t: Vector2i in solid:
 		astar.set_point_solid(t)

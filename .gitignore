@@ -2,9 +2,9 @@
 .godot/
 /android/
 
-# Exportações (web, etc.)
+# Exports (web, etc.)
 build/*
 !build/.gdignore
 
-# Cache do Python (tools/, art/concepts/src/)
+# Python cache (tools/, art/concepts/src/)
 __pycache__/

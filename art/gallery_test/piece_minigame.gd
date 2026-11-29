@@ -1,16 +1,16 @@
 extends "res://art/gallery_test/piece_lit.gd"
-# Teste dos mini-jogos na sala: a peça não sai numa barra de 1,75 s, joga-se ali, à vista da câmara.
-#   canvas: cortar a tela pela moldura com a lâmina        safe: rodar o disco do cofre até ao click, três vezes
-#   carry:  escultura pesada e instável, levada nos braços  glass: três cortes no vidro da redoma, no tempo certo
-#   swap:   trocar o ovo pelo saco de areia sem o sensor dar por isso
-#   alarm:  vitrine com alarme; quem o desliga é o jogador, na consola ([C]), com o código escondido nas câmaras
-# Falhar faz barulho (o guarda mais perto vem ver); [Q] larga a meio e o que já está feito fica.
+# Mini-games in the room: instead of a 1.75 s bar, you play the theft right there on camera.
+#   canvas: cut the canvas out of its frame with the blade      safe: turn the dial until it clicks, three times
+#   carry:  heavy, wobbly sculpture carried in your arms        glass: three cuts in the glass dome, timed right
+#   swap:   swap the egg for the sandbag without the sensor noticing
+#   alarm:  alarmed case; you switch it off at the console ([C]) with a code hidden somewhere on the cameras
+# Failing makes noise (the nearest guard comes to look). [Q] lets go halfway and keeps what's done.
 
 @export_enum("canvas", "safe", "carry", "glass", "swap", "alarm") var kind := "canvas"
 @export var canvas: Texture2D
-@export var stand := Vector2.ZERO  # onde o cúmplice fica a jogar, a partir da peça
-@export var bag := Vector2.ZERO  # swap: onde está o saco de areia, a partir da peça
-@export var note_at := Vector2.ZERO  # alarm: o papel com o código, em coordenadas do mundo
+@export var stand := Vector2.ZERO  # where your partner stands to play, relative to the piece
+@export var bag := Vector2.ZERO  # swap: where the sandbag is, relative to the piece
+@export var note_at := Vector2.ZERO  # alarm: the note with the code, in world coordinates
 
 const G := preload("res://guard.gd")
 const LIT := Color("7fe08a")
@@ -23,7 +23,7 @@ const LINEN := [Color("dcd2b8"), Color("c9bea3")]
 const GOLD := [Color("f4dc80"), Color("9a6f22")]
 const GLASS := Color(0.78, 0.92, 0.96, 0.55)
 const GLASS_HI := Color(0.95, 1.0, 1.0, 0.85)
-const PEDESTAL := 21  # linhas do pedestal no fundo da arte de cada peça
+const PEDESTAL := 21  # plinth lines at the bottom of each piece's art
 const SHOUT := 1.2
 const SFX := {
 	"tick": preload("res://audio/mg_tick.wav"), "click": preload("res://audio/mg_click.wav"),
@@ -32,19 +32,17 @@ const SFX := {
 	"pop": preload("res://audio/mg_pop.wav"), "beep": preload("res://audio/mg_beep.wav"),
 	"key": preload("res://audio/mg_key.wav"), "vault": preload("res://audio/mg_vault.wav"),
 }
-const SACK := [".kkkkkkkkkk.", "kcccccccccck", "kcccccccccCk", "kCcccccccCCk", ".kkkkkkkkkk."]  # saco de areia deitado
+const SACK := [".kkkkkkkkkk.", "kcccccccccck", "kcccccccccCk", "kCcccccccCCk", ".kkkkkkkkkk."]  # sandbag lying down
 const SACK_COL := {"k": Color("15131e"), "c": Color("d8b77a"), "C": Color("a3804a"), "t": Color("9a6f22")}
-# algarismos de 3x5 para o papel do código no quadro de cortiça
+# 3x5 digits for the code note on the corkboard
 const DIGITS := ["111101101101111", "010110010010111", "111001111100111", "111001111001111", "101101111001001",
 		"111100111001111", "111100111101111", "111001001001001", "111101111101111", "111101111001111"]
 
-# canvas
-const CANVAS := Rect2i(-13, -42, 26, 18)  # a tela por dentro da moldura da parede
+const CANVAS := Rect2i(-13, -42, 26, 18)  # the canvas inside the frame on the wall
 const CUT_SPEED := 14.0  # px/s
-const SLIP := 0.3  # segundos a forçar a lâmina para o lado errado até rasgar
-# safe
-const DIAL := Vector2(0, -40)  # o disco, no meio da porta redonda (o centro da porta em art/concepts/src/vault.py)
-# a porta, desenhada como em vault_door() de art/concepts/src/vault.py, para a poder rodar e abrir
+const SLIP := 0.3  # seconds pushing the blade the wrong way before it tears
+const DIAL := Vector2(0, -40)  # the dial, in the middle of the round door (door centre as in art/concepts/src/vault.py)
+# the door, drawn like vault_door() in art/concepts/src/vault.py so it can turn and swing open
 const VAULT_R := 21
 const STEEL := [Color("b8bcc6"), Color("8a8f9c"), Color("5c606c"), Color("3a3d47")]  # steel2, steel, steel3, steel4
 const GOLD_D := Color("d9ab3e")
@@ -53,24 +51,21 @@ const GOLD_3 := Color("9a6f22")
 const GOLD_4 := Color("5f4216")
 const VAULT_IN := [Color("1f1d26"), Color("16151c")]
 const CUSHION := Color("6e1424")
-const SPIN_TIME := 0.6  # a roda dá meia volta
-const SWING_TIME := 0.9  # e a porta abre
-const SWING_MAX := 1.36  # 78 graus: fica aberta de lado
+const SPIN_TIME := 0.6  # the wheel turns half a turn
+const SWING_TIME := 0.9  # then the door opens
+const SWING_MAX := 1.36  # 78 degrees, open to the side
 const NUMBERS := 20
-const TURN := 0.16  # segundos por número com A/D carregado
-# carry
+const TURN := 0.16  # seconds per number while holding A/D
 const CARRY_SPEED := 0.55
-const SWAY_K := 36.0  # mola da inclinação (1/s²)
+const SWAY_K := 36.0  # tilt spring (1/s²)
 const SWAY_DAMP := 2.4
-const SWAY_KICK := 0.15  # quanto um arranque, uma paragem ou uma volta empurram a escultura
-const SWAY_FALL := 2.6  # px de inclinação: cai (um zigue-zague no ritmo dela chega a 2,9; uma volta só, a 1,6)
-# glass
-const GLASS_C := Vector2(0, -21)  # o centro do círculo na redoma
+const SWAY_KICK := 0.15  # how much starting, stopping or turning pushes the sculpture
+const SWAY_FALL := 2.6  # tilt in px before it falls (zigzagging in its rhythm gets to 2.9, a single turn to 1.6)
+const GLASS_C := Vector2(0, -21)  # centre of the circle on the dome
 const GLASS_R := 5.0
-const GLASS_REV := 1.4  # segundos por volta da lâmina
-const GLASS_WIN := 0.7  # parte de cada terço que conta como acerto
-# swap
-const SWAP_TIME := 2.5  # segundos de E carregado com a agulha no verde
+const GLASS_REV := 1.4  # seconds per blade lap
+const GLASS_WIN := 0.7  # how much of each third counts as a hit
+const SWAP_TIME := 2.5  # seconds holding E with the needle in the green
 const NEEDLE_MAX := 5.5
 const NEEDLE_GREEN := 2.0
 const NEEDLE_JITTER := 80.0
@@ -79,34 +74,28 @@ const NEEDLE_PUSH := 7.0
 var _shout := ""
 var _shout_t := 0.0
 var _sfx := AudioStreamPlayer.new()
-var _held := Node2D.new()  # o que vai nos braços do cúmplice (escultura ou saco), por cima dele
-# canvas
+var _held := Node2D.new()  # what your partner carries (sculpture or sandbag), drawn on top
 var _path: Array[Vector2i] = []
 var _dirs: Array[Vector2] = []
 var _cut := 0.0
 var _slip := 0.0
-# safe
 var _combo: Array[int] = []
 var _dial := 0
 var _open := 0
 var _turn_t := 0.0
-var _anim := -1.0  # segundos desde que abriu; -1 = fechado
+var _anim := -1.0  # seconds since it opened; -1 while closed
 var _latches := {}
-# carry
-var loose := false  # caiu ou foi pousada fora do pedestal
+var loose := false  # dropped, or put down off the plinth
 var _drop := Vector2.ZERO
 var _sway := 0.0
 var _sway_v := 0.0
 var _last_v := Vector2.ZERO
-# glass
-var _blade := 0.0  # 0..1, uma volta
+var _blade := 0.0  # 0..1, one lap
 var _hits := 0
-# swap
 var _bag_taken := false
 var _needle := 0.0
 var _needle_v := 0.0
 var _swap := 0.0
-# alarm
 var code := ""
 var armed := true
 
@@ -119,7 +108,7 @@ func _ready() -> void:
 	_held.draw.connect(_draw_held)
 	add_child(_held)
 	if kind in ["canvas", "safe"]:
-		collision_layer = 0  # está na parede: não há expositor no chão
+		collision_layer = 0  # it hangs on the wall, there's no case on the floor
 	var w := CANVAS.size.x
 	var h := CANVAS.size.y
 	for i in w:
@@ -152,7 +141,7 @@ func _acc() -> Node2D:
 
 
 func _sound(name: String, at := global_position) -> void:
-	if owner.room_of(at) == owner.active_room and not owner.map.visible:  # só se ouve pela câmara dessa sala
+	if owner.room_of(at) == owner.active_room and not owner.map.visible:  # only heard through that room's camera
 		_sfx.stream = SFX[name]
 		_sfx.play()
 
@@ -165,7 +154,7 @@ func _fail(what: String, sound: String, at := Vector2.INF) -> void:
 	owner.noise(at)
 
 
-# ---------- o que o cúmplice e o main.gd de teste perguntam ----------
+# What the partner and main.gd ask for.
 
 func is_mini() -> bool:
 	return kind in ["canvas", "safe", "glass", "swap"]
@@ -182,7 +171,7 @@ func reach_points() -> Array:
 	return pts
 
 
-# E perto da peça. Devolve true se começa um mini-jogo (ou o roubo normal, no alarme desligado).
+# E near the piece. Returns true if a mini-game starts (or a plain theft, if the alarm's off).
 func begin(acc: Node2D) -> bool:
 	match kind:
 		"carry":
@@ -211,7 +200,7 @@ func begin(acc: Node2D) -> bool:
 	return true
 
 
-# Um passo do mini-jogo; devolve true quando a peça sai.
+# One step of the mini-game; true once the piece is out.
 func play(delta: float) -> bool:
 	var dir := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	if dir != Vector2.ZERO or Input.is_action_pressed("interact"):
@@ -267,7 +256,7 @@ func _play_safe(delta: float, dir: Vector2) -> bool:
 func _play_glass(delta: float) -> bool:
 	_blade = fmod(_blade + delta / GLASS_REV, 1.0)
 	if Input.is_action_just_pressed("interact"):
-		var into := _blade * 3.0 - _hits  # 0..1 dentro do terço que falta cortar
+		var into := _blade * 3.0 - _hits  # 0..1 through the third still to cut
 		if into >= (1.0 - GLASS_WIN) / 2.0 and into <= (1.0 + GLASS_WIN) / 2.0:
 			_hits += 1
 			_sound("key")
@@ -279,7 +268,7 @@ func _play_glass(delta: float) -> bool:
 
 
 func _play_swap(delta: float, dir: Vector2) -> bool:
-	if Input.is_action_pressed("interact"):  # a mexer no ovo e no saco: o sensor sente tudo
+	if Input.is_action_pressed("interact"):  # touching the egg or the bag, the sensor feels everything
 		_needle_v += (randf_range(-1.0, 1.0) * NEEDLE_JITTER - _needle_v * 1.5) * delta
 		_needle += (_needle_v + dir.x * NEEDLE_PUSH) * delta
 		if absf(_needle) <= NEEDLE_GREEN:
@@ -289,15 +278,15 @@ func _play_swap(delta: float, dir: Vector2) -> bool:
 			_needle = 0.0
 			_needle_v = 0.0
 			_swap = 0.0
-	# Largar o E não acalma o sensor: a agulha fica onde está e continua a fugir ao voltar a segurar.
+	# Letting go of E doesn't calm the sensor: the needle stays put and keeps drifting when you grab it again.
 	if _swap >= 1.0:
-		discovered = true  # o saco ficou no lugar do ovo: quem passa não dá pela falta
+		discovered = true  # the sandbag is where the egg was, so nobody walking past notices
 		_held.hide()
 		return true
 	return false
 
 
-# carry: a escultura balança com cada arranque, paragem e volta; se inclina demais, cai.
+# carry: the sculpture sways with every start, stop and turn, and falls if it leans too far.
 func wobble(delta: float, v: Vector2) -> bool:
 	var kick := (v - _last_v)
 	_last_v = v
@@ -318,7 +307,7 @@ func put_down(at: Vector2) -> void:
 	_acc().carrying = null
 
 
-# ---------- desenho ----------
+# Drawing.
 
 func _process(delta: float) -> void:
 	_shout_t = maxf(_shout_t - delta, 0.0)
@@ -349,7 +338,7 @@ func _draw() -> void:
 				draw_texture_rect_region(art, Rect2(_drop + Vector2(-art.get_width() / 2.0, 5 - _obj_rect().size.y), _obj_rect().size), _obj_rect())
 		"swap":
 			draw_texture(art_empty if stolen else art, _art_at(art_empty if stolen else art))
-			_draw_sack(self, bag + Vector2(-6, 0))  # a pilha ao pé do T. rex: leva-se o de cima
+			_draw_sack(self, bag + Vector2(-6, 0))  # the stack by the T. rex, you take the top one
 			_draw_sack(self, bag + Vector2(5, 0))
 			if stolen:
 				_draw_sack(self, Vector2(0, -13))
@@ -370,16 +359,16 @@ func _art_at(tex: Texture2D) -> Vector2:
 
 func _draw_canvas() -> void:
 	if stolen:
-		draw_rect(Rect2(CANVAS), SLIT)  # a moldura vazia
+		draw_rect(Rect2(CANVAS), SLIT)  # the empty frame
 		return
 	var top_done := _cut >= CANVAS.size.x
 	draw_texture(canvas, Vector2(CANVAS.position) + Vector2(0, 1 if top_done else 0))
-	if top_done:  # a tela desce 1 px: o que fica por cima é a fenda
+	if top_done:  # the canvas drops 1 px, what's left above is the slit
 		draw_rect(Rect2(CANVAS.position, Vector2(CANVAS.size.x, 1)), SLIT)
 		draw_rect(Rect2(CANVAS.position.x, CANVAS.end.y, CANVAS.size.x, 1), SLIT)
 	for i in mini(int(_cut), _path.size()):
 		draw_rect(Rect2(_path[i], Vector2.ONE), SLIT)
-	# o canto de cima à direita dobra para a frente e mostra o linho das costas
+	# the top right corner folds forward and shows the linen back
 	var fold := clampi(int((_cut - CANVAS.size.x) / 3.0), 0, 4)
 	var corner := Vector2(CANVAS.end.x - 2, CANVAS.position.y + 1)
 	for j in fold:
@@ -401,7 +390,7 @@ func _draw_dial() -> void:
 		draw_rect(Rect2((DIAL + Vector2.from_angle(a) * r).round(), Vector2.ONE), Color("d8d4ca"))
 
 
-# O cofre a abrir: a roda dá meia volta e a porta roda na dobradiça da direita, até ficar de lado.
+# The safe opening: the wheel turns half a turn and the door swings on its right hinge until it's side-on.
 func _draw_vault() -> void:
 	var r := VAULT_R
 	var spin_t := clampf(_anim / SPIN_TIME, 0.0, 1.0)
@@ -421,7 +410,7 @@ func _draw_vault() -> void:
 			var c: Color
 			if swing <= 0.0:
 				c = _door_px(dx, dy, spokes)
-			else:  # o vão: aro de aço, o escuro lá dentro e a prateleira com a almofada vazia
+			else:  # the opening: steel rim, darkness inside and the shelf with the empty cushion
 				c = STEEL[3] if d > r + 1 else STEEL[2] if d > r - 1 else VAULT_IN[1] if d > r - 4 or dy < -12 else VAULT_IN[0]
 				if d <= r - 2 and dy in [7, 8]:
 					c = STEEL[2] if dy == 7 else STEEL[3]
@@ -431,7 +420,7 @@ func _draw_vault() -> void:
 	if swing <= 0.0:
 		return
 	var cs := cos(th)
-	var xc := (r + 2) * (1.0 - cs)  # a dobradiça fica em dx = r + 2
+	var xc := (r + 2) * (1.0 - cs)  # the hinge sits at dx = r + 2
 	var thick := roundi(4.0 * sin(th))
 	for dy in range(-r - 2, r + 3):
 		var w := sqrt(maxf((r + 2) * (r + 2) - dy * dy, 0.0)) * cs
@@ -440,7 +429,7 @@ func _draw_vault() -> void:
 			var c := _door_px(roundi((x - xc) / cs), dy, spokes)
 			if c.a > 0.0:
 				_px(Vector2(x, dy), c)
-		for i in thick:  # a espessura da porta, na aresta que se solta
+		for i in thick:  # the door's thickness, on the edge that comes free
 			_px(Vector2(x0 - 1 - i, dy), STEEL[3] if i == thick - 1 else STEEL[2])
 
 
@@ -465,7 +454,7 @@ func _px(at: Vector2, c: Color) -> void:
 	draw_rect(Rect2(DIAL + at, Vector2.ONE), c)
 
 
-# A redoma: contorno de vidro por cima da peça, com o círculo a cortar à frente.
+# The dome: glass outline over the piece, with the cutting circle in front.
 func _dome_rect() -> Rect2i:
 	var top := int(8 - art.get_height()) - 3
 	return Rect2i(-12, top, 24, -13 - top)
@@ -479,11 +468,11 @@ func _draw_dome() -> void:
 	for y in range(r.position.y + 2, r.end.y):
 		draw_rect(Rect2(r.position.x, y, 1, 1), GLASS)
 		draw_rect(Rect2(r.end.x - 1, y, 1, 1), GLASS)
-	for y in range(r.position.y + 3, r.position.y + 8):  # o reflexo
+	for y in range(r.position.y + 3, r.position.y + 8):  # reflection
 		draw_rect(Rect2(r.position.x + 2, y, 1, 1), GLASS_HI)
 	if stolen:
-		return  # o disco saiu com a ventosa: fica o buraco
-	for i in _hits * 8:  # os terços já cortados
+		return  # the disc came off with the suction cup, leaving the hole
+	for i in _hits * 8:  # thirds already cut
 		draw_rect(Rect2(_circle(i / 24.0), Vector2.ONE), Color(0.2, 0.25, 0.3, 0.8))
 
 
@@ -491,11 +480,11 @@ func _circle(t: float) -> Vector2:
 	return (GLASS_C + Vector2.from_angle(-PI / 2 + TAU * t) * GLASS_R).round()
 
 
-# O código num papel amarelo no quadro de cortiça do pessoal (note_at: canto de cima à esquerda do papel).
+# The code on a yellow note on the staff corkboard (note_at: top left corner of the note).
 func _draw_note() -> void:
 	var at := note_at - global_position
 	draw_rect(Rect2(at, Vector2(17, 7)), Color("e8d77a"))
-	draw_rect(Rect2(at + Vector2(8, -1), Vector2.ONE), Color("b0383c"))  # o pionês
+	draw_rect(Rect2(at + Vector2(8, -1), Vector2.ONE), Color("b0383c"))  # drawing pin
 	for i in 4:
 		var glyph: String = DIGITS[int(code[i])]
 		for j in 15:
@@ -503,7 +492,7 @@ func _draw_note() -> void:
 				draw_rect(Rect2(at + Vector2(1 + i * 4 + j % 3, 1 + j / 3), Vector2.ONE), Color("2a2030"))
 
 
-func _draw_sack(item: CanvasItem, foot: Vector2) -> void:  # foot: o meio do fundo do saco
+func _draw_sack(item: CanvasItem, foot: Vector2) -> void:  # foot: middle of the bag's bottom
 	var at := foot + Vector2(-6, -SACK.size())
 	for y in SACK.size():
 		for x in SACK[y].length():
@@ -520,20 +509,20 @@ func _draw_held() -> void:
 		_draw_sack(_held, Vector2(9, -2))
 
 
-# Por cima da noite: letreiro, teclas, guias do mini-jogo, luzes e o que se ouve.
+# On top of the night: label, keys, mini-game guides, lights and sounds.
 func _draw_title() -> void:
 	var n := _title_node
 	var font := ThemeDB.fallback_font
 	var acc := _acc()
 	var playing: bool = acc.stealing == self and not owner.over and is_mini()
-	if kind == "safe" and _anim < SPIN_TIME:  # a marca e as luzes estão na porta: vão com ela quando abre
-		n.draw_rect(Rect2(DIAL + Vector2(0, -5), Vector2.ONE), ALARM)  # a marca fixa por cima do disco
+	if kind == "safe" and _anim < SPIN_TIME:  # the brand and lights are on the door, so they move with it when it opens
+		n.draw_rect(Rect2(DIAL + Vector2(0, -5), Vector2.ONE), ALARM)  # the brand stays above the dial
 		for i in 3:
 			n.draw_rect(Rect2(DIAL + Vector2(-6 + i * 5, -16), Vector2(2, 2)), LIT if i < _open else ALARM_DIM)
-	if kind == "alarm" and not stolen:  # a luz do alarme na frente do pedestal
+	if kind == "alarm" and not stolen:  # alarm light on the front of the plinth
 		var blink := int(Time.get_ticks_msec() / 500) % 2 == 0
 		n.draw_rect(Rect2(-1, -6, 2, 2), (ALARM if blink else ALARM_DIM) if armed else LIT)
-	if kind == "swap" and not stolen:  # o sensor de peso na frente do pedestal
+	if kind == "swap" and not stolen:  # weight sensor on the front of the plinth
 		for x in range(-5, 6):
 			var green := absf(x) <= NEEDLE_GREEN
 			n.draw_rect(Rect2(x, -4, 1, 1), (LIT_DIM if green else ALARM_DIM))
@@ -567,7 +556,7 @@ func _draw_title() -> void:
 		_keys(n, {"canvas": "[WASD] cut  [E] hold  [Q] let go", "safe": "[A][D] turn  [E] open  [Q] let go",
 				"glass": "[E] cut on the green  [Q] let go", "swap": "[E] hold  [A][D] steady  [Q] let go"}[kind])
 		if kind == "canvas":
-			for i in range(int(_cut) + 1, _path.size(), 2):  # o que falta cortar
+			for i in range(int(_cut) + 1, _path.size(), 2):  # what's left to cut
 				n.draw_rect(Rect2(_path[i], Vector2.ONE), LIT)
 			n.draw_rect(Rect2(_path[mini(int(_cut), _path.size() - 1)], Vector2.ONE), ALARM if _slip > 0.0 else Color.WHITE)
 		if kind == "safe" and _dial == _combo[_open]:
@@ -608,7 +597,7 @@ func _draw_title() -> void:
 	G.outlined(n, label_at + Vector2(-w / 2, top - (0.0 if loose else 10.0)), hint, col)
 
 
-func _keys(n: Node2D, keys: String) -> void:  # as teclas aos pés dele: por cima da peça chocavam com o nome da câmara
+func _keys(n: Node2D, keys: String) -> void:  # keys at their feet, above the piece they clashed with the camera name
 	var w := ThemeDB.fallback_font.get_string_size(keys, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
 	G.outlined(n, _acc().global_position - global_position + Vector2(-w / 2, 16), keys, OSD)
 
@@ -617,10 +606,10 @@ func disarm() -> void:
 	armed = false
 
 
-# Os ladrões automáticos não carregam em teclas: jogam um modelo de cada mini-jogo com as mesmas durações.
-# hands (0..1) é a destreza do nível. Devolve quanto tempo leva e em que instantes falha (cada falha faz barulho).
-const BOT_FALL := 0.05  # carry: quedas por segundo a andar, com destreza 0
-const BOT_TYPE := 1.5  # alarm: segundos a escrever o código, mais outro tanto com destreza 0
+# Thief bots don't press keys, they play a model of each mini-game with the same timings.
+# hands (0..1) is the bot's skill. Returns how long it takes and when it fails (each fail makes noise).
+const BOT_FALL := 0.05  # carry: falls per second while walking, at skill 0
+const BOT_TYPE := 1.5  # alarm: seconds typing the code, plus as much again at skill 0
 const BOT_WRONG_CODE := 0.25
 
 
@@ -629,26 +618,26 @@ func bot_try(hands: float) -> Dictionary:
 	var t := 0.0
 	var fails := []
 	match kind:
-		"canvas":  # o perímetro à velocidade da lâmina; nas três esquinas pode forçar para o lado errado
+		"canvas":  # the outline at blade speed; at the three corners it can push the wrong way
 			var side := _path.size() / CUT_SPEED / 3.0
 			for corner in 3:
 				t += side + 0.4 - 0.3 * hands
 				if randf() < 0.35 * slip:
 					fails.append(t)
 			t += side
-		"safe":  # roda num sentido até ouvir o click; às vezes prende o número errado
+		"safe":  # turn one way until the click; sometimes it locks the wrong number
 			for k in 3:
 				t += randi_range(1, NUMBERS - 1) * TURN + 0.5 - 0.3 * hands
 				if randf() < 0.3 * slip:
 					fails.append(t)
 					t += 0.5
-		"glass":  # espera pelo verde; falhar é esperar mais uma volta
+		"glass":  # wait for the green; missing means waiting another lap
 			for k in 3:
 				t += randf() * GLASS_REV + 0.2
 				while randf() < 0.4 * slip:
 					fails.append(t)
 					t += GLASS_REV
-		"swap":  # parte do tempo a agulha foge do verde; se sair da barra, recomeça
+		"swap":  # part of the time the needle drifts out of the green; if it leaves the bar, start over
 			var need := SWAP_TIME / (0.6 + 0.4 * hands)
 			while randf() < 0.5 * slip:
 				t += randf() * need

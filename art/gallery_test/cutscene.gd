@@ -1,6 +1,6 @@
 extends Control
-# Cutscenes: imagens paradas com texto (art/concepts/src/cutscenes.py), a 320x180 mostradas a 2x, como a sala de segurança.
-# Cada imagem é {tex, text: [linhas], clock, sfx, guard, at, pieces, music}; só tex e text são obrigatórios.
+# Cutscenes: still images with text (art/concepts/src/cutscenes.py), 320x180 shown at 2x like the security room.
+# Each image is {tex, text: [lines], clock, sfx, guard, at, pieces, music}; only tex and text are required.
 
 signal finished
 
@@ -12,23 +12,23 @@ const HINT_COL := Color("8f8a72")
 const LED := Color("7fe08a")
 const STONE := [Color("2b3244"), Color("1d2230")]
 const SHELL := [Color("1b171f"), Color("262430"), Color("34323f"), Color("4a4855")]
-const SCREEN := Rect2i(219, 61, 55, 29)  # o vidro do monitor da secretária
+const SCREEN := Rect2i(219, 61, 55, 29)  # the glass of the desk monitor
 const HINT := "[Space] next   [Esc] skip"
-const CHARS_PER_SEC := 45.0  # como as falas da sala de segurança
-const DARK := 0.25  # segundos de escuro antes de cada imagem
+const CHARS_PER_SEC := 45.0  # same speed as the security room dialogue
+const DARK := 0.25  # seconds of black before each image
 const TEXT_W := 296
-const PHOTO := Vector2(48, 57)  # as fotografias do jornal
+const PHOTO := Vector2(48, 57)  # the newspaper photos
 const PHOTO_GAP := 4
 
-var som: Node = null  # o nó de som do jogo, se houver
+var som: Node = null  # the game's sound node, if there is one
 var frames: Array = []
 var k := -1
-var _t := 0.0  # tempo na imagem; negativo enquanto está às escuras
+var _t := 0.0  # time on this image; negative while it's dark
 var _tex: Texture2D
 
 
 func _ready() -> void:
-	process_mode = PROCESS_MODE_ALWAYS  # o título corre com o jogo parado
+	process_mode = PROCESS_MODE_ALWAYS  # the title runs with the game paused
 	mouse_filter = MOUSE_FILTER_STOP
 	size = Vector2(320, 180)
 	scale = Vector2(2, 2)
@@ -71,12 +71,12 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
-# A primeira vez mostra o texto todo, a segunda passa à frente. O [R] segue para o jogo: recomeça a noite.
+# First press shows the whole text, second moves on. [R] goes through to the game and restarts the night.
 func _input(e: InputEvent) -> void:
 	if not (e is InputEventKey or e is InputEventMouseButton) or (e is InputEventKey and e.keycode == KEY_R):
 		return
 	get_viewport().set_input_as_handled()
-	if _t < 0.0 or not e.pressed or e.is_echo():  # às escuras também apanha o Enter do START SHIFT, ainda a caminho
+	if _t < 0.0 or not e.pressed or e.is_echo():  # while it's dark this also eats the Enter from START SHIFT that's still on its way
 		return
 	if e is InputEventKey and e.keycode == KEY_ESCAPE:
 		_finish()
@@ -104,7 +104,7 @@ func _draw() -> void:
 		return
 	var f: Dictionary = frames[k]
 	draw_texture(_tex, Vector2.ZERO)
-	if f.has("clock"):  # só as cenas da sala de segurança: horas e neve no monitor
+	if f.has("clock"):  # security room scenes only: clock and static on the monitor
 		var rng := RandomNumberGenerator.new()
 		rng.seed = int(_t * 12.0)
 		for y in SCREEN.size.y:

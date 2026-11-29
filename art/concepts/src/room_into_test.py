@@ -1,7 +1,7 @@
-"""Põe uma sala desenhada (ex.: egypt.py) na cena de teste, sem a reconstruir.
-Uso: python3 art/concepts/src/room_into_test.py egypt 1 1
-Só troca as células dessa sala: Walls, Decor, GalleryFloor e os objetos altos (nós <Sala>Obj<n> em GalleryOver).
-Os tiles novos juntam-se ao atlas do teste; os repetidos reaproveitam-se. Pode correr-se de novo depois de mexer no desenho."""
+"""Puts a drawn room (e.g. egypt.py) into the test scene without rebuilding it.
+Usage: python3 art/concepts/src/room_into_test.py egypt 1 1
+Only swaps that room's cells: Walls, Decor, GalleryFloor and the tall objects (<Room>Obj<n> nodes under GalleryOver).
+New tiles get added to the test atlas and repeats are reused, so it's fine to run again after changing the drawing."""
 import base64, re, struct, sys
 from pathlib import Path
 from PIL import Image
@@ -15,7 +15,7 @@ exec(compile((SRC_DIR/f'{name}.py').read_text(), sys.argv[0], 'exec'), ns)
 L, g, extra, T = ns['L'], ns['g'], ns['extra'], ns['T']
 solid = {(x, y) for y in range(17) for x in range(30) if g[y][x] == '#'} | set(extra)
 
-# as mesmas camadas que o gallery.py: chão, parede (com o que está em células sólidas) e objetos altos por cima
+# same layers as gallery.py: floor, wall (with whatever sits on solid cells) and tall objects on top
 floor_im = L['Chao'].copy(); floor_im.alpha_composite(L['Tapete'])
 wall_im = Image.new('RGBA', floor_im.size)
 for k in ('Paredes', 'Quadros', 'Sombras'): wall_im.alpha_composite(L[k])
@@ -24,7 +24,7 @@ topdown = ns.get('TOPDOWN', False)
 for y in range(17):
     for x in range(30):
         cell = L['Objetos'].crop((x*T, y*T, x*T+T, y*T+T))
-        # TOPDOWN: o objeto inteiro é objeto alto (passa-se por trás dele); a colisão fica só na base, no extra da sala
+        # TOPDOWN: the whole object is a tall object (you walk behind it); collision is only at the base, in the room's extra
         (over_im if topdown or (x, y) not in solid else wall_im).alpha_composite(cell, (x*T, y*T))
 
 OUTD = REPO/'art/gallery_test'
@@ -50,14 +50,14 @@ def tile_of(im, x, y, sol):
         new_tiles.append((known[key], c, sol))
     return known[key]
 
-# Objetos altos separados pelo desenho, não pela grelha: duas coisas só são o mesmo objeto se os píxeis
-# se tocarem (com 1 px de folga). Assim um tile pode ter metade de um objeto e metade de outro, e cada
-# um desvanece sozinho. As sombras e os brilhos soltos vão para o objeto opaco mais perto.
+# Tall objects are split by the drawing, not the grid: two things are only one object if their pixels
+# touch (with 1 px of slack). So a tile can hold half of one object and half of another, and each
+# fades on its own. Loose shadows and highlights go to the nearest opaque object.
 W_, H_ = over_im.size
 A = over_im.getchannel('A').tobytes()
 def label(seeds, ok):
     lab, q = dict(seeds), list(seeds)
-    for i, j in q:  # cresce a partir das sementes, em largura
+    for i, j in q:  # grows out from the seeds, breadth first
         for dj in (-1, 0, 1):
             for di in (-1, 0, 1):
                 n = (i+di, j+dj)
@@ -66,10 +66,10 @@ def label(seeds, ok):
     return lab
 solid_px = {(i, j) for j in range(H_) for i in range(W_) if A[j*W_+i] > 200}
 comp_of, ids = {}, iter(range(10**6))
-for p in solid_px:  # componentes opacas, ligadas também na diagonal
+for p in solid_px:  # opaque components, diagonals connect too
     if p not in comp_of:
         comp_of.update(label({p: next(ids)}, lambda n: n in solid_px))
-# a folga de 1 px: une componentes cujos píxeis distam 2 (há um píxel vazio entre eles)
+# the 1 px slack: joins components whose pixels are 2 apart (one empty pixel between them)
 parent = {k: k for k in set(comp_of.values())}
 def root(k):
     while parent[k] != k: parent[k] = parent[parent[k]]; k = parent[k]
@@ -81,10 +81,10 @@ for (i, j), k in comp_of.items():
 comp_of = {p: root(k) for p, k in comp_of.items()}
 size = {}
 for k in comp_of.values(): size[k] = size.get(k, 0) + 1
-big = {p: k for p, k in comp_of.items() if size[k] >= 12}  # menos que isto é um brilho solto: junta-se ao vizinho
+big = {p: k for p, k in comp_of.items() if size[k] >= 12}  # anything smaller is a loose highlight and joins its neighbour
 owner_px = label(big, lambda n: A[n[1]*W_+n[0]] > 0)
 src = over_im.load()
-pieces = {}  # componente -> imagem só com os píxeis dela
+pieces = {}  # component -> image with only its pixels
 for p, k in owner_px.items():
     if k not in pieces: pieces[k] = Image.new('RGBA', over_im.size)
     pieces[k].putpixel(p, src[p])
@@ -115,9 +115,9 @@ for (ax, ay), _, sol in new_tiles:
     if sol: lines.append(f'{ax}:{ay}/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)')
 gal_body = gal_body + ('\n' + '\n'.join(lines) if lines else '')
 (OUTD/'tiles.tres').write_text(head + '[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_gal"]' + gal_body + '\n\n[resource]' + tail)
-print('tiles novos', len(new_tiles), 'atlas', atlas_im.size)
+print('new tiles', len(new_tiles), 'atlas', atlas_im.size)
 
-# ---------- cena ----------
+# Scene.
 def dec(b):
     raw = base64.b64decode(b); out = {}
     for i in range(2, len(raw), 12):
@@ -143,7 +143,7 @@ patch(r'\[node name="Walls"[^\n]*\n', wall_cells)
 patch(r'\[node name="Decor"[^\n]*\nz_index = -1\n', {})
 patch(r'\[node name="GalleryFloor"[^\n]*\nz_index = -2\n', floor_cells)
 
-# objetos altos: cada um na sua camada, para desvanecer sozinho quando tapa alguém
+# tall objects: each on its own layer so it fades on its own when it covers someone
 prefix = name.capitalize() + 'Obj'
 t = re.sub(rf'\n\[node name="{prefix}\d+" type="TileMapLayer" parent="GalleryOver"\]\n(?:[^\[\n][^\n]*\n)*', '\n', t)
 def opaque(c, im):
@@ -151,7 +151,7 @@ def opaque(c, im):
     return im.crop((x*T, y*T, x*T+T, y*T+T)).getchannel('A').point(lambda a: 255 if a > 200 else 0).getbbox()
 comps = []
 for part in over_parts:
-    # a base que só espreita 1 ou 2 px para o tile de baixo fica à parte, para a caixa do objeto não descer por ela
+    # a base that only peeks 1 or 2 px into the tile below goes separate, so the object's box doesn't drop down with it
     feet = {c for c, (_, im) in part.items() if (b := opaque(c, im)) is None or b[3]-b[1] <= 2}
     comps += [{c: part[c]} for c in feet]
     if len(feet) < len(part):
@@ -171,7 +171,7 @@ metadata/box = Rect2({box[0]}, {box[1]}, {box[2]}, {box[3]})
 '''
 t = t.rstrip('\n') + '\n' + nodes
 
-# peças da sala com arte própria (piece_lit.gd, como as da Great Gallery)
+# room pieces with their own art (piece_lit.gd, like the Great Gallery ones)
 for node, file in ns.get('PIECES', {}).items():
     rid = f'p_{file}'
     if f'id="{rid}"' not in t:

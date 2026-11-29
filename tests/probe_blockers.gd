@@ -1,7 +1,7 @@
 extends SceneTree
 # godot --headless -s tests/probe_blockers.gd [-- res://levels/museum.tscn]
-# Põe o ladrão no centro de cada tile livre e tenta andar um tile para cada vizinho livre (test_move, com a forma real
-# dele). Qualquer passo de chão para chão que bata em algo é um bloqueio que o mapa não mostra.
+# Puts the thief in the centre of every free tile and tries to step one tile to each free neighbour (test_move with
+# the real shape). Any floor-to-floor step that hits something is a blocker the map doesn't show.
 
 func _init() -> void:
 	var args := OS.get_cmdline_user_args()

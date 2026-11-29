@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Tileset do museu (estilo de art/museum_room.pxo).
+"""Museum tileset (in the style of art/museum_room.pxo).
 
-  python3 tools/tiles.py art               gera art/tiles_museum.{png,pxo} e art/tiles.tres
-  python3 tools/tiles.py paint levels/x.tscn   escolhe os tiles certos para o mapa pintado
+  python3 tools/tiles.py art                   builds art/tiles_museum.{png,pxo} and art/tiles.tres
+  python3 tools/tiles.py paint levels/x.tscn   picks the right tiles for the painted map
 
-"paint" só olha para o que já é parede ou chão, por isso podes correr as vezes que quiseres.
+"paint" only looks at what's already wall or floor, so you can run it as often as you like.
 """
 import base64, io, json, re, struct, sys, zipfile
 from pathlib import Path
@@ -13,7 +13,7 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parent.parent
 COLS = 16
 ROOM_W, ROOM_H = 30, 17
-SOURCE = 1  # o atlas 0 de tiles.tres é o provisório
+SOURCE = 1  # atlas 0 in tiles.tres is the placeholder one
 
 
 def hx(s, a=255):
@@ -48,22 +48,22 @@ class Tile:
         return self.rect(x, y, 1, 1, c)
 
 
-# ---------- chão ----------
+# Floor.
 def floor_tile(light, variant):
     base, vein = (C['cream'], C['cream2']) if light else (C['taupe'], C['taupe2'])
     t = Tile().rect(0, 0, 16, 16, base)
     t.rect(0, 15, 16, 1, C['grout']).rect(15, 0, 1, 15, C['grout'])
-    # veios à mão, sem dois tiles iguais; a variante 0 é lisa para o chão descansar a vista
+    # hand-drawn grain, no two tiles alike; variant 0 is plain so the floor gives the eye a rest
     for x, y in {0: [], 1: [(3,3),(4,4),(5,4),(6,5),(7,6)], 2: [(11,2),(10,3),(9,3),(9,4),(8,5),(7,5)],
                  3: [(4,10),(5,10),(6,11),(7,12),(8,12),(9,13)]}[variant]:
         t.px(x, y, vein)
     return t
 
 
-# ---------- tapete ----------
+# Carpet.
 def carpet_tile(n=False, e=False, s=False, w=False, concave=None, motif=False):
     t = Tile().rect(0, 0, 16, 16, C['red'])
-    # orla: 1 vermelho, 1 dourado, 2 escuro, de fora para dentro
+    # border: 1 red, 1 gold, 2 dark, outside in
     if n: t.rect(0, 2, 16, 2, C['red2']).rect(0, 1, 16, 1, C['gold3']).rect(0, 0, 16, 1, C['red'])
     if s: t.rect(0, 12, 16, 2, C['red2']).rect(0, 14, 16, 1, C['gold3']).rect(0, 15, 16, 1, C['red'])
     if w: t.rect(2, 0, 2, 16, C['red2']).rect(1, 0, 1, 16, C['gold3']).rect(0, 0, 1, 16, C['red'])
@@ -82,11 +82,11 @@ def carpet_tile(n=False, e=False, s=False, w=False, concave=None, motif=False):
     return t
 
 
-# ---------- paredes ----------
+# Walls.
 def top_tile(n, e, w, ne, nw):
-    """Topo de pedra. n/e/w = chão desse lado; ne/nw = chão só na diagonal (canto côncavo)."""
+    """Stone top. n/e/w = floor on that side; ne/nw = floor only on the diagonal (inside corner)."""
     t = Tile().rect(0, 0, 16, 16, C['stone'])
-    t.rect(8, 3, 1, 10, C['stone3'])  # junta; fora da 1.ª e da última linha, que o ecrã pode cortar
+    t.rect(8, 3, 1, 10, C['stone3'])  # mortar line, except on the first and last rows, which the screen can cut
     if n: t.rect(0, 1, 16, 1, C['stone2']).rect(0, 0, 16, 1, C['stone4'])
     if w: t.rect(1, 0, 1, 16, C['stone2']).rect(0, 0, 1, 16, C['stone4'])
     if e: t.rect(14, 0, 1, 16, C['stone2']).rect(15, 0, 1, 16, C['stone4'])
@@ -96,7 +96,7 @@ def top_tile(n, e, w, ne, nw):
 
 
 def face_tile(left, right, n_floor):
-    """Face da parede, comprimida num tile. left/right: cont(inua), abut (encosta a parede), free (ponta)."""
+    """Wall face squeezed into one tile. left/right: cont(inues), abut (against a wall), free (end)."""
     t = Tile()
     if n_floor: t.rect(0, 0, 16, 1, C['stone4']).rect(0, 1, 16, 1, C['stone2']).rect(0, 2, 16, 1, C['stone4'])
     else: t.rect(0, 0, 16, 1, C['stone']).rect(0, 1, 16, 1, C['stone3']).rect(0, 2, 16, 1, C['stone4'])
@@ -109,14 +109,14 @@ def face_tile(left, right, n_floor):
     t.rect(0, 15, 16, 1, C['wood4'])
     if left == 'abut': t.rect(0, 5, 1, 11, C['stone4'])
     if right == 'abut': t.rect(15, 5, 1, 11, C['stone4'])
-    if left == 'free':  # pilastra de mármore: lê-se como ombreira nas portas
+    if left == 'free':  # marble pilaster, reads as a door jamb at doorways
         t.rect(0, 2, 1, 14, C['stone4']).rect(1, 3, 1, 13, C['white']).rect(2, 3, 1, 13, C['marble']).rect(3, 3, 1, 13, C['marble3'])
     if right == 'free':
         t.rect(15, 2, 1, 14, C['stone4']).rect(12, 3, 1, 13, C['white']).rect(13, 3, 1, 13, C['marble']).rect(14, 3, 1, 13, C['marble3'])
     return t
 
 
-# ---------- decoração (sem colisão, camada Decor) ----------
+# Decoration (no collision, Decor layer).
 def shadow_tile(n, w):
     t = Tile()
     for y in range(16):
@@ -160,7 +160,7 @@ def sconce():
 
 
 def rosette():
-    """48x48, sobre o tapete: 9 tiles no centro da sala."""
+    """48x48, on the carpet: 9 tiles in the middle of the room."""
     im = Image.new('RGBA', (48, 48))
     for j in range(-18, 19):
         for i in range(-18, 19):
@@ -171,10 +171,10 @@ def rosette():
     return [[im.crop((x*16, y*16, x*16+16, y*16+16)) for x in range(3)] for y in range(3)]
 
 
-# ---------- registo ----------
-TILES = {}      # nome -> (ax, ay)
-SOLID = set()   # nomes dos tiles de parede (com colisão)
-IMAGES = []     # (ax, ay, camada, imagem)
+# Registry.
+TILES = {}  # name -> (ax, ay)
+SOLID = set()  # wall tile names (with collision)
+IMAGES = []  # (ax, ay, layer, image)
 
 
 class Atlas:
@@ -231,7 +231,7 @@ def build():
             add(f'rosette_{x}_{y}', im, 'Decor')
 
 
-# ---------- art ----------
+# Art.
 def write_tres():
     lines = ['[gd_resource type="TileSet" format=3]', '',
              '[ext_resource type="Texture2D" path="res://art/placeholder_tiles.png" id="1_fgxyd"]',
@@ -283,10 +283,10 @@ def art():
         layers[name].paste(im, (x*16, y*16))
     write_pxo(layers, COLS*16, h)
     write_tres()
-    print(f'{len(IMAGES)} tiles, atlas {COLS*16}x{h}, {len(SOLID)} de parede')
+    print(f'{len(IMAGES)} tiles, atlas {COLS*16}x{h}, {len(SOLID)} wall')
 
 
-# ---------- paint ----------
+# Paint.
 def wall_tile(solid, painted_or_void, x, y):
     is_s = lambda a, b: (a, b) in solid or (a, b) not in painted_or_void
     n, e, w = not is_s(x, y-1), not is_s(x+1, y), not is_s(x-1, y)
@@ -318,13 +318,13 @@ def carpet_cells(floor):
 
 def carpet_name(c, x, y):
     n, e, s, w = (x, y-1) not in c, (x+1, y) not in c, (x, y+1) not in c, (x-1, y) not in c
-    if n and s: s = False  # tapete com 1 tile de largura só acontece encostado a parede interior
+    if n and s: s = False  # a one-tile-wide carpet only happens against an inner wall
     if e and w: w = False
     edges = ('n' if n else '') + ('s' if s else '') + ('e' if e else '') + ('w' if w else '')
     if edges: return f'carpet_{edges}'
     for key, dx, dy in (('ne',1,-1),('nw',-1,-1),('se',1,1),('sw',-1,1)):
         if (x+dx, y+dy) not in c: return f'carpet_c{key}'
-    # losango a cada dois tiles na linha ou coluna central
+    # a diamond every two tiles on the middle row or column
     if (y % ROOM_H == 8 and x % 2 == 0) or (x % ROOM_W == 15 and y % 2 == 0): return 'carpet_motif'
     return 'carpet'
 
@@ -357,11 +357,11 @@ def paint(path):
         else:
             v = ((x * 73856093) ^ (y * 19349663)) % 7
             walls[(x, y)] = TILES[f'floor_{int((x + y) % 2 == 0)}_{v if v < 4 else 0}']
-        # sombra projetada pela parede de cima e pela da esquerda
+        # shadow cast by the top wall and the left one
         n, w = (x, y-1) in solid, (x-1, y) in solid
         if n or w:
             decor[(x, y)] = TILES['shadow_nw' if n and w else 'shadow_n' if n else 'shadow_w']
-    # rosácea e quadros: por sala
+    # rosette and paintings, per room
     pics = ['pic_land', 'pic_portrait', 'pic_sea', 'pic_still']
     for rx, ry in sorted({(x // ROOM_W, y // ROOM_H) for x, y in floor}):
         ox, oy = rx * ROOM_W, ry * ROOM_H
@@ -371,14 +371,14 @@ def paint(path):
                 for i in range(3):
                     decor[(ox+14+i, oy+7+j)] = TILES[f'rosette_{i}_{j}']
         k = rx * 3 + ry
-        # parede norte: quadro, candeeiro, quadro largo, candeeiro, quadro; espelhado à direita
+        # north wall: painting, lamp, wide painting, lamp, painting; mirrored on the right
         for col, name in ((3, pics[k % 4]), (5, 'sconce'), (6, 'wide_land0'), (7, 'wide_land1'), (8, 'sconce'), (10, pics[(k+1) % 4]),
                           (19, pics[(k+2) % 4]), (21, 'sconce'), (22, 'wide_sea0'), (23, 'wide_sea1'), (24, 'sconce'), (26, pics[(k+3) % 4])):
             c = (ox+col, oy)
             if c in solid and (ox+col, oy+1) in floor:
                 decor[c] = TILES[name]
     text = text.replace(m.group(0), f'{m.group(1)}tile_map_data = PackedByteArray("{encode(walls)}")\n')
-    # camada Decor: mesmo z da Walls (-1), por baixo das peças e das personagens
+    # Decor layer: same z as Walls (-1), below the pieces and characters
     text = re.sub(r'\[node name="Decor".*?\n\n', '', text, flags=re.S)
     if 'id="tiles"' not in text:
         text = re.sub(r'(\[ext_resource[^\n]*\n)(\n\[node name="Main")',
@@ -389,7 +389,7 @@ def paint(path):
     next_node = text.index('[node name=', walls_end + 1)
     text = text[:next_node] + node + text[next_node:]
     Path(path).write_text(text)
-    print(f'{path}: {len(walls)} tiles, {len(decor)} decor, {len(carpet)} de tapete')
+    print(f'{path}: {len(walls)} tiles, {len(decor)} decor, {len(carpet)} carpet')
 
 
 if __name__ == '__main__':

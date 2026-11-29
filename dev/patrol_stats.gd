@@ -1,23 +1,23 @@
 extends RefCounted
-# Mede a cobertura dos guardas. Usado pelo laboratório (guard_lab.gd) e por tests/guard_sim.gd.
+# Measures guard coverage. Used by the lab (guard_lab.gd) and tests/guard_sim.gd.
 
 const USEFUL_WINDOW := 1.0
 
 var brain: RefCounted
 var since := 0.0
-var worst := PackedFloat64Array()  # maior tempo sem ser visto, por tile
-var walking := {}  # guarda -> [segundos úteis, segundos em serviço]
-var rooms_entered := {}  # guarda -> nº de salas em que entrou
+var worst := PackedFloat64Array()  # longest time unseen, per tile
+var walking := {}  # guard -> [useful seconds, seconds on duty]
+var rooms_entered := {}  # guard -> number of rooms entered
 var last_room := {}
-var shared_search := 0.0  # segundos com dois guardas a revistar a mesma sala
-var at_post := {}  # guarda -> segundos em salas com entrada, saída ou sala de segurança
-var at_value := {}  # guarda -> segundos à vista das peças-alvo
+var shared_search := 0.0  # seconds with two guards searching the same room
+var at_post := {}  # guard -> seconds in rooms with the entrance, exit or security room
+var at_value := {}  # guard -> seconds with the listed pieces in view
 var total_t := 0.0
-var same_room_t := {}  # n -> segundos com n guardas ou mais na mesma sala
-var crowd_t := {}  # n -> segundos com n guardas ou mais numa sala e nas vizinhas
-var quiet_since := {}  # sala -> quando deixou de ter um guarda perto
-var quiet_worst := 0.0  # maior tempo de uma sala sem nenhum guarda nela nem na porta ao lado
-var quiet_rooms := 0.0  # soma de salas sem guarda perto, por segundo
+var same_room_t := {}  # n -> seconds with n or more guards in the same room
+var crowd_t := {}  # n -> seconds with n or more guards in a room and its neighbours
+var quiet_since := {}  # room -> when it last had a guard nearby
+var quiet_worst := 0.0  # longest a room went with no guard in it or at the next door
+var quiet_rooms := 0.0  # sum of rooms without a guard nearby, per second
 
 
 func _init(b: RefCounted) -> void:
@@ -65,7 +65,7 @@ func sample_guards(guards: Array, delta: float) -> void:
 			var w: Array = walking.get_or_add(g, [0.0, 0.0, -INF])
 			if g.fresh > 0:
 				w[2] = brain.now
-			# Um tile novo entra no feixe de tempos a tempos: a andar, conta como útil até USEFUL_WINDOW depois.
+			# A new tile comes into the light every so often: while walking it counts as useful until USEFUL_WINDOW later.
 			w[0] += delta if brain.now - w[2] < USEFUL_WINDOW else 0.0
 			w[1] += delta
 	_sample_spread(guards, delta)
@@ -126,7 +126,7 @@ func useful_all() -> float:
 	return a / b if b > 0.0 else 0.0
 
 
-# Para cada tipo de tile (FLOOR, DOOR, PIECE): pior espera, espera média e tiles nunca vistos.
+# For each kind of tile (FLOOR, DOOR, PIECE): worst wait, average wait and tiles never seen.
 func summary() -> Dictionary:
 	var out := {"kinds": [], "overdue": 0, "oldest": 0, "oldest_age": -1.0, "value_worst": 0.0, "post_worst": 0.0}
 	for k in 3:
@@ -151,7 +151,7 @@ func summary() -> Dictionary:
 	return out
 
 
-# Liga/desliga a IA a meio do jogo.
+# Turns the AI on or off mid-game.
 static func set_smart(main: Node2D, on: bool) -> void:
 	main.smart_guards = on
 	for g: Node2D in main.get_node("Guards").get_children():

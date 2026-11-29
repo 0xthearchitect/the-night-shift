@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Gera audio/knock.wav: duas pancadas de nós dos dedos numa porta de madeira ("knock knock").
-Só biblioteca padrão. Correr outra vez reescreve o ficheiro."""
+"""Builds audio/knock.wav: two knuckle knocks on a wooden door ("knock knock").
+Standard library only. Running it again overwrites the file."""
 import math, random, struct, wave
 from pathlib import Path
 
@@ -9,7 +9,7 @@ OUT = Path(__file__).resolve().parent.parent / 'audio/knock.wav'
 
 
 def knock(n):
-    """Uma pancada: um clique seco e três modos da porta, cada um a morrer mais depressa que o anterior."""
+    """One knock: a dry click and three door modes, each dying faster than the one before."""
     out = []
     rnd = random.Random(n)
     for i in range(int(RATE * 0.16)):
@@ -24,7 +24,7 @@ def knock(n):
 
 def main():
     total = [0.0] * int(RATE * 0.55)
-    for k, at in enumerate((0.0, 0.19)):  # a segunda um pouco mais fraca, como quem bate a sério
+    for k, at in enumerate((0.0, 0.19)):  # the second one a bit softer, like someone really knocking
         for i, v in enumerate(knock(k)):
             total[int(at * RATE) + i] += v * (1.0 if k == 0 else 0.85)
     peak = max(abs(v) for v in total)

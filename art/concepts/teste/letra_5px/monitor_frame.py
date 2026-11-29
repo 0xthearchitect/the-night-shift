@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Moldura do monitor CCTV (640x360, 3x exato em 1080p), com um buraco de 480x270 para a sala.
-Escreve art/monitor_frame.pxo (camadas editáveis), art/gallery_test/monitor_frame.png
-e a letra pixel art/gallery_test/pixel_font.fnt/.png: a arte e o jogo usam a mesma letra.
-Correr outra vez apaga retoques feitos à mão no .pxo."""
+"""CCTV monitor frame (640x360, exactly 3x at 1080p) with a 480x270 hole for the room.
+Writes art/monitor_frame.pxo (editable layers), art/gallery_test/monitor_frame.png
+and the pixel font art/gallery_test/pixel_font.fnt/.png, so the art and the game share one font.
+Running it again wipes any hand touch-ups in the .pxo."""
 import io, json, zipfile
 from pathlib import Path
 from PIL import Image, ImageDraw
@@ -10,31 +10,31 @@ from PIL import Image, ImageDraw
 ROOT = Path(__file__).resolve().parent.parent
 W, H = 640, 360
 
-# A grelha toda sai daqui. monitor.gd tem de bater certo com estes valores.
+# The whole grid comes from here. monitor.gd has to match these values.
 FEED = (12, 12, 480, 270)
-CASE = (2, 2, 501, 298)  # a mesma margem de 10 px à volta do ecrã, em cima e dos lados
-CONSOLE = (2, 305, 501, 357)  # a mesma largura do monitor
-COL = (508, 634)  # coluna da direita, 6 px para cada lado
+CASE = (2, 2, 501, 298)  # same 10 px margin around the screen, top and sides
+CONSOLE = (2, 305, 501, 357)  # same width as the monitor
+COL = (508, 634)  # right column, 6 px each side
 CLIP = (508, 8, 634, 88)
 SUSP = (508, 94, 634, 124)
 DOOR = (508, 130, 634, 168)
 DESK_TOP = 293
 DESK_FRONT = 302
-FLOOR = 298  # onde assentam os objetos em cima da secretária
+FLOOR = 298  # where things sit on the desk
 
 INK = '#140e1a'
-SHELL = ['#1b171f', '#262430', '#34323f', '#4a4855', '#6a6c7c']  # do escuro ao claro
+SHELL = ['#1b171f', '#262430', '#34323f', '#4a4855', '#6a6c7c']  # dark to light
 WOOD = ['#21130d', '#2f1c15', '#452a1c', '#6a4129', '#84563a']
 WALL = ['#10131a', '#151b22', '#1b252b', '#223029']
-PAPER = ['#6f6a58', '#8f8a72', '#aaa48a', '#c4bea2']  # à sombra da sala: não pode brilhar mais do que o ecrã
+PAPER = ['#6f6a58', '#8f8a72', '#aaa48a', '#c4bea2']  # in the room's shade, can't be brighter than the screen
 GLASS = '#0a120e'
 RED, LED, GOLD = '#b0383c', '#7fe08a', '#d9ab3e'
 BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]
 
 MUG_R, MUG_H = 20, 48
-MUG_RIM = (10, 15, 17, 19, 20, 20, 20, 19, 17, 15, 10)  # meias larguras da borda, linha a linha
+MUG_RIM = (10, 15, 17, 19, 20, 20, 20, 19, 17, 15, 10)  # half widths of the rim, row by row
 MUG_MOUTH = ((9, None), (14, PAPER[0]), (16, PAPER[0]), (17, WOOD[3]), (16, WOOD[1]), (14, WOOD[0]), (9, None))
-MUG_HANDLE = [  # à sombra da própria caneca; 0-3 são os tons de PAPER
+MUG_HANDLE = [  # shaded by the mug itself; 0-3 are the PAPER tones
     'kkkkkkkkk....',
     '222111110kk..',
     '22211111000k.',
@@ -48,7 +48,7 @@ MUG_HANDLE = [  # à sombra da própria caneca; 0-3 são os tons de PAPER
     'kkkkkkkkk....',
 ]
 
-# Altura 5 + 1 para as pernas (g, p, y...).
+# Height 5 + 1 for descenders (g, p, y...).
 FONT = {
     'A': '.#./#.#/###/#.#/#.#', 'B': '##./#.#/##./#.#/##.', 'C': '.##/#../#../#../.##', 'D': '##./#.#/#.#/#.#/##.',
     'E': '###/#../##./#../###', 'F': '###/#../##./#../#..', 'G': '.##/#../#.#/#.#/.##', 'H': '#.#/#.#/###/#.#/#.#',
@@ -126,7 +126,7 @@ def layer():
 
 
 def dither_h(d, x0, x1, y0, y1, col, strong=1.0):
-    """Mancha de `col` que se desvanece da esquerda para a direita, em padrão ordenado."""
+    """A patch of `col` fading from left to right with ordered dithering."""
     for y in range(y0, y1 + 1):
         for x in range(x0, x1 + 1):
             if BAYER[y % 4][x % 4] / 16 < strong * (1 - (x - x0) / (x1 - x0 + 1)):
@@ -134,7 +134,7 @@ def dither_h(d, x0, x1, y0, y1, col, strong=1.0):
 
 
 def dither_v(d, x0, x1, y0, y1, col, strong=1.0):
-    """O mesmo, de cima para baixo."""
+    """Same thing, top to bottom."""
     for y in range(y0, y1 + 1):
         for x in range(x0, x1 + 1):
             if BAYER[y % 4][x % 4] / 16 < strong * (1 - (y - y0) / (y1 - y0 + 1)):
@@ -142,7 +142,7 @@ def dither_v(d, x0, x1, y0, y1, col, strong=1.0):
 
 
 def plate(d, x0, y0, x1, y1, fill=None, screws=False):
-    """Peça de metal: contorno, cantos cortados, luz em cima, sombra em baixo. Todas iguais."""
+    """Metal plate: outline, clipped corners, light on top, shadow below. All of them the same."""
     d.rectangle((x0 + 1, y0, x1 - 1, y1), INK)
     d.rectangle((x0, y0 + 1, x1, y1 - 1), INK)
     d.rectangle((x0 + 1, y0 + 1, x1 - 1, y1 - 1), fill or SHELL[1])
@@ -156,15 +156,15 @@ def plate(d, x0, y0, x1, y1, fill=None, screws=False):
 
 
 def cast(d, x0, y0, x1, y1):
-    """Sombra na parede: a luz vem do ecrã, à esquerda, logo cai sempre para a direita."""
+    """Shadow on the wall: the light comes from the screen on the left, so it always falls to the right."""
     d.rectangle((x1 + 1, y0 + 2, x1 + 2, y1 + 1), WALL[0])
     d.line((x0 + 2, y1 + 1, x1, y1 + 1), WALL[0])
 
 
 def mug(d, cx, y1):
-    """Na escala dos outros objetos (5 px = 1 cm): 8 cm de largura por 9,5 de altura. O rádio mede 7 por 12."""
+    """At the same scale as everything else (5 px = 1 cm): 8 cm wide by 9.5 tall. The radio is 7 by 12."""
     y0 = y1 - MUG_H + 1
-    arc = lambda x: round(3 * (1 - ((x - cx) / MUG_R) ** 2) ** .5)  # risca e base curvam como a boca
+    arc = lambda x: round(3 * (1 - ((x - cx) / MUG_R) ** 2) ** .5)  # stripe and base curve like the mouth
     for x in range(cx - MUG_R, cx + MUG_R + 1):
         u = x - cx + MUG_R
         d.line((x, y0 + 5, x, y1 - 3 + arc(x)), INK)
@@ -181,7 +181,7 @@ def mug(d, cx, y1):
         y = y0 + i
         d.line((cx - hw, y, cx + hw, y), INK)
         if 0 < i < len(MUG_RIM) - 1:
-            lip = min(MUG_RIM[i - 1:i + 2]) - 1  # o contorno fecha mesmo onde a curva dá um degrau
+            lip = min(MUG_RIM[i - 1:i + 2]) - 1  # the outline closes even where the curve steps
             d.line((cx - lip, y, cx + 4, y), PAPER[3])
             d.line((cx + 5, y, cx + lip, y), PAPER[2])
     for i, (hw, col) in enumerate(MUG_MOUTH):
@@ -214,9 +214,9 @@ def desk():
     d.rectangle((0, DESK_FRONT, W, H), WOOD[1])
     d.line((0, DESK_FRONT, W, DESK_FRONT), INK)
     dither_v(d, 0, W - 1, DESK_FRONT + 1, DESK_FRONT + 8, WOOD[0], .9)
-    for y, x0, n in ((314, 512, 60), (324, 548, 74), (337, 506, 48), (348, 560, 66)):  # veio da madeira, só onde se vê
+    for y, x0, n in ((314, 512, 60), (324, 548, 74), (337, 506, 48), (348, 560, 66)):  # wood grain, only where it shows
         d.line((x0, y, x0 + n, y), WOOD[2])
-    # o ecrã ilumina o tampo por baixo e à frente dele; à direita a luz morre
+    # the screen lights the desk below and in front of it; to the right the light fades out
     dither_h(d, 502, 575, DESK_TOP + 2, DESK_FRONT - 2, WOOD[4], 1)
     return im
 
@@ -227,17 +227,17 @@ def monitor():
     fx, fy, fw, fh = FEED
     plate(d, x0, y0, x1, y1, SHELL[1])
     dither_v(d, x0 + 2, x1 - 2, y0 + 2, fy - 5, SHELL[2], 1)
-    # rebordo em degrau à volta do vidro
+    # stepped bezel around the glass
     d.rectangle((fx - 4, fy - 4, fx + fw + 3, fy + fh + 3), SHELL[0])
     d.line((fx - 4, fy + fh + 3, fx + fw + 3, fy + fh + 3), SHELL[3])
     d.line((fx + fw + 3, fy - 3, fx + fw + 3, fy + fh + 3), SHELL[2])
     d.rectangle((fx - 2, fy - 2, fx + fw + 1, fy + fh + 1), INK)
     d.rectangle((fx, fy, fx + fw - 1, fy + fh - 1), (0, 0, 0, 0))
-    # vidro curvo: os quatro cantos do ecrã iguais
+    # curved glass: all four corners of the screen the same
     for cx, cy, sx, sy in ((fx, fy, 1, 1), (fx + fw - 1, fy, -1, 1), (fx, fy + fh - 1, 1, -1), (fx + fw - 1, fy + fh - 1, -1, -1)):
         for a, b in ((0, 0), (1, 0), (2, 0), (3, 0), (0, 1), (1, 1), (0, 2), (0, 3)):
             d.point((cx + sx * a, cy + sy * b), INK)
-    # Base: tudo centrado na mesma linha, com a mesma margem do ecrã dos dois lados
+    # Base: everything centred on the same line, same margin as the screen on both sides
     mid = (fy + fh + 4 + y1 - 1) // 2
     name = 'VIGIL CCTV'
     pw = text_w(name) + 8
@@ -248,7 +248,7 @@ def monitor():
     box_x = right - 8
     d.rectangle((box_x, mid - 4, right, mid + 4), INK)
     d.rectangle((box_x + 2, mid - 2, right - 2, mid + 2), LED)
-    for x in (box_x - 12, box_x - 24):  # botões: mesma altura da luz
+    for x in (box_x - 12, box_x - 24):  # buttons: same height as the light
         d.ellipse((x - 4, mid - 4, x + 4, mid + 4), INK)
         d.ellipse((x - 3, mid - 3, x + 3, mid + 3), SHELL[3])
         d.line((x, mid - 3, x, mid - 1), SHELL[4])
@@ -257,7 +257,7 @@ def monitor():
 
 def clutter():
     im, d = layer()
-    # Prancheta (o texto é o Label Objectives)
+    # Clipboard (the text is the Objectives label)
     x0, y0, x1, y1 = CLIP
     cast(d, x0, y0, x1, y1)
     d.rectangle((x0 + 1, y0, x1 - 1, y1), INK)
@@ -275,13 +275,13 @@ def clutter():
     d.line((cx - 11, y0 - 3, cx + 11, y0 - 3), SHELL[4])
     d.line((cx - 11, y0 + 5, cx + 11, y0 + 5), SHELL[2])
 
-    # Medidor e painel da porta: mesma peça, título no mesmo sítio
+    # Meter and door panel: same piece, title in the same place
     for x0_, y0_, x1_, y1_ in (SUSP, DOOR):
         cast(d, x0_, y0_, x1_, y1_)
         plate(d, x0_, y0_, x1_, y1_)
     stamp(d, DOOR[0] + 6, DOOR[1] + 5, 'DOOR', SHELL[4])
 
-    # Escala da noite presa à parede, na metade esquerda da coluna
+    # Night shift chart on the wall, left half of the column
     nx0, ny0, nx1, ny1 = 514, 178, 562, 240
     cast(d, nx0, ny0, nx1, ny1)
     d.rectangle((nx0, ny0, nx1, ny1), INK)
@@ -296,10 +296,10 @@ def clutter():
         d.line((nx0 + 5, y, nx0 + 7, y), PAPER[0])
         d.line((nx0 + 10, y, nx1 - 5 - (y * 7 % 11), y), PAPER[0])
 
-    # Caneca, por baixo da escala: o corpo fica centrado com a folha, a asa fica de fora
+    # Mug, under the chart: body centred with the sheet, handle sticking out
     mug(d, ncx, FLOOR - 1)
 
-    # Rádio, na metade direita, encostado à mesma margem da coluna
+    # Radio, right half, against the column's margin
     rx0, rx1 = 592, 628
     ry0 = 238
     d.line((rx0 + 2, FLOOR, rx1 + 3, FLOOR), WOOD[1])
@@ -312,7 +312,7 @@ def clutter():
     d.rectangle((rx0 + 6, ry0 + 30, rx1 - 6, ry0 + 38), GLASS)
     stamp_c(d, rx0, rx1, ry0 + 45, 'RADIO', SHELL[4])
 
-    # Consola, com a largura do monitor: teclas (monitor.gd), visor e ajuda
+    # Console, as wide as the monitor: keys (monitor.gd), display and help
     plate(d, *CONSOLE, screws=False)
     lx0, lx1 = FEED[0], FEED[0] + FEED[2] - 1
     d.rectangle((lx0, 325, lx1, 338), INK)
@@ -351,12 +351,12 @@ def flatten(layers):
 
 def build():
     layers = {'Parede': wall(), 'Secretaria': desk(), 'Monitor': monitor(), 'Objetos': clutter()}
-    # O monitor fura as camadas de baixo: é por ali que se vê o jogo.
+    # The monitor punches through the layers below, that's where the game shows through.
     x, y, w, h = FEED
     for name in ('Parede', 'Secretaria'):
         layers[name].paste((0, 0, 0, 0), (x, y, x + w, y + h))
     flat = flatten(layers)
-    assert flat.getpixel((x + w // 2, y + h // 2))[3] == 0, 'o buraco do ecrã tem de ser transparente'
+    assert flat.getpixel((x + w // 2, y + h // 2))[3] == 0, 'the screen hole has to be transparent'
     return layers, flat
 
 

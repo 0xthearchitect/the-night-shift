@@ -1,13 +1,13 @@
 extends Control
-# Mapa CCTV: blocos, ligações, cúmplice e saída. Não mostra peças nem guardas.
+# The camera map: rooms, doors, your partner and the exit. Pieces and guards don't show.
 
-const CELL := Vector2(60, 34)  # mesma proporção de um bloco (30x17)
+const CELL := Vector2(60, 34)  # same shape as a 30x17 block
 const GAP := 12.0
 const NAME_SIZE := 6
 const LINE := Color(0.5, 0.9, 0.6)
 const DANGER := Color(1, 0.25, 0.2)
 
-var blink := false  # guarda perto do cúmplice: o bloco dele pisca
+var blink := false  # a guard is near your partner, so their room blinks
 
 
 func _process(_delta: float) -> void:
@@ -25,7 +25,6 @@ func cell(r: Vector2i) -> Rect2:
 	return Rect2((size - total) / 2 + Vector2(r) * (CELL + Vector2(GAP, GAP)), CELL)
 
 
-# Posição do mundo -> posição no mapa.
 func to_map(p: Vector2) -> Vector2:
 	var room_px := Vector2(owner.ROOM * owner.TILE)
 	var r: Vector2i = owner.room_of(p)

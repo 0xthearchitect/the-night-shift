@@ -1,15 +1,15 @@
 extends Control
-# A sala de segurança à volta da imagem: o jogo corre a 640x360 (3x exato em 1080p)
-# e a sala ocupa só o buraco de 480x270 do monitor. O HUD passa a ser objetos da secretária.
-# Só muda o que se vê; as regras continuam no main.gd.
-# As posições têm de bater certo com a grelha de tools/monitor_frame.py.
+# The security desk around the camera feed. The game runs at 640x360 (exactly 3x on 1080p)
+# and the museum only fills the monitor's 480x270 hole. The HUD lives on desk objects.
+# This only changes how things look, the rules stay in main.gd.
+# Positions have to match the grid in tools/monitor_frame.py.
 
 const FRAME := preload("res://art/gallery_test/monitor_frame.png")
 const FONT := preload("res://art/gallery_test/pixel_font.fnt")
 const SCREEN := Vector2i(640, 360)
 const FEED := Rect2(12, 12, 480, 270)
-const MARGIN := 6  # do texto à borda do ecrã, igual nos quatro cantos
-const TEXT_H := 10  # 7 de maiúscula e 2 de perna, mais 1 de folga
+const MARGIN := 6  # text to screen edge, same in all four corners
+const TEXT_H := 10  # 7 for a capital, 2 for descenders, 1 spare
 const CAP := 7
 const INK := Color("140e1a")
 const OSD := Color("dcebe0")
@@ -17,27 +17,27 @@ const TITLE := Color("6a6c7c")
 const STAMPED := Color("aaa48a")
 const LIT := Color("7fe08a")
 const KEY_OFF := Color("34323f")
-const KEY_HOT := Color("4a4855")  # o rato por cima: a tecla carrega-se
+const KEY_HOT := Color("4a4855")  # mouse over it: the key looks pressed
 const KEYS := Rect2(FEED.position.x, 309, FEED.size.x, 13)
 const KEY_GAP := 2
 const SUSPICION_AT := Vector2(514, 109)
-const NOISE_TIME := 0.18  # dura o salto de câmara, curto para não tapar quem está a fugir
+const NOISE_TIME := 0.18  # how long the camera switch lasts, short so it doesn't hide someone running
 const SHIFT_STARTS_AT := 6420.0  # 01:47:00
-const RADIO_SCREEN := Rect2(598, 268, 25, 9)  # o visor do walkie-talkie desenhado na moldura
-const RADIO_LED := Vector2(620, 209)  # ponta da antena
-const RADIO_SCROLL := 18.0  # píxeis/s do letreiro
-const DOOR := Rect2(508, 140, 127, 39)  # o painel da porta, igual ao de tools/monitor_frame.py
-const CLIP_TEXT := Rect2(516, 17, 112, 76)  # o papel da prancheta, por dentro da margem
-const BOX := 7  # a caixa de cada objetivo: da altura de uma maiúscula
-const DONE := Color("6f6a58")  # o papel à sombra: um objetivo cumprido apaga-se
+const RADIO_SCREEN := Rect2(598, 268, 25, 9)  # the walkie-talkie display painted on the frame
+const RADIO_LED := Vector2(620, 209)  # tip of the antenna
+const RADIO_SCROLL := 18.0  # ticker speed, px/s
+const DOOR := Rect2(508, 140, 127, 39)  # the door panel, same as in tools/monitor_frame.py
+const CLIP_TEXT := Rect2(516, 17, 112, 76)  # the clipboard paper, inside the margin
+const BOX := 7  # one box per objective, as tall as a capital
+const DONE := Color("6f6a58")  # paper in shadow, a finished objective fades out
 const GOLD := Color("d9ab3e")
-const ALARM := Color("e4686c")  # o vermelho do REC, mais claro para se ler no vidro
+const ALARM := Color("e4686c")  # the REC red, a bit lighter so it reads on the glass
 const KNOCK := preload("res://audio/knock.wav")
-const LOGO := preload("res://art/gallery_test/logo_dots.png")  # tools/logo_dots.py
-const MON := Rect2(2, 2, 500, 297)  # o monitor, com o contorno, dentro da moldura
-const MON_CENTRED := Vector2(68, 29)  # desvio da moldura que põe o monitor ao centro (297 é ímpar: 31 em cima, 32 em baixo)
+const LOGO := preload("res://art/gallery_test/logo_dots.png")  # from tools/logo_dots.py
+const MON := Rect2(2, 2, 500, 297)  # the monitor with its outline, inside the frame
+const MON_CENTRED := Vector2(68, 29)  # frame offset that centres the monitor (297 is odd: 31 on top, 32 below)
 const PAN_TIME := 1.4
-const DESK_DIM := 0.75  # a secretária, ainda com a luz apagada, no fim do recuo
+const DESK_DIM := 0.75  # the desk, lights still off, when the camera finishes pulling back
 
 var _room := Vector2i(-1, -1)
 var _noise := 0.0
@@ -50,11 +50,11 @@ var _rec := _label(Rect2(FEED.end.x - MARGIN - 40, FEED.position.y + MARGIN, 40,
 var _clock := _label(Rect2(FEED.end.x - MARGIN - 60, FEED.end.y - MARGIN - CAP, 60, TEXT_H), OSD)
 var _quiet := _label(Rect2(FEED.position.x + 4, 328, FEED.size.x - 8, TEXT_H), Color("3c5a48"))
 var _crt := ColorRect.new()
-var _card := Control.new()  # o fim da noite, por cima do ruído
-var _exits := Control.new()  # para onde dá cada porta da sala que está no ecrã
+var _card := Control.new()  # end of the night, drawn over the static
+var _exits := Control.new()  # where each door of the room on screen leads
 var _knock := AudioStreamPlayer.new()
 var _phase := ""
-var _dark: Control = null  # tapa a secretária no título e acende quando o turno começa
+var _dark: Control = null  # hides the desk on the title screen and lights up when the shift starts
 var _dark_a := 1.0
 
 
@@ -84,12 +84,12 @@ func _flat(fill: Color, border := Color.TRANSPARENT) -> StyleBoxFlat:
 		s.set_border_width_all(1)
 		s.border_color = border
 	s.set_content_margin_all(3)
-	s.content_margin_top = 2  # a maiúscula ocupa 7 dos 10 de cima: assim fica centrada
+	s.content_margin_top = 2  # a capital takes 7 of the top 10, this centres it
 	s.content_margin_bottom = 1
 	return s
 
 
-# Uma só letra e nada de cantos arredondados, também nos botões do Godot.
+# One font and no rounded corners, Godot's buttons included.
 func _pixel_theme() -> void:
 	var font: FontFile = FONT
 	font.fixed_size_scale_mode = TextServer.FIXED_SIZE_SCALE_INTEGER_ONLY
@@ -111,7 +111,7 @@ func _ready() -> void:
 	var win := get_window()
 	win.content_scale_size = SCREEN
 	if DisplayServer.get_name() != "headless":
-		win.mode = Window.MODE_FULLSCREEN  # a 1440x810 só cabia a 2x
+		win.mode = Window.MODE_FULLSCREEN  # at 1440x810 it only fit at 2x
 	owner.get_node("Camera2D").offset = Vector2(SCREEN) / 2.0 - FEED.get_center()
 
 	_crt.position = FEED.position
@@ -151,36 +151,36 @@ func _ready() -> void:
 	owner.queue_redraw()
 	_place("Map", FEED)
 	var msg: Label = _place("Msg", FEED)
-	msg.add_theme_font_size_override("font_size", 8)  # o mesmo píxel do resto do ecrã: destaca-se pela placa
+	msg.add_theme_font_size_override("font_size", 8)  # same pixel size as everything else, the plate is what makes it stand out
 	var plate := _flat(Color("0a120e"), LIT)
 	plate.content_margin_left = 8
 	plate.content_margin_right = 8
 	plate.content_margin_top = 5
 	plate.content_margin_bottom = 5
 	msg.add_theme_stylebox_override("normal", plate)
-	msg.hide()  # vazia, a placa desenhava-se na mesma; com o jogo parado, o _process não a escondia
+	msg.hide()  # an empty plate still drew, and with the game paused _process never hid it
 	_place("Warn", Rect2(FEED.position.x + MARGIN, FEED.end.y - MARGIN - CAP, 300, TEXT_H))
 	_place("News", Rect2(FEED.position.x + 4, 328, FEED.size.x - 8, TEXT_H))
-	owner.get_node("HUD/Objectives").hide()  # a lista é desenhada na prancheta, em _draw_list
+	owner.get_node("HUD/Objectives").hide()  # the list is drawn on the clipboard in _draw_list
 	var title: Label = _place("SuspicionLabel", Rect2(SUSPICION_AT, Vector2(114, TEXT_H)))
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	title.add_theme_color_override("font_color", TITLE)
 	var bar: ProgressBar = _place("Suspicion", Rect2(SUSPICION_AT + Vector2(0, 9), Vector2(114, 11)))
 	var empty := _flat(Color("0a120e"), INK)
-	empty.set_content_margin_all(0)  # com margem, a barra crescia para lá da placa
+	empty.set_content_margin_all(0)  # with a margin the bar grew past the plate
 	bar.add_theme_stylebox_override("background", empty)
 	var fill := _flat(Color("b0383c"))
-	fill.set_content_margin_all(0)  # com margem, a barra nunca chegava a 0
+	fill.set_content_margin_all(0)  # with a margin the bar never reached 0
 	bar.add_theme_stylebox_override("fill", fill)
-	bar.size.y = 11  # só agora: com o estilo antigo o mínimo era maior e o Godot não encolhe sozinho
+	bar.size.y = 11  # set this late on purpose: with the old style the minimum was bigger and Godot won't shrink it
 	var door: Label = _place("Door", Rect2(514, 154, 114, 22))
 	door.add_theme_constant_override("line_spacing", 1)
 	door.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	door.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	# Virado para o guarda já não se olha para o monitor: a sala de 320x180 enche o ecrã a 2x.
+	# Once you turn to the guard you're not looking at the monitor: the 320x180 room fills the screen at 2x.
 	var talk: Control = _place("RoomView", Rect2(Vector2.ZERO, Vector2(SCREEN) / 2))
 	talk.scale = Vector2(2, 2)
-	# por cima de tudo o que é das câmaras (notícias, avisos, porta): a conversar não se vê o monitor
+	# above everything that belongs to the cameras (news, warnings, door), since you can't see the monitor while talking
 	talk.get_parent().move_child.call_deferred(talk, -1)
 
 
@@ -190,18 +190,18 @@ func _process(delta: float) -> void:
 		_room = main.active_room
 		_noise = 1.0
 		_cam.text = main.cam_label(_room).to_upper()
-	_noise = maxf(move_toward(_noise, 0.0, delta / NOISE_TIME), 0.3 if main.over else 0.0)  # no fim, a imagem fica com ruído
+	_noise = maxf(move_toward(_noise, 0.0, delta / NOISE_TIME), 0.3 if main.over else 0.0)  # the picture stays noisy once the night is over
 	_crt.material.set_shader_parameter("noise", _noise)
 	_t += delta
 	var s := int(SHIFT_STARTS_AT + _t)
 	_clock.text = "%02d:%02d:%02d" % [s / 3600 % 24, s / 60 % 60, s % 60]
 	_rec.text = "REC"
 	var msg: Label = main.get_node("HUD/Msg")
-	msg.visible = msg.text != "" and not main.over  # o fim é o cartão, desenhado em _draw_card
+	msg.visible = msg.text != "" and not main.over  # the end is the card drawn in _draw_card
 	_card.queue_redraw()
 	_exits.visible = not main.over and not main.map.visible
 	_exits.queue_redraw()
-	msg.size = Vector2.ZERO  # encolhe até à placa caber no texto
+	msg.size = Vector2.ZERO  # shrink so the plate fits the text
 	msg.position = (FEED.get_center() - msg.size / 2).floor()
 	_quiet.visible = not main.get_node("HUD/News").visible
 	if main.room_phase != _phase:
@@ -212,14 +212,14 @@ func _process(delta: float) -> void:
 	door.add_theme_color_override("font_color", {"knock": GOLD, "waiting": OSD}.get(_phase, TITLE))
 	if _phase == "":
 		door.text = "Nobody at the door."
-	# a conversar, a suspeita está na placa da parede da sala
+	# while talking, suspicion is on the plate on the room's wall
 	for path in ["HUD/SuspicionLabel", "HUD/Suspicion"]:
 		main.get_node(path).visible = not main.room_view.visible
 	_show_radio(delta)
 	queue_redraw()
 
 
-# O walkie-talkie da secretária diz quem foi chamado, num letreiro que passa no visor.
+# The walkie-talkie on the desk shows who was called, scrolling across its display.
 func _show_radio(delta: float) -> void:
 	var main: Node2D = owner
 	var called: Array = main.get_node("Guards").get_children().filter(func(g): return g.reason == "radio")
@@ -237,7 +237,7 @@ func _show_radio(delta: float) -> void:
 	_radio_text.position = Vector2(floorf(_radio_x), 0)
 
 
-# As teclas das câmaras também se carregam com o rato, como as salas do mapa.
+# Camera keys can be clicked too, like the rooms on the map.
 func _unhandled_input(e: InputEvent) -> void:
 	var main: Node2D = owner
 	if not (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT) \
@@ -254,7 +254,7 @@ func _unhandled_input(e: InputEvent) -> void:
 func _key_rect(i: int) -> Rect2:
 	var n: int = owner.rooms.size()
 	var w := floori((KEYS.size.x + KEY_GAP) / n) - KEY_GAP
-	var x0 := KEYS.position.x + floori((KEYS.size.x - (w + KEY_GAP) * n + KEY_GAP) / 2)  # as sobras dividem-se pelos dois lados
+	var x0 := KEYS.position.x + floori((KEYS.size.x - (w + KEY_GAP) * n + KEY_GAP) / 2)  # leftover pixels split between both sides
 	return Rect2(x0 + i * (w + KEY_GAP), KEYS.position.y, w, KEYS.size.y)
 
 
@@ -267,15 +267,15 @@ func _unhandled_key_input(e: InputEvent) -> void:
 func _draw() -> void:
 	var main: Node2D = owner
 	draw_texture(FRAME, Vector2.ZERO)
-	if _radio_text.text != "" and int(_t * 3.0) % 2 == 0:  # a antena pisca enquanto o rádio está ocupado
+	if _radio_text.text != "" and int(_t * 3.0) % 2 == 0:  # the antenna blinks while the radio is busy
 		draw_rect(Rect2(RADIO_LED, Vector2(1, 2)), Color("b0383c"))
-	if int(_t * 2.0) % 2 == 0:  # luz do REC, à esquerda da palavra e centrada com ela
+	if int(_t * 2.0) % 2 == 0:  # REC light, left of the word and centred on it
 		var rec_w := FONT.get_string_size("REC", HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
 		draw_rect(Rect2(FEED.end.x - MARGIN - rec_w - 5, FEED.position.y + MARGIN + 2, 3, 3), Color("b0383c"))
-	# Painel da porta: âmbar enquanto batem, vermelho a piscar enquanto o guarda espera e a suspeita sobe
+	# Door panel: amber while knocking, blinking red while the guard waits and suspicion climbs
 	if _phase == "knock" or (_phase == "waiting" and int(_t * 4.0) % 2 == 0):
 		_frame_rect(DOOR.grow(-1), GOLD if _phase == "knock" else ALARM)
-	if not main.room_view.visible:  # a lista está na prancheta: só se tapa quando o jogador se vira
+	if not main.room_view.visible:  # the list is on the clipboard, it only gets covered when you turn around
 		_draw_list()
 	var theirs: Vector2i = main.room_of(main.accomplice.global_position)
 	var mouse := get_local_mouse_position()
@@ -290,7 +290,7 @@ func _draw() -> void:
 		var label := "%02d" % (i + 1)
 		var tw := FONT.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x - 1
 		draw_string(FONT, at + Vector2(floorf((w - tw) / 2.0), 10), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, INK if on else OSD)
-		if r == theirs:  # onde está o colega, mesmo a olhar para outra câmara
+		if r == theirs:  # where your partner is, even if you're watching another camera
 			draw_rect(Rect2(at + Vector2(1, 1), Vector2(3, 3)), Color(1, 0.55, 0.15))
 
 
@@ -312,8 +312,8 @@ func _wrap(text: String, max_w: float) -> PackedStringArray:
 	return out
 
 
-# Prancheta: uma caixa por peça e o nome ao lado, com a segunda linha alinhada pelo nome.
-# Uma peça roubada leva uma cruz na caixa e fica riscada e apagada.
+# Clipboard: a box per piece with its name next to it, second line lined up with the name.
+# A stolen piece gets a cross in its box and is struck through and faded.
 func _draw_list() -> void:
 	var line := FONT.get_height(8) + 1
 	var y := CLIP_TEXT.position.y + FONT.get_ascent(8)
@@ -340,8 +340,8 @@ func _draw_list() -> void:
 				draw_rect(Rect2(name_x, y - 3, w - 1, 1), DONE)
 
 
-# O fim da noite: a imagem fica com ruído e o resultado aparece numa placa do monitor,
-# com o título na cor do resultado. Tudo à mesma escala do resto do ecrã.
+# End of the night: the picture goes noisy and the result shows on a plate on the monitor,
+# title in the result's colour. All at the same scale as the rest of the screen.
 func _draw_card() -> void:
 	var main: Node2D = owner
 	if not main.over:
@@ -366,8 +366,8 @@ func _draw_card() -> void:
 		_card.draw_string(FONT, pos, lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 8, col)
 
 
-# Em cada porta da sala, junto à borda do ecrã desse lado, o número da câmara do outro lado e um
-# triângulo a apontar para lá: navega-se sem abrir o mapa. É texto do CCTV, como o CAM e o REC.
+# At each door of the room, by the screen edge on that side, the camera number of the room behind it
+# and a triangle pointing there, so you can get around without the map. It's CCTV text, like CAM and REC.
 func _draw_exits() -> void:
 	var main: Node2D = owner
 	var r: Vector2i = main.active_room
@@ -380,7 +380,7 @@ func _draw_exits() -> void:
 		var mid: Vector2 = (to_screen * main.door_mid[pair] - FEED.position).floor()
 		var text := "%02d" % main.cam_number(other)
 		var tw := FONT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x - 1
-		var tri_w := 4 if d.x != 0 else 7  # o triângulo: 4x7 a apontar para o lado, 7x4 para cima ou para baixo
+		var tri_w := 4 if d.x != 0 else 7  # triangle is 4x7 pointing sideways, 7x4 pointing up or down
 		var w := tw + 2 + tri_w
 		var at := Vector2(clampf(mid.x - floorf(w / 2), MARGIN, FEED.size.x - MARGIN - w), clampf(mid.y + 3, MARGIN + CAP, FEED.size.y - MARGIN))
 		if d.x < 0:
@@ -391,27 +391,27 @@ func _draw_exits() -> void:
 			at.y = MARGIN + CAP
 		else:
 			at.y = FEED.size.y - MARGIN
-		# o triângulo vai do lado da porta: à esquerda aponta para a esquerda, em cima para cima
+		# the triangle goes on the door's side: left points left, top points up
 		var tri_x := at.x if d.x < 0 else at.x + tw + 2
 		var num_x := at.x + tri_w + 2 if d.x < 0 else at.x
 		_exits.draw_string(FONT, Vector2(num_x, at.y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, OSD)
 		for k in 4:
 			var rect: Rect2
-			if d.x != 0:  # na horizontal: 7 de altura, como uma maiúscula
+			if d.x != 0:  # sideways: 7 tall, like a capital
 				var x := tri_x + (k if d.x > 0 else 3 - k)
 				rect = Rect2(x, at.y - 7 + k, 1, 7 - 2 * k)
-			else:  # na vertical: deitado, ao meio da altura da maiúscula
+			else:  # up or down: lying flat, halfway up a capital
 				rect = Rect2(tri_x + k, at.y - 5 + (k if d.y > 0 else 3 - k), 7 - 2 * k, 1)
 			_exits.draw_rect(rect, OSD)
 
 
-# A escolha da noite, no próprio monitor, por cima de ruído e com a secretária já à volta
-# (vem depois do título, ou logo com [D] no fim da noite). As opções escolhem-se com o teclado ou com o rato.
+# The night picker, right on the monitor, over static with the desk already around it
+# (after the title, or straight away with [D] at the end of a night). Keyboard or mouse both work.
 class Picker extends Control:
 	const ROW := 16
 	var levels: Dictionary
 	var done: Callable
-	var pick := 1  # "Just Another Tuesday", como antes
+	var pick := 1  # "Just Another Tuesday"
 	var rows_y := 0.0
 
 	func _ready() -> void:
@@ -451,9 +451,9 @@ class Picker extends Control:
 		return FONT.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x + spacing * (t.length() - 1)
 
 	func _draw() -> void:
-		draw_rect(Rect2(Vector2.ZERO, size), Color(0.04, 0.07, 0.055, 0.82))  # o ruído do ecrã vê-se por baixo
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0.04, 0.07, 0.055, 0.82))  # the screen's static shows through
 		var title := "THE NIGHT SHIFT"
-		var tw := _width(title, 3)  # o título destaca-se pelo espaçamento, não por um píxel maior
+		var tw := _width(title, 3)  # the title stands out by spacing, not a bigger pixel
 		var tx := floorf((size.x - tw) / 2)
 		_text(title, Vector2(tx + 1, 76), INK, 3)
 		_text(title, Vector2(tx, 75), LIT, 3)
@@ -470,7 +470,7 @@ class Picker extends Control:
 			var y := rows_y + i * ROW
 			var on := i == pick
 			var col := LIT if on else OSD.darkened(0.35)
-			if on:  # a letra não tem ">": um triângulo de 4 px, centrado na maiúscula
+			if on:  # the font has no ">", so a 4 px triangle centred on the capitals
 				for k in 4:
 					draw_rect(Rect2(left - 9 + k, y - 7 + k, 1, 7 - 2 * k), LIT)
 			_text(names[i], Vector2(left, y), col)
@@ -487,13 +487,13 @@ func pick_difficulty(levels: Dictionary, done: Callable) -> void:
 	p.position = FEED.position
 	p.size = FEED.size
 	add_child(p)
-	_crt.material.set_shader_parameter("noise", 1.0)  # sem imagem: só ruído por baixo
+	_crt.material.set_shader_parameter("noise", 1.0)  # no picture, just static underneath
 	for l: Label in [_cam, _rec, _clock]:
 		l.hide()
 
 
-# Ecrã de título: só o monitor, ao centro e em standby; a secretária está às escuras à volta.
-# START faz a câmara recuar de lado (a 1x, píxel a píxel), a luz acende e abre a escolha da noite.
+# Title screen: just the monitor, centred and on standby, with the desk dark around it.
+# START pulls the camera back sideways (1x, pixel by pixel), the light comes on and the night picker opens.
 func title(levels: Dictionary, done: Callable) -> void:
 	var hud: CanvasLayer = owner.get_node("HUD")
 	hud.offset = MON_CENTRED
@@ -508,31 +508,31 @@ func title(levels: Dictionary, done: Callable) -> void:
 			t.page = name
 			t.queue_redraw()
 			return
-		t.blank = true  # fica só a película por cima do ruído, até a escolha da noite a substituir
+		t.blank = true  # only the overlay stays over the static until the night picker replaces it
 		t.queue_redraw()
 		_start_shift(levels, done, t)
 	t.position = FEED.position
 	t.size = FEED.size
 	add_child(t)
-	for l: Label in [_cam, _rec, _clock]:  # por cima da película do título
+	for l: Label in [_cam, _rec, _clock]:  # above the title overlay
 		move_child(l, -1)
 	_crt.material.set_shader_parameter("noise", 1.0)
 	_cam.text = "CAM 00 · STANDBY"
-	_rec.hide()  # em standby não grava (e a luz do REC ficava por baixo da película)
+	_rec.hide()  # no recording on standby (and the REC light ended up under the overlay)
 	_clock.text = "01:47:00"
 
 
 func _start_shift(levels: Dictionary, done: Callable, t: Control) -> void:
 	var hud: CanvasLayer = owner.get_node("HUD")
 	var tw := create_tween()
-	tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)  # o jogo está parado até se escolher a noite
+	tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)  # the game is paused until a night is picked
 	tw.tween_interval(0.2)
 	tw.tween_method(func(k: float):
 		var e := smoothstep(0.0, 1.0, k)
-		hud.offset = (MON_CENTRED * (1.0 - e)).round()  # sempre em píxeis inteiros
+		hud.offset = (MON_CENTRED * (1.0 - e)).round()  # whole pixels only
 		_dim(lerpf(1.0, DESK_DIM, e)), 0.0, 1.0, PAN_TIME)
 	tw.tween_interval(0.35)
-	for a in [0.0, DESK_DIM, 0.0]:  # a lâmpada fluorescente: acende, falha, fica
+	for a in [0.0, DESK_DIM, 0.0]:  # fluorescent tube: on, flicker, stays on
 		tw.tween_callback(_dim.bind(a))
 		tw.tween_interval(0.07)
 	tw.tween_interval(0.25)
@@ -543,12 +543,12 @@ func _start_shift(levels: Dictionary, done: Callable, t: Control) -> void:
 
 
 func _dim(a: float) -> void:
-	_dark_a = snappedf(a, 0.125)  # aos degraus, como o resto do ecrã
+	_dark_a = snappedf(a, 0.125)  # in steps, like the rest of the screen
 	_dark.queue_redraw()
 
 
-# Em coordenadas da HUD: à volta do monitor, a secretária às escuras; fora do ecrã de 640x360
-# (o que aparece enquanto a moldura está deslocada), escuro total.
+# In HUD coordinates: the dark desk around the monitor, and pitch black outside the 640x360 screen
+# (what shows while the frame is shifted).
 func _draw_dark() -> void:
 	var screen := Rect2(Vector2.ZERO, Vector2(SCREEN))
 	for r in [Rect2(-SCREEN.x, -SCREEN.y, SCREEN.x * 3, SCREEN.y), Rect2(-SCREEN.x, SCREEN.y, SCREEN.x * 3, SCREEN.y),
@@ -625,11 +625,11 @@ class Title extends Picker:
 			var w := 0.0
 			for l: String in lines:
 				w = maxf(w, _width(l))
-			for i in lines.size():  # o bloco ao centro, as linhas alinhadas à esquerda
+			for i in lines.size():  # block centred, lines left-aligned
 				_text(lines[i], Vector2(floorf((size.x - w) / 2), 72 + i * 14), OSD)
 			keys = "[Any key] back"
 		else:
-			draw_texture(LOGO, Vector2(floorf((size.x - (LOGO.get_width() - 1)) / 2), 54))  # centrado pelos pontos, sem a sombra
+			draw_texture(LOGO, Vector2(floorf((size.x - (LOGO.get_width() - 1)) / 2), 54))  # centred on the dots, ignoring the shadow
 			var sub := "VIGIL SECURITY  ·  CCTV ROOM"
 			_text(sub, Vector2(floorf((size.x - _width(sub)) / 2), 105), STAMPED)
 			var names: Array = levels.keys()

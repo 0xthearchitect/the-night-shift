@@ -1,4 +1,4 @@
-"""Gera art/museum_room.pxo: sala clássica, 1 bloco do jogo (30x17 tiles de 16 px)."""
+"""Builds art/museum_room.pxo: a classic room, one game block (30x17 tiles of 16 px)."""
 import io, json, random, sys, zipfile
 from PIL import Image
 
@@ -36,7 +36,7 @@ def sprite(im, grid, x, y, pal):
         for i, ch in enumerate(row):
             if ch != '.': px(im, x+i, y+j, C[pal[ch]])
 def lathe(im, cx, top, widths, ramp, outline):
-    """Sólido de revolução: widths[y] = meia-largura; sombreado por bandas, luz à esquerda."""
+    """Solid of revolution: widths[y] = half width; banded shading, light from the left."""
     n = len(ramp)
     for j, hw in enumerate(widths):
         y = top + j
@@ -45,11 +45,11 @@ def lathe(im, cx, top, widths, ramp, outline):
             k = min(n - 1, int(t * n))
             px(im, cx + i, y, C[ramp[k]])
         px(im, cx - hw - 1, y, C[outline]); px(im, cx + hw + 1, y, C[outline])
-    # topo e base do contorno
+    # top and bottom of the outline
     for i in range(-widths[0], widths[0] + 1): px(im, cx + i, top - 1, C[outline])
     for i in range(-widths[-1]-1, widths[-1] + 2): px(im, cx + i, top + len(widths), C[outline])
 
-# ---------- CHÃO ----------
+# Floor.
 floor = new()
 for ty in range(17):
     for tx in range(30):
@@ -58,7 +58,7 @@ for ty in range(17):
         rect(floor, tx*16, ty*16, 16, 16, base)
         rect(floor, tx*16, ty*16+15, 16, 1, C['grout'])
         rect(floor, tx*16+15, ty*16, 1, 16, C['grout'])
-        # veio: 1 diagonal quebrada por tile, nunca dois iguais em sequência
+        # grain: one broken diagonal per tile, never two the same in a row
         x, y = tx*16 + rng.randint(3,11), ty*16 + rng.randint(1,8)
         step = rng.choice((-1, 1))
         for _ in range(rng.randint(3,6)):
@@ -66,7 +66,7 @@ for ty in range(17):
             x += step; y += rng.choice((0,1,1))
             if x % 16 == 15 or y % 16 == 15: break
 
-# ---------- TAPETE ----------
+# Carpet.
 carpet = new()
 def runner(x, y, w, h):
     rect(carpet, x, y, w, h, C['red'])
@@ -74,13 +74,13 @@ def runner(x, y, w, h):
     rect(carpet, x+4, y+4, w-8, h-8, C['red'])
 runner(208, FLOOR_TOP, 64, FLOOR_BOT - FLOOR_TOP + 16)
 runner(0, 112, 480, 48)
-rect(carpet, 212, 112, 56, 48, C['red'])  # junta as duas passadeiras no cruzamento
-# losangos dourados ao longo das passadeiras
+rect(carpet, 212, 112, 56, 48, C['red'])  # join the two runners where they cross
+# gold diamonds along the runners
 for x in list(range(12, 200, 16)) + list(range(284, 472, 16)):
     for dx, dy in ((0,-2),(-2,0),(2,0),(0,2),(0,0)): px(carpet, x+dx, 136+dy, C['gold3'] if (dx,dy)!=(0,0) else C['gold'])
 for y in list(range(76, 106, 15)) + list(range(172, 256, 15)):
     for dx, dy in ((0,-2),(-2,0),(2,0),(0,2),(0,0)): px(carpet, 240+dx, y+dy, C['gold3'] if (dx,dy)!=(0,0) else C['gold'])
-# rosácea central
+# central rosette
 cx, cy = 240, 136
 for j in range(-18, 19):
     for i in range(-18, 19):
@@ -89,9 +89,9 @@ for j in range(-18, 19):
             c = C['gold3'] if d >= 17 else C['red2'] if d >= 14 else C['gold'] if d >= 12 else C['red3'] if d >= 7 else C['gold2'] if d >= 5 else C['red2']
             px(carpet, cx+i, cy+j, c)
 
-# ---------- PAREDES ----------
+# Walls.
 walls = new()
-# parede do fundo (face): cornija, papel de parede, lambril
+# back wall (face): cornice, wallpaper, dado
 rect(walls, 0, 0, W, 16, C['stone'])
 rect(walls, 0, 16, W, 48, C['paper'])
 for y in range(24, 50, 6):
@@ -99,39 +99,39 @@ for y in range(24, 50, 6):
         px(walls, x, y, C['paper2']); px(walls, x, y+1, C['paper2'])
         px(walls, x-1, y, C['paper2']); px(walls, x+1, y+1, C['paper3'])
 rect(walls, 0, 16, W, 1, C['white']); rect(walls, 0, 17, W, 2, C['marble']); rect(walls, 0, 19, W, 1, C['marble3'])
-for x in range(0, W, 4): rect(walls, x, 20, 2, 2, C['marble2'])  # dentículos
+for x in range(0, W, 4): rect(walls, x, 20, 2, 2, C['marble2'])  # dentils
 rect(walls, 0, 22, W, 1, C['paper3'])
 rect(walls, 0, 49, W, 1, C['gold2']); rect(walls, 0, 50, W, 1, C['gold3'])
 rect(walls, 0, 51, W, 13, C['wood'])
 rect(walls, 0, 51, W, 1, C['wood3'])
-for x in range(16, W-16, 24):  # painéis do lambril
+for x in range(16, W-16, 24):  # dado panels
     rect(walls, x+2, 53, 20, 8, C['wood2']); rect(walls, x+3, 54, 18, 6, C['wood'])
 rect(walls, 0, 62, W, 2, C['wood4'])
-# topos: laterais e fundo
+# wall tops: sides and back
 def top(x, y, w, h):
     rect(walls, x, y, w, h, C['stone'])
 for x, y, w, h in ((0,0,16,272),(464,0,16,272),(0,256,480,16)): top(x,y,w,h)
 rect(walls, 0, 0, W, 1, C['stone2'])
-for x in range(0, W, 16):       # juntas de pedra
+for x in range(0, W, 16):  # stone joints
     rect(walls, x, 4, 1, 8, C['stone3'])
 for y in range(16, 256, 16):
     rect(walls, 4, y, 8, 1, C['stone3']); rect(walls, 468, y, 8, 1, C['stone3'])
 for x in range(16, 464, 16): rect(walls, x, 260, 1, 8, C['stone3'])
-# arestas interiores
+# inner edges
 rect(walls, 15, 64, 1, 192, C['stone4']); rect(walls, 14, 64, 1, 192, C['stone2'])
 rect(walls, 464, 64, 1, 192, C['stone4']); rect(walls, 465, 64, 1, 192, C['stone2'])
 rect(walls, 16, 256, 448, 1, C['stone4']); rect(walls, 16, 257, 448, 1, C['stone2'])
 rect(walls, 0, 14, W, 1, C['stone3']); rect(walls, 0, 15, W, 1, C['stone4'])
 
-# portas: as aberturas ficam vazias nesta camada, vê-se o chão e o tapete
+# doors: the openings stay empty on this layer so the floor and carpet show
 def clear(x, y, w, h): rect(walls, x, y, w, h, TRANS)
 clear(0, 112, 16, 48); clear(464, 112, 16, 48); clear(208, 256, 64, 16)
-for jx in (10, 464):            # ombreiras laterais
+for jx in (10, 464):  # side jambs
     for jy in (104, 160):
         rect(walls, jx, jy, 6, 8, C['marble']); rect(walls, jx, jy, 6, 1, C['white']); rect(walls, jx, jy+7, 6, 1, C['marble3'])
-for jx in (204, 272):           # ombreiras do sul
+for jx in (204, 272):  # south jambs
     rect(walls, jx, 252, 4, 20, C['marble']); rect(walls, jx, 252, 1, 20, C['white']); rect(walls, jx+3, 252, 1, 20, C['marble3'])
-# arco norte
+# north arch
 ax0, ax1 = 224, 256
 for y in range(0, 64):
     inset = max(0, 5 - y//2) if y < 12 else 0
@@ -139,15 +139,15 @@ for y in range(0, 64):
         if y >= 2:
             depth = min(5, (64 - y)//9)
             walls.putpixel((x, y), (18+3*(5-depth), 14+3*(5-depth), 24+3*(5-depth), 255))
-for y in range(52, 64):                 # passadeira a entrar na sombra do arco
+for y in range(52, 64):  # runner going into the arch's shadow
     rect(walls, ax0+4, y, 24, 1, hx('4a1620'))
-for y in range(2, 64):                  # moldura de pedra
+for y in range(2, 64):  # stone frame
     rect(walls, ax0-8, y, 8, 1, C['marble']); rect(walls, ax1, y, 8, 1, C['marble'])
     px(walls, ax0-8, y, C['white']); px(walls, ax0-1, y, C['marble3']); px(walls, ax1, y, C['white']); px(walls, ax1+7, y, C['marble3'])
 rect(walls, ax0-10, 1, 52, 3, C['marble']); rect(walls, ax0-10, 1, 52, 1, C['white']); rect(walls, ax0-10, 3, 52, 1, C['marble3'])
-rect(walls, 236, 1, 8, 7, C['gold']); rect(walls, 236, 1, 8, 1, C['gold2']); rect(walls, 236, 7, 8, 1, C['gold3'])  # pedra-chave
+rect(walls, 236, 1, 8, 7, C['gold']); rect(walls, 236, 1, 8, 1, C['gold2']); rect(walls, 236, 7, 8, 1, C['gold3'])  # keystone
 
-# ---------- QUADROS ----------
+# Paintings.
 art = new()
 def frame(x, y, w, h):
     rect(art, x, y, w, h, C['gold3'])
@@ -155,20 +155,20 @@ def frame(x, y, w, h):
     rect(art, x+1, y+1, w-2, 1, C['gold2']); rect(art, x+1, y+1, 1, h-2, C['gold2'])
     rect(art, x+w-2, y+2, 1, h-3, C['gold3']); rect(art, x+2, y+h-2, w-3, 1, C['gold3'])
     rect(art, x+2, y+2, w-4, h-4, C['gold4'])
-    rect(art, x-1, y+h, w+2, 1, C['paper3'])  # sombra do quadro na parede
+    rect(art, x-1, y+h, w+2, 1, C['paper3'])  # painting's shadow on the wall
     return x+3, y+3, w-6, h-6
 
 def landscape(x, y, w, h):
     rect(art, x, y, w, h, C['sky']); rect(art, x, y+h//3, w, h//4, C['sky2']); rect(art, x, y+h//2, w, 3, C['sky3'])
-    for i in range(w):                   # montanhas
+    for i in range(w):  # mountains
         m = abs((i*2) % 28 - 14) // 2
         rect(art, x+i, y+h//2 - 3 + m, 1, h//2 + 3 - m, C['mount'])
         if m < 2: px(art, x+i, y+h//2-3+m, C['mount2'])
-    for i in range(w):                   # colinas
+    for i in range(w):  # hills
         k = 3 + abs(i % 22 - 11) // 3
         rect(art, x+i, y+h-k-4, 1, k+4, C['hill'])
     rect(art, x, y+h-3, w, 3, C['hill2'])
-    for i in range(w):                   # rio em S
+    for i in range(w):  # S-shaped river
         rx = w//2 + (3 if i % 12 < 6 else -3)
     for j in range(5): rect(art, x+w//2-2-j, y+h-5+j, 4+j, 1, C['sea3'])
 def sea(x, y, w, h):
@@ -176,7 +176,7 @@ def sea(x, y, w, h):
     rect(art, x, y+h//2, w, h-h//2, C['sea'])
     for j in range(y+h//2+2, y+h, 3):
         for i in range(x + (j%2)*3, x+w, 7): rect(art, i, j, 3, 1, C['sea2'])
-    rect(art, x+w//2-3, y+h//2-8, 1, 8, C['wood3'])       # veleiro
+    rect(art, x+w//2-3, y+h//2-8, 1, 8, C['wood3'])  # sailboat
     for j in range(6): rect(art, x+w//2-2, y+h//2-8+j, j, 1, C['white'])
     rect(art, x+w//2-6, y+h//2, 10, 2, C['wood3'])
 def portrait(x, y, w, h, dress='dress', hair='wood3'):
@@ -203,15 +203,15 @@ for args, fn in (((28,25,32,24),portrait),((72,24,68,25),landscape),((152,25,32,
                  ((296,25,32,24),still2),((340,24,68,25),sea),((420,25,32,24),lambda *a: portrait(*a, dress='red2', hair='gold3'))):
     fn(*frame(*args))
     x, y, w, h = args
-    rect(art, x+w//2-3, y+h+2, 6, 2, C['gold2'])   # placa
+    rect(art, x+w//2-3, y+h+2, 6, 2, C['gold2'])  # plaque
     rect(art, x+w//2-2, y+h+2, 4, 1, C['white'])
-# candeeiros de parede
+# wall lamps
 for x in (64, 146, 334, 414):
     rect(art, x, 34, 3, 6, C['gold']); rect(art, x, 34, 1, 6, C['gold2'])
     rect(art, x-1, 30, 5, 4, C['gold2']); rect(art, x, 28, 3, 2, C['white'])
     rect(art, x, 40, 3, 1, C['gold3'])
 
-# ---------- OBJETOS ----------
+# Objects.
 objs = new()
 shadow = new()
 SHADOW = (20,14,26,90)
@@ -221,7 +221,7 @@ def cast(cx, y, rw, rh):
             if (i/rw)**2 + (j/rh)**2 <= 1: px(shadow, cx+i+2, y+j, SHADOW)
 
 def pedestal(cx, base, hw=9, h=12, top_hw=None):
-    """Plinto de mármore com capa e base; devolve o y onde pousa o objeto."""
+    """Marble plinth with cap and base; returns the y the object sits on."""
     top_hw = top_hw or hw
     cast(cx, base, hw+3, 3)
     ramp = ['white','marble','marble','marble2','marble3']
@@ -233,7 +233,7 @@ def pedestal(cx, base, hw=9, h=12, top_hw=None):
 def column(cx, base):
     cast(cx, base+1, 12, 3)
     y = base - 43
-    # capitel, fuste com caneluras, base
+    # capital, fluted shaft, base
     lathe(objs, cx, y, [9,9,8,7], ['white','marble','marble','marble2','marble3'], 'ink')
     ramp = ['white','marble','marble2','marble','marble','marble2','marble','marble2','marble3','marble3']
     lathe(objs, cx, y+4, [6]*33, ramp, 'ink')
@@ -305,13 +305,13 @@ def amphora(cx, base, figures=True):
     y0 = top - len(w) + 1
     lathe(objs, cx, y0, w, ['terra3','terra','terra','terra','terra2'], 'black')
     rect(objs, cx-5, y0+7, 10, 4, C['black'])
-    for i in range(cx-5, cx+5, 3): rect(objs, i, y0+8, 2, 2, C['terra3'])   # friso
+    for i in range(cx-5, cx+5, 3): rect(objs, i, y0+8, 2, 2, C['terra3'])  # frieze
     rect(objs, cx-7, y0+6, 15, 1, C['black']); rect(objs, cx-7, y0+11, 15, 1, C['black'])
-    for side in (-1, 1):                                                    # asas
+    for side in (-1, 1):  # handles
         for j in range(5): px(objs, cx+side*(5+min(j,2)), y0+1+j, C['black'])
 
 def case(x, base, jewel):
-    """Vitrine 44x28: tampo de vidro sobre veludo, móvel de madeira."""
+    """44x28 display case: glass top over velvet, wooden cabinet."""
     w, y = 44, base-28
     cast(x+w//2, base, w//2+2, 3)
     rect(objs, x, y, w, 28, C['wood4'])
@@ -319,7 +319,7 @@ def case(x, base, jewel):
     rect(objs, x+3, y+3, w-6, 13, C['velvet'])
     rect(objs, x+3, y+3, w-6, 2, C['velvet2'])
     jewel(x+w//2, y+9)
-    for d in (0, 3, 25):                                 # reflexos no vidro
+    for d in (0, 3, 25):  # glass reflections
         for j in range(12):
             px(objs, x+3+d+11-j, y+3+j, C['glass2'] if j % 2 else C['glass'])
     rect(objs, x+1, y+18, w-2, 1, C['gold3'])
@@ -353,7 +353,7 @@ def plant(cx, base):
     cast(cx, base, 9, 3)
     lathe(objs, cx, base-11, [7,7,6,6,6,5,5,5,4,4,4], ['gold2','gold','gold','gold3','gold4'], 'gold4')
     rng_p = random.Random(cx)
-    for _ in range(90):                  # folhagem em cacho, mais escura em baixo
+    for _ in range(90):  # clustered foliage, darker at the bottom
         dx, dy = rng_p.randint(-11,11), rng_p.randint(-17,-1)
         if dx*dx/121 + (dy+9)**2/81 > 1: continue
         c = C['leaf4'] if dy > -4 else C['leaf2'] if dy > -8 else C['leaf'] if dy > -13 else C['leaf3']
@@ -372,7 +372,7 @@ def rope(x0, x1, base):
         rect(objs, p-2, base-16, 4, 3, C['gold2']); rect(objs, p+1, base-16, 1, 3, C['gold3'])
         rect(objs, p-3, base-1, 6, 2, C['gold3']); rect(objs, p-3, base-1, 6, 1, C['gold'])
 
-# desenha de cima para baixo para os da frente taparem os de trás
+# draw top to bottom so the front ones cover the back ones (concepts.py stops reading here)
 statue(40, 110, MARBLE); statue(440, 110, BRONZE)
 rope(72, 144, 90); rope(336, 408, 90)
 column(190, 110); column(290, 110)
@@ -383,12 +383,12 @@ column(190, 204); column(290, 204)
 plant(30, 250); plant(450, 250)
 bench(84, 248); bench(352, 248)
 
-# ---------- SOMBRAS E LUZ ----------
-for y in range(64, 72):                  # sombra dura da parede do fundo, com orla pontilhada
+# Shadows and light.
+for y in range(64, 72):  # hard shadow from the back wall, with a dotted edge
     for x in range(16, 464):
         if y < 69 or (x + y) % 2 == 0: px(shadow, x, y, (20,14,26,80))
 for y in range(64, 256):
-    if 112 <= y < 160: continue  # porta oeste: sem parede, sem sombra
+    if 112 <= y < 160: continue  # west door: no wall, no shadow
     for x in range(16, 20):
         if x < 18 or (x + y) % 2 == 0: px(shadow, x, y, (20,14,26,60))
 
@@ -426,4 +426,4 @@ with zipfile.ZipFile(sys.argv[1], 'w', zipfile.ZIP_DEFLATED) as z:
         z.writestr(f'image_data/frames/1/layer_{li}', im.tobytes())
         z.writestr(f'image_data/frames/1/indices_layer_{li}', b'\0')
 flat.resize((W*3, H*3), Image.NEAREST).save(sys.argv[2])
-print('cores opacas:', len({p for p in flat.getdata() if p[3]==255}))
+print('opaque colours:', len({p for p in flat.getdata() if p[3]==255}))

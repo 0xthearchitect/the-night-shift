@@ -1,7 +1,7 @@
-# O logótipo do ecrã de título: THE na fonte do jogo, espaçado, e NIGHT SHIFT em matriz de pontos.
-# Cada píxel da letra é um ponto 2x2 numa grelha de 3, com sombra INK a 1 px: vê-se a grelha, não
-# uma letra ampliada, por isso o ecrã continua com um só tamanho de píxel.
-# Uso: python3 tools/logo_dots.py  ->  art/gallery_test/logo_dots.png
+# Title screen logo: THE in the game font, spaced out, and NIGHT SHIFT as a dot matrix.
+# Each pixel of a letter is a 2x2 dot on a 3 px grid with a 1 px INK shadow. You see the grid, not
+# a scaled-up letter, so the screen keeps a single pixel size.
+# Usage: python3 tools/logo_dots.py  ->  art/gallery_test/logo_dots.png
 import re
 from pathlib import Path
 from PIL import Image
@@ -11,7 +11,7 @@ G = ROOT / 'art/gallery_test'
 H = lambda h: tuple(int(h[i:i + 2], 16) for i in (0, 2, 4)) + (255,)
 INK, OSD, LIT, LIT_DIM = H('140e1a'), H('dcebe0'), H('7fe08a'), H('3f7a4a')
 STEP, DOT = 3, 2
-THE_SP = 3  # espaço extra entre as letras de THE, como o título antigo
+THE_SP = 3  # extra space between the letters of THE, like the old title
 
 FONT = Image.open(G / 'pixel_font.png').convert('RGBA')
 GLYPH = {}
@@ -21,13 +21,13 @@ for line in open(G / 'pixel_font.fnt'):
         GLYPH[chr(d['id'])] = d
 
 
-def lit(c):  # píxeis acesos da letra, com y medido do topo da maiúscula
+def lit(c):  # lit pixels of the letter, y measured from the top of the capital
     g = GLYPH[c]
     return [(gx, g['yoffset'] + gy) for gy in range(g['height']) for gx in range(g['width'])
             if FONT.getpixel((g['x'] + gx, g['y'] + gy))[3] > 0]
 
 
-def span(t, sp):  # x de cada letra e largura da 1.ª à última coluna acesa
+def span(t, sp):  # x of each letter and width from the first to the last lit column
     xs, x = [], 0
     for c in t:
         xs.append(x)
@@ -37,7 +37,7 @@ def span(t, sp):  # x de cada letra e largura da 1.ª à última coluna acesa
 
 def build():
     big = 'NIGHT SHIFT'
-    bx, bw = span(big, 1)  # 1 coluna vazia a mais entre letras, para os pontos respirarem
+    bx, bw = span(big, 1)  # one more empty column between letters so the dots can breathe
     dots_w = (bw - 1) * STEP + DOT
     tx, tw = span('THE', THE_SP)
     DOTS_Y = 12
@@ -64,7 +64,7 @@ def build():
 
 if __name__ == '__main__':
     im, w = build()
-    # o centro do logótipo é o dos pontos, sem a coluna da sombra
+    # the logo's centre is the dots' centre, ignoring the shadow column
     assert im.width == w + 1 and all(im.getpixel((w, y))[:3] in (INK[:3], (0, 0, 0)) for y in range(im.height))
     im.save(G / 'logo_dots.png')
     print('logo_dots.png', im.size)

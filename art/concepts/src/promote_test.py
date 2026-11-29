@@ -1,6 +1,6 @@
-"""Passa a cena de teste para o jogo: levels/museum.tscn = museum_gallery_test.tscn com a IA dos guardas, os papéis
-e o ponto de partida do ladrão (o teste não os tem: foi feito antes da IA e põe o ladrão na Great Gallery).
-Uso: python3 art/concepts/src/promote_test.py"""
+"""Moves the test scene into the game: levels/museum.tscn = museum_gallery_test.tscn plus the guard AI, the roles
+and the thief's starting point (the test scene doesn't have them: it predates the AI and starts the thief in the Great Gallery).
+Usage: python3 art/concepts/src/promote_test.py"""
 import re
 from pathlib import Path
 s = Path('levels/museum_gallery_test.tscn').read_text()
@@ -11,4 +11,4 @@ for node, role in {'Guard2': 'inspector', 'Guard3': 'doorman', 'Guard6': 'runner
 s, k = re.subn(r'(\[node name="Accomplice" parent="\." index="3"\]\n)position = Vector2\([^)]*\)', r'\1position = Vector2(56, 504)', s)
 assert k == 1
 Path('levels/museum.tscn').write_text(s)
-print('levels/museum.tscn atualizado a partir do teste')
+print('levels/museum.tscn updated from the test scene')

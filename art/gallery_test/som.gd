@@ -1,34 +1,34 @@
 extends Node
-# Cópia de teste do som (levels/museum_som.tscn): um nó que vê o estado da noite e toca o que lá se passa.
-# Não mexe nas regras. Músicas de tools/music.py, efeitos de tools/game_sounds.py.
-# Os passos ouvem-se pelo microfone da câmara ativa: só os de quem está na sala que se vê.
+# Sound. A node that watches the state of the night and plays what's happening.
+# It doesn't touch the rules. Music from tools/music.py, effects from tools/game_sounds.py.
+# Footsteps come through the active camera's mic, so you only hear whoever is in the room on screen.
 
-const LOOP := {"night": 9.6, "tense": 7.742, "title": 5.714}  # loop_offset que o tools/music.py diz
-const TENSE_RATIO := 100.0 / 124.0  # a tensa tem os mesmos compassos, mais depressa
-const TENSE_ON := 0.75  # alerta: entra a tensa; desce até ao mínimo de uma descoberta (0.5) e volta a noite
+const LOOP := {"night": 9.6, "tense": 7.742, "title": 5.714}  # loop_offset as printed by tools/music.py
+const TENSE_RATIO := 100.0 / 124.0  # the tense track has the same bars, just faster
+const TENSE_ON := 0.75  # alert: the tense track kicks in; it drops to a discovery's floor (0.5) and the night track comes back
 const TENSE_OFF := 0.6
 const FADE := 1.5
-const HEART_FROM := 70.0  # suspeita a partir da qual se ouve o coração
-const STEP_EVERY := 14.0  # píxeis entre passos de um guarda
+const HEART_FROM := 70.0  # suspicion where the heartbeat starts
+const STEP_EVERY := 14.0  # pixels between a guard's steps
 const SNEAK_EVERY := 12.0
-# O tom da voz de cada um (os blips da fala): o Big Tony grave, a Pearl aguda.
+# Each guard's voice pitch (the speech blips): Big Tony low, Pearl high.
 const VOICE := {"Frank": 1.0, "Dolores": 1.25, "Big Tony": 0.7, "Marge": 1.15, "Walt": 0.85, "Gus": 0.92,
 	"Pearl": 1.4, "Rookie": 1.1, "Night Owl": 0.8}
 
 var main: Node2D
-var _music := {}  # nome -> AudioStreamPlayer
+var _music := {}  # name -> AudioStreamPlayer
 var _playing := ""
 var _room := AudioStreamPlayer.new()
 var _static := AudioStreamPlayer.new()
 var _first := true
-var _last := {}  # o que se viu no frame anterior
-var _walked := {}  # nó -> píxeis andados desde o último passo
+var _last := {}  # what we saw last frame
+var _walked := {}  # node -> pixels walked since the last step
 var _heart_t := 0.0
 var _chars := 0
 
 
 func _ready() -> void:
-	process_mode = Node.PROCESS_MODE_ALWAYS  # o título e a escolha da noite correm com o jogo parado
+	process_mode = Node.PROCESS_MODE_ALWAYS  # the title and night picker run with the game paused
 	main = get_parent()
 	for name in ["night", "tense", "title"]:
 		var s: AudioStreamOggVorbis = load("res://audio/music_%s.ogg" % name)
@@ -41,7 +41,7 @@ func _ready() -> void:
 	_static.volume_db = -20.0
 	for p in [_room, _static]:
 		add_child(p)
-	get_tree().node_added.connect(func(n):  # cada botão que aparece (respostas da sala de segurança) faz clique
+	get_tree().node_added.connect(func(n):  # every button that shows up (the security room answers) clicks
 		if n is BaseButton:
 			n.pressed.connect(sfx.bind("sfx_click", -8.0)))
 
@@ -62,7 +62,7 @@ func _looped(name: String) -> AudioStreamWAV:
 
 
 func sfx(name: String, db := 0.0, pitch := 1.0) -> void:
-	if not is_inside_tree():  # a tecla que muda de cena ainda chega cá
+	if not is_inside_tree():  # the key that changes scene still lands here
 		return
 	var p := _player(load("res://audio/%s.%s" % [name, "ogg" if name.begins_with("music_") else "wav"]), db)
 	p.pitch_scale = pitch
@@ -70,7 +70,7 @@ func sfx(name: String, db := 0.0, pitch := 1.0) -> void:
 	p.play()
 
 
-# Troca de música com fade; a tensa e a da noite saltam uma para a outra no mesmo compasso.
+# Music swap with a fade; tense and night jump to each other on the same bar.
 func music(name: String) -> void:
 	if name == _playing:
 		return
@@ -92,7 +92,7 @@ func music(name: String) -> void:
 
 
 func _input(e: InputEvent) -> void:
-	# Menus do monitor (título e escolha da noite): desenhados à mão, sem botões.
+	# Monitor menus (title and night picker) are drawn by hand, no buttons.
 	if get_tree().paused and e is InputEventKey and e.pressed and not e.echo \
 			and (e.is_action("move_up") or e.is_action("move_down") or e.is_action("ui_up") or e.is_action("ui_down") \
 			or e.is_action("ui_accept") or e.is_action("interact")):
@@ -146,7 +146,7 @@ func _events(now: Dictionary) -> void:
 	if now.room != _last.room and not now.over:
 		sfx("sfx_cam", -12.0)
 	if _last.phase == "knock" and now.phase == "waiting":
-		sfx("sfx_door_open", -4.0)  # o knock já toca no monitor; acabado, ele entra
+		sfx("sfx_door_open", -4.0)  # the knock already plays on the monitor; once it's done, they come in
 	if now.phase == "talking" and _last.phase != "talking":
 		sfx("sfx_chair", -6.0)
 	if _last.phase in ["waiting", "talking"] and now.phase in ["", "knock"]:
@@ -158,7 +158,7 @@ func _events(now: Dictionary) -> void:
 	if now.radio and not _last.radio:
 		sfx("sfx_radio", -4.0)
 	for p: Node2D in now.stolen:
-		if p not in _last.stolen and p.get("kind") == null:  # as peças com mini-jogo já têm os seus sons
+		if p not in _last.stolen and p.get("kind") == null:  # pieces with a mini-game have their own sounds
 			sfx("sfx_steal", -4.0)
 	if now.blackout != _last.blackout:
 		sfx("sfx_power_down" if now.blackout else "sfx_power_up", -4.0)
@@ -183,7 +183,7 @@ func _heart(delta: float) -> void:
 		sfx("sfx_heartbeat", lerpf(-14.0, -6.0, k))
 
 
-# Passos de quem se vê na câmara ativa: guardas de sapato, o cúmplice de ténis.
+# Footsteps of whoever is on the active camera: shoes for guards, sneakers for your partner.
 func _steps() -> void:
 	var hearing: bool = main.room_phase != "talking"
 	var walkers: Array = main.get_node("Guards").get_children().filter(func(g): return g.visible)
@@ -199,7 +199,7 @@ func _steps() -> void:
 		_walked[w] = [w.global_position, dist]
 
 
-# A fala do guarda aparece letra a letra no balão (room_view_320.gd): uma sílaba a cada duas letras.
+# The guard's line appears letter by letter in the bubble (room_view_320.gd): one syllable every two letters.
 func _voice() -> void:
 	var rv: Control = main.room_view
 	if not rv.visible or rv.get("_chars") == null:
@@ -207,8 +207,8 @@ func _voice() -> void:
 		return
 	var c := int(rv._chars)
 	if c < _chars:
-		_chars = 0  # fala nova
-	var talks: bool = rv._chars < rv._speech.text.length() - rv._guard_name.length() - 2  # como a boca, na linha 189
+		_chars = 0  # new line
+	var talks: bool = rv._chars < rv._speech.text.length() - rv._guard_name.length() - 2  # same as the mouth in room_view_320.gd
 	if talks and c >= _chars + 2:
 		_chars = c
 		sfx("sfx_blip", -10.0, VOICE.get(rv._guard_name, 1.0) * randf_range(0.95, 1.05))

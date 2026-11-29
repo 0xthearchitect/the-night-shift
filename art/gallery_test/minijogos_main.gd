@@ -1,6 +1,6 @@
 extends "res://main.gd"
-# Cópia de teste dos mini-jogos: os objetivos são sempre as seis peças com mini-jogo.
-# Também tem a consola do alarme ([C]): tapa o feed enquanto está aberta, e um guarda que entre vê-a.
+# Mini-games on top of the rules. In the test copy the objectives are always the six mini-game pieces.
+# Also the alarm console ([C]): it covers the feed while open, and a guard who walks in sees it.
 
 const NOISE_REACH := 240.0
 const FEED := Rect2(12, 12, 480, 270)
@@ -10,9 +10,9 @@ const SFX_KEY := preload("res://audio/mg_key.wav")
 const SFX_BEEP := preload("res://audio/mg_beep.wav")
 const SFX_OK := preload("res://audio/mg_ok.wav")
 
-# Nível de cada mini-jogo (ideia.md, secção 15); 0 = peça sem mini-jogo.
+# Each mini-game's level (ideia.md, section 15); 0 = no mini-game.
 const TIER := {"glass": 1, "carry": 2, "canvas": 2, "swap": 2, "safe": 3, "alarm": 3}
-# Por dificuldade, os níveis que cada peça-alvo pode ter (uma lista por peça).
+# Per difficulty, the levels each listed piece can have (one list per piece).
 const SLOTS := {
 	"Like Taking Candy from a Baby": [[0, 1]],
 	"Just Another Tuesday": [[1, 2], [0, 1, 2]],
@@ -20,8 +20,8 @@ const SLOTS := {
 	"You're Gonna Need a Lawyer": [[1, 2, 3], [1, 2, 3], [1, 2, 3]],
 }
 
-var minis: Array = []  # o torneio escolhe que peças entram (por tipo)
-@export var all_minis := false  # cópia de teste: os objetivos são sempre as seis peças com mini-jogo
+var minis: Array = []  # the tournament picks which pieces go in (by type)
+@export var all_minis := false  # test copy: objectives are always the six mini-game pieces
 var console_open := false
 var _typed := ""
 var _console := Control.new()
@@ -47,7 +47,7 @@ func _pick_targets(apart: int) -> Array:
 		return $Pieces.get_children().filter(func(p): return "kind" in p and (minis.is_empty() or p.kind in minis))
 	if not SLOTS.has(difficulty):
 		return super(apart)
-	# Cada peça sorteia primeiro o nível e depois a peça desse nível, longe das outras.
+	# Each piece rolls its level first, then a piece of that level, far from the others.
 	var by_tier := {}
 	for p: Node2D in $Pieces.get_children():
 		by_tier.get_or_add(TIER.get(p.get("kind"), 0) if "kind" in p else 0, []).append(p)
@@ -62,7 +62,7 @@ func _pick_targets(apart: int) -> Array:
 			chosen.append(pool.pick_random())
 		if chosen.size() == SLOTS[difficulty].size():
 			return chosen
-	return _pick_targets(apart - 1)  # o museu não deixa: aceita peças mais perto
+	return _pick_targets(apart - 1)  # no pieces that far apart, settle for closer ones
 
 
 func _alarmed() -> Node2D:
@@ -72,7 +72,7 @@ func _alarmed() -> Node2D:
 	return null
 
 
-# Depois de largar ([Q]) ele fica no sítio do mini-jogo: dali também se retoma. O saco e a escultura caída também contam.
+# After letting go ([Q]) your partner stays at the mini-game spot and can pick it up again from there. The sandbag and a dropped sculpture count too.
 func piece_near(p: Vector2) -> Node2D:
 	for t in targets:
 		if "kind" in t:
@@ -82,12 +82,12 @@ func piece_near(p: Vector2) -> Node2D:
 	return super(p)
 
 
-# Uma escultura caída no chão ainda não foi roubada.
+# A sculpture lying on the floor hasn't been stolen yet.
 func all_stolen() -> bool:
 	return targets.all(func(t): return t.stolen and not t.get("loose"))
 
 
-# As peças da parede não ocupam chão: o chão à frente delas continua a ser caminho para os guardas.
+# Wall pieces take no floor, so the floor in front of them is still a path for the guards.
 func _build_nav() -> void:
 	super()
 	for p: Node2D in $Pieces.get_children():
@@ -99,7 +99,7 @@ func unwatched_acc() -> bool:
 	return super() or console_open
 
 
-# Um barulho: o guarda mais perto que esteja a patrulhar vem ver.
+# A noise: the nearest guard on patrol comes to look.
 func noise(at: Vector2) -> void:
 	var best: Node2D = null
 	for g: Node2D in $Guards.get_children():
@@ -113,7 +113,7 @@ func noise(at: Vector2) -> void:
 
 func _process(delta: float) -> void:
 	super(delta)
-	if console_open and (room_phase == "talking" or over):  # o guarda entrou e viu a consola aberta
+	if console_open and (room_phase == "talking" or over):  # the guard walked in and saw the console open
 		_close_console()
 		if not over:
 			add_suspicion(CONSOLE_CAUGHT)
@@ -170,7 +170,7 @@ func _play(s: AudioStream) -> void:
 	_console_sfx.play()
 
 
-# A consola por cima do feed, no estilo das placas do monitor.
+# The console over the feed, styled like the monitor's plates.
 func _draw_console() -> void:
 	var c := _console
 	var alarmed := _alarmed()

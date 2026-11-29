@@ -1,13 +1,13 @@
 extends "res://art/gallery_test/monitor_imprevistos.gd"
-# Cutscenes do jogo. A intro passa entre o START SHIFT e a lâmpada, só da primeira
-# vez que se abre o jogo; cada final passa antes do cartão do fim. Só na cena principal: testes e bots não as veem.
+# The game's cutscenes. The intro plays between START SHIFT and the lamp, only the first time
+# the game opens; each ending plays before the end card. Main scene only, tests and bots never see them.
 
 const Cutscene := preload("res://art/gallery_test/cutscene.gd")
 const GUARDS := "res://art/gallery_test/sr_guards/"
-const GUARD_AT := Vector2(61, 57)  # como na sala de segurança
+const GUARD_AT := Vector2(61, 57)  # same as in the security room
 const CAUGHT_AT := Vector2(50, 57)
-const TORCH := ["Frank", "Gus", "Pearl", "Big Tony", "Night Owl"]  # quem tem a lanterna na mão (guards_78.py); os outros levam outra coisa
-const END_WAIT := 1.2  # segundos a ver na câmara o que aconteceu
+const TORCH := ["Frank", "Gus", "Pearl", "Big Tony", "Night Owl"]  # who holds the flashlight in their hand (guards_78.py); the others carry something else
+const END_WAIT := 1.2  # seconds watching on camera what just happened
 const INTRO := [
 	{"tex": "intro_museum", "text": ["Fourteen rooms full of treasure.", "Two thieves. One of them is you."]},
 	{"tex": "intro_plan", "text": ["The plan: your partner grabs the list.", "You watch the cameras and keep them out of sight."], "sfx": "sfx_steal"},
@@ -23,7 +23,7 @@ var _ended := false
 
 
 func play(frames: Array, after: Callable) -> void:
-	var layer := CanvasLayer.new()  # por cima da HUD, que no título está deslocada
+	var layer := CanvasLayer.new()  # above the HUD, which is shifted on the title screen
 	layer.layer = owner.get_node("HUD").layer + 1
 	playing = Cutscene.new()
 	playing.som = owner.get_node_or_null("Som")
@@ -52,10 +52,10 @@ func _process(delta: float) -> void:
 	super(delta)
 	if owner.over and not _ended and get_tree().current_scene == owner:
 		_ended = true
-		_card.hide()  # o cartão vem depois da cutscene
+		_card.hide()  # the card comes after the cutscene
 		var frames := ending(owner.get_node("HUD/Msg").text)
 		await get_tree().create_timer(END_WAIT).timeout
-		if is_inside_tree():  # [R] nesse segundo já recomeçou a noite
+		if is_inside_tree():  # [R] during that second already restarted the night
 			play(frames, _card.show)
 
 
@@ -103,7 +103,7 @@ func ending(text: String) -> Array:
 	return [scene, {"tex": "busted_mugshots", "music": "title", "sfx": "sfx_cam", "text": ["Two new photos.", "Everybody looks at these."]}]
 
 
-# Só na cópia de teste (levels/museum_cutscenes.tscn, test_keys): F5 vitória, F6 Busted, F7 Empty Pockets, F8 o Barry sai do cacifo.
+# Test copy only (levels/museum_cutscenes.tscn, test_keys): F5 win, F6 busted, F7 empty pockets, F8 Barry breaks out of the locker.
 func _unhandled_input(e: InputEvent) -> void:
 	if owner.test_keys and not owner.over and e is InputEventKey and e.pressed and not e.echo and e.keycode >= KEY_F5 and e.keycode <= KEY_F8:
 		owner._end(["HEIST COMPLETE!\nTest", "BUSTED!\nYour cover is blown.", "EMPTY POCKETS\nYour partner was caught. You slip away with nothing.",

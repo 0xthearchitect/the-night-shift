@@ -1,8 +1,8 @@
-"""Constrói a cópia de teste: atlas da Great Gallery e levels/museum_gallery_test.tscn."""
+"""Builds the test copy: the Great Gallery atlas and levels/museum_gallery_test.tscn."""
 import base64, re, struct, sys
 from pathlib import Path
 SP = Path(sys.argv[1]); REPO = Path(sys.argv[3])
-src = (SP/'concepts.py').read_text().split('# ---------- correr ----------')[0]
+src = (SP/'concepts.py').read_text().split('# Run. gallery.py')[0]
 exec(src)
 OUTD = REPO/'art/gallery_test'
 RX, RY = 2, 1
@@ -40,10 +40,10 @@ vitrine(5*T-6, 15*T+12, 44, ns['coins'], 26); vitrine(23*T-6, 15*T+12, 44, ns['c
 ns['plant'](12*T+8, 15*T+14); ns['plant'](17*T+8, 15*T+14)
 extra = cells2(bl) + [(9,6),(21,6),(9,11),(21,11),(12,15),(17,15)]
 extra += [(x,y) for x0 in (4,22) for x in range(x0,x0+4) for y in (14,15)]
-extra += [(x,4) for x in range(4,9)] + [(x,4) for x in range(22,26)]  # cordões
+extra += [(x,4) for x in range(4,9)] + [(x,4) for x in range(22,26)]  # rope barriers
 solid = {(x,y) for y in range(17) for x in range(30) if g[y][x]=='#'} | set(extra)
 
-# fatiar: cada célula dá um tile, repetidos só uma vez
+# slicing: each cell becomes a tile, duplicates stored once
 floor_im = L['Chao'].copy(); floor_im.alpha_composite(L['Tapete'])
 wall_im = new()
 for k in ('Paredes','Quadros','Sombras'): wall_im.alpha_composite(L[k])
@@ -53,7 +53,7 @@ for y in range(17):
         box = (x*T, y*T, x*T+T, y*T+T)
         cell = L['Objetos'].crop(box)
         (wall_im if (x,y) in solid else over_im).alpha_composite(cell, (x*T, y*T))
-atlas = {}   # (bytes, solido) -> índice
+atlas = {}  # (bytes, solid) -> index
 tiles_px = []
 def tile_of(im, x, y, sol):
     c = im.crop((x*T, y*T, x*T+T, y*T+T))
@@ -78,7 +78,7 @@ for i, (c, _) in enumerate(tiles_px):
 sheet.save(OUTD/'atlas.png')
 print('tiles', len(tiles_px), 'atlas', sheet.size, 'solidos', sum(s for _, s in tiles_px))
 
-# TileSet próprio do teste: o partilhado mais este atlas
+# This scene's own TileSet: the shared one plus this atlas
 SRC = 2
 tres = (REPO/'art/tiles.tres').read_text()
 tres = tres.replace('[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_2lwq0"]',
@@ -92,7 +92,7 @@ tres = tres.replace('[resource]', '\n'.join(body) + '\n\n[resource]', 1)
 tres = tres.replace('sources/1 = SubResource("TileSetAtlasSource_museum")', f'sources/1 = SubResource("TileSetAtlasSource_museum")\nsources/{SRC} = SubResource("TileSetAtlasSource_gal")')
 (OUTD/'tiles.tres').write_text(tres)
 
-# Sprites e peças
+# Sprites and pieces
 thief = Image.new('RGBA', (64,16)); guardsheet = Image.new('RGBA', (64,16))
 z = zipfile.ZipFile(REPO/'art/accomplice.pxo')
 for fr in range(4):
@@ -117,7 +117,7 @@ def piece_art(name, pal):
     im = L2['Objetos'].crop((0,0,32,48)); im = im.crop((0, im.getbbox()[1], 32, 48)); im.save(OUTD/f'{name}.png')
 piece_art('piece_marble', M); piece_art('piece_bronze', BR); piece_art('piece_empty', None)
 
-# ---------- cena ----------
+# Scene.
 def enc(cells, src=SRC):
     out = struct.pack('<H', 0)
     for (x,y),(ax,ay) in sorted(cells.items()):
@@ -134,7 +134,7 @@ def enc_full(cells):
         out += struct.pack('<hhHHHH', x, y, *v)
     return base64.b64encode(out).decode()
 t = (REPO/'levels/museum.tscn').read_text()
-t = t.replace('smart_guards = true\n', '')  # o teste continua com a patrulha fixa; a IA nova é outra experiência
+t = t.replace('smart_guards = true\n', '')  # fixed patrols here; the new AI is a separate experiment
 def in_room(c): return c[0]//30 == RX and c[1]//17 == RY
 m_w = re.search(r'(\[node name="Walls"[^\n]*\n)tile_map_data = PackedByteArray\("([^"]+)"\)\n', t)
 w_all = {c:v for c,v in dec(m_w.group(2)).items() if not in_room(c)}
@@ -160,16 +160,16 @@ for name, tex in (('SadClown','10_pm'),('Sneeze','11_pb')):
     assert pat.search(t), name
     t = pat.sub(rf'\1script = ExtResource("6_plit")\nart = ExtResource("{tex}")\nart_empty = ExtResource("12_pe")\n', t, 1)
 assert 'position = Vector2(1320, 456)' in t
-t = t.replace('position = Vector2(1320, 456)', 'position = Vector2(1336, 456)', 1)  # longe da coluna
+t = t.replace('position = Vector2(1320, 456)', 'position = Vector2(1336, 456)', 1)  # away from the column
 acc = re.compile(r'\[node name="Accomplice" parent="." index="3"\]\nposition = [^\n]*\n')
 assert acc.search(t)
 t = acc.sub(f'[node name="Accomplice" parent="." index="3"]\nposition = Vector2({(RX*30+6)*16+8}, {(RY*17+12)*16+8})\nscript = ExtResource("7_acc")\n', t, 1)
-# cada objeto alto é uma camada própria, para desvanecer sozinho
+# each tall object gets its own layer so it can fade on its own
 def opaque(c):
     x, y = c[0]-RX*30, c[1]-RY*17
     return over_im.crop((x*T, y*T, x*T+T, y*T+T)).getchannel('A').point(lambda a: 255 if a > 200 else 0).getbbox()
 def objects(cells):
-    # pés de cordão têm 1 px de altura e colavam postes às colunas: não ligam nada
+    # rope stands are 1 px tall and glued posts to columns, they don't connect anything
     feet = {c for c in cells if (b := opaque(c)) is None or b[3]-b[1] <= 2}
     out = [{c: cells[c]} for c in feet]
     left = set(cells) - feet
@@ -183,7 +183,7 @@ def objects(cells):
         out.append(comp)
     return sorted(out, key=min)
 def solid_box(comp):
-    # só os píxeis opacos: as sombras no chão não contam como esconder alguém
+    # opaque pixels only: shadows on the floor don't count as hiding someone
     xs, ys = [], []
     for (cx, cy) in comp:
         b = opaque((cx, cy))
@@ -223,4 +223,4 @@ mouse_filter = 2
 script = ExtResource("8_scan")
 '''
 (REPO/'levels/museum_gallery_test.tscn').write_text(t)
-print('cena ok; sólidos na sala', len(solid))
+print('scene ok; solids in the room', len(solid))

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Torneio: joga partidas com cada ladrão e mostra a tabela.
-python3 dev/tournament.py [--games=40] [--bots=burro,mestre] [--json=out.json] [resto dos argumentos do thief_tournament.gd]"""
+"""Tournament: plays games with each thief bot and prints the table.
+python3 dev/tournament.py [--games=40] [--bots=burro,mestre] [--json=out.json] [anything else goes to thief_tournament.gd]"""
 import collections, concurrent.futures as cf, json, os, subprocess, sys
 
 BOTS = ['burro', 'novato', 'cauteloso', 'profissional', 'mestre', 'oraculo']
@@ -29,7 +29,7 @@ def main():
     jobs = [(b, per_job, extra) for b in bots for _ in range(games // per_job)]
     with cf.ThreadPoolExecutor(10) as ex:
         results = [g for gs in ex.map(play, jobs) for g in gs]
-    print(f"{'ladrão':13} {'jogos':>5} {'ganha':>6} {'apanhado':>8} {'disfarce':>8} {'tempo':>6} {'peças':>6} {'descob.':>7} {'duração':>8}")
+    print(f"{'thief':13} {'games':>5} {'wins':>6} {'caught':>8} {'blown':>8} {'time':>6} {'pieces':>6} {'found':>7} {'length':>8}")
     for b in bots:
         rs = [r for r in results if r['bot'] == b]
         n = max(len(rs), 1)
@@ -40,18 +40,18 @@ def main():
     caught = [r for r in results if r['result'] in ('caught', 'busted') and r['bot'] != 'burro']
     if caught:
         n = len(caught)
-        for title, key in (('Quem apanha', 'role'), ('Onde', 'room'), ('A fazer o quê', 'doing')):
+        for title, key in (('Caught by', 'role'), ('Where', 'room'), ('Doing what', 'doing')):
             print(f"{title}: " + ', '.join(f"{k} {v * 100 // n}%" for k, v in collections.Counter(r[key] for r in caught).most_common(7)))
     kinds = sorted({k for r in results for k in r.get('surprises', [])})
-    if kinds:  # levels/museum_imprevistos.tscn: quanto ganha cada ladrão nas noites com cada imprevisto
+    if kinds:  # levels/museum_imprevistos.tscn: how often each thief wins on nights with each surprise
         print('Imprevistos (ganha): ' + ', '.join(
             f"{k} " + '/'.join(f"{sum(r['result'] == 'win' for r in rs) * 100 // max(len(rs), 1)}%"
                                for b in bots for rs in [[r for r in results if r['bot'] == b and k in r['surprises']]])
             for k in kinds) + f"  ({'/'.join(bots)})")
-        print(f"Vigia saiu do cacifo: {sum(r['result'] == 'watchman' for r in results) * 100 // len(results)}% das noites")
+        print(f"Watchman got out of the locker: {sum(r['result'] == 'watchman' for r in results) * 100 // len(results)}% of nights")
     if any(r.get('lies') for r in results):  # levels/museum_mentiras.tscn
         print('Mentiras por noite: ' + ', '.join(
-            f"{b} {sum(r['lies'] for r in rs) / max(len(rs), 1):.1f} ({sum(r['contradictions'] for r in rs)} contradições)"
+            f"{b} {sum(r['lies'] for r in rs) / max(len(rs), 1):.1f} ({sum(r['contradictions'] for r in rs)} contradictions)"
             for b in bots for rs in [[r for r in results if r['bot'] == b]]))
     if dump:
         json.dump(results, open(dump, 'w'))

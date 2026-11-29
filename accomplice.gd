@@ -1,7 +1,7 @@
 extends CharacterBody2D
 
 const SPEED := 70.0
-const STEAL_TIME := 1.75  # imóvel e sem cancelar; continua mesmo noutra câmara
+const STEAL_TIME := 1.75  # can't be cancelled and keeps going even if you switch cameras
 
 var stealing: Node2D = null
 var _steal_t := 0.0
@@ -18,9 +18,9 @@ func _physics_process(delta: float) -> void:
 			stealing = null
 		queue_redraw()
 		return
-	# Só se mexe se o jogador o estiver a ver (câmara dele, sem mapa, sem conversa).
+	# Only moves while you're watching: their camera, no map, no conversation.
 	if main.unwatched_acc():
-		# Uma direção noutra câmara salta para a dele: nunca se fica preso a carregar em WASD.
+		# Pressing WASD on another camera jumps to theirs, so you're never stuck pressing keys for nothing.
 		if not main.map.visible and main.room_phase != "talking" \
 				and Input.get_vector("move_left", "move_right", "move_up", "move_down") != Vector2.ZERO:
 			main.active_room = main.room_of(global_position)
@@ -32,11 +32,11 @@ func _physics_process(delta: float) -> void:
 			return
 	velocity = Input.get_vector("move_left", "move_right", "move_up", "move_down") * SPEED
 	if velocity != Vector2.ZERO:
-		main.guiding = true  # com um guarda na sala, isto é "falar sozinho"
+		main.guiding = true  # with a guard in the room, this counts as talking to yourself
 	move_and_slide()
 	var r: Vector2i = main.room_of(global_position)
 	if r != main.active_room:
-		main.active_room = r  # a câmara acompanha-o para o bloco seguinte
+		main.active_room = r  # the camera follows them
 
 
 func _draw() -> void:

@@ -1,6 +1,6 @@
 extends "res://art/gallery_test/minijogos_main.gd"
-# Cópia de teste dos imprevistos (ideia.md, secção 15, ideia 2): um ou dois por noite, mais pesados a cada dificuldade.
-# Na cópia de teste (test_keys), F1-F4 forçam cada um: câmara avariada, guarda novo (recomeça a noite), falha de luz, o vigia a acordar.
+# Night surprises: one or two per night, nastier on harder difficulties.
+# In levels/museum_imprevistos.tscn (test_keys) F1-F4 force each one: broken camera, new guard (restarts the night), blackout, the watchman waking up.
 
 const WEIGHT := {"camera": 1, "rookie": 1, "blackout": 2, "watchman": 3}
 const PLAN := {
@@ -9,25 +9,25 @@ const PLAN := {
 	"High Risk, High Reward": [1, 2],
 	"You're Gonna Need a Lawyer": [2, 3],
 }
-const ROOKIE_START := 15.0  # suspeita com que se começa a noite
-const ROOKIE_RATE := 1.5  # com ele à porta ou na sala, a suspeita sobe isto vezes mais
+const ROOKIE_START := 15.0  # suspicion you start the night with
+const ROOKIE_RATE := 1.5  # with them at the door or in the room, suspicion goes up this many times faster
 const BLACKOUT_TIME := 20.0
-const BLACKOUT_AT := Vector2(45, 120)  # segundos da noite em que a luz pode falhar
+const BLACKOUT_AT := Vector2(45, 120)  # when in the night the power can go
 const WAKE_AT := Vector2(60, 120)
-const WAKE_DEADLINE := 180.0  # depois das primeiras pancadas, até ele sair do cacifo
+const WAKE_DEADLINE := 180.0  # after the first thumps, until he gets out of the locker
 const THUMP_EVERY := Vector2(4, 10)
-const THUMP_HEARD := 8.0  # suspeita, se um guarda estiver na sala quando ele bate
-const SFX_THUMP := preload("res://audio/mg_locker.wav")  # tools/minigame_sounds.py
+const THUMP_HEARD := 8.0  # suspicion if a guard is in the room when he bangs
+const SFX_THUMP := preload("res://audio/mg_locker.wav")  # from tools/minigame_sounds.py
 
 @export var test_keys := false
-static var force_rookie := false  # F2 no teste: o Rookie entra ao recomeçar a noite
+static var force_rookie := false  # F2 in the test copy: the Rookie comes in when the night restarts
 var surprises: Array = []
 var broken_room := Vector2i(-99, -99)
 var rookie: Node2D = null
 var _sick := ""
-var blackout := 0.0  # segundos que faltam sem câmaras
-var wake_left := -1.0  # prazo do vigia; negativo enquanto dorme
-var _due := {}  # imprevisto -> segundo da noite em que começa
+var blackout := 0.0  # seconds left without cameras
+var wake_left := -1.0  # the watchman's deadline; negative while he sleeps
+var _due := {}  # surprise -> second of the night it starts
 var _thump_t := 0.0
 var _thump := AudioStreamPlayer.new()
 
@@ -41,8 +41,8 @@ func _ready() -> void:
 		surprises.append("rookie")
 	force_rookie = false
 	if "rookie" in surprises:
-		_swap_rookie(d)  # antes do super: o _trim e o guard_brain já o contam como guarda da noite
-		if not rookie:  # ninguém podia faltar sem deixar uma função vazia: fica a câmara avariada
+		_swap_rookie(d)  # before super(): _trim and guard_brain already count them as tonight's guard
+		if not rookie:  # nobody could call in sick without leaving a role empty, so the camera breaks instead
 			surprises.erase("rookie")
 			if "camera" not in surprises:
 				surprises.append("camera")
@@ -51,7 +51,7 @@ func _ready() -> void:
 	add_child(_thump)
 	var said := 0
 	for k: String in surprises:
-		if k in ["camera", "rookie"]:  # os do início dizem-se um de cada vez, para as notícias não se taparem
+		if k in ["camera", "rookie"]:  # the ones at the start show one at a time so the news doesn't overlap
 			_due[k] = 1.0 + said * 5.0
 			said += 1
 		elif k == "blackout":
@@ -82,7 +82,7 @@ func start(kind: String) -> void:
 			news("Thumps from locker 1: the real night guard is waking up!")
 
 
-# Um dos guardas que ficavam esta noite mete baixa e o Rookie, que só vinha de reforço, fica com a ronda dele.
+# One of tonight's guards calls in sick and the Rookie, who was only backup, takes their round.
 func _swap_rookie(d: String) -> void:
 	var rook := $Reserve.get_children().filter(func(g): return g.guard_name == "Rookie")
 	if rook.is_empty():
@@ -93,7 +93,7 @@ func _swap_rookie(d: String) -> void:
 	var out: Array = $Guards.get_children()
 	out.sort_custom(func(a, b): return order.call(a) < order.call(b))
 	var kept: Array = out.slice(maxi(out.size() - DIFFICULTIES.get(d, {}).get("guards", out.size()), 0))
-	# Só falta quem não deixa uma função vazia: o Rookie é runner, e o _trim garante uma de cada.
+	# Only someone whose role stays covered can be missing: the Rookie is a runner and _trim keeps one of each.
 	var can := kept.filter(func(g): return g.role == rook[0].role or kept.filter(func(o): return o.role == g.role).size() > 1)
 	if can.is_empty():
 		return
@@ -119,13 +119,13 @@ func _physics_process(delta: float) -> void:
 	super(delta)
 	if over:
 		return
-	for k: String in _due.keys():  # pelo relógio da noite: o torneio não deixa correr temporizadores
+	for k: String in _due.keys():  # using the night clock, since the tournament doesn't let timers run
 		if elapsed >= _due[k]:
 			_due.erase(k)
 			start(k)
 	if blackout > 0.0:
 		blackout -= delta
-		for g: Node2D in $Guards.get_children():  # às escuras param, mas a lanterna continua a ver
+		for g: Node2D in $Guards.get_children():  # in the dark they stop, but the flashlight still sees
 			g._wait = maxf(g._wait, delta * 2.0)
 		if blackout <= 0.0:
 			news("The power is back.")
@@ -133,7 +133,7 @@ func _physics_process(delta: float) -> void:
 		wake_left -= delta
 		_thump_t -= delta
 		if _thump_t <= 0.0:
-			# cada vez mais seguidas, à medida que ele se solta
+			# closer and closer together as he works himself loose
 			_thump_t = lerpf(THUMP_EVERY.y, THUMP_EVERY.x, 1.0 - wake_left / WAKE_DEADLINE)
 			_thump.play()
 			if room_guard and room_phase in ["waiting", "talking"]:

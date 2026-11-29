@@ -1,6 +1,6 @@
 extends SceneTree
 # godot --headless -s tests/soak.gd [-- res://levels/dev.tscn]
-# Corre o jogo inteiro muito tempo com um "jogador" aleatório, à procura de erros de execução.
+# Runs the whole game for a long time with a random "player", looking for runtime errors.
 
 const GAME_MINUTES := 12.0
 const SPEED := 6.0
@@ -43,11 +43,11 @@ func play_step(i: int) -> void:
 		stats.reinforcements += main.get_node("Guards").get_child_count() - n_guards
 		fresh()
 		return
-	# Visitas frequentes para exercitar a sala.
+	# Frequent visits to exercise the room.
 	if i % 200 == 0:
 		main.send_visit()
 		stats.visits += 1
-	# Jogador: às vezes demora a virar-se (deixa a suspeita subir), depois responde ao acaso.
+	# Player: sometimes slow to turn around (lets suspicion climb), then answers at random.
 	if main.room_phase == "waiting" and randf() < 0.05:
 		main.turn_around()
 		stats.talks += 1
@@ -55,14 +55,14 @@ func play_step(i: int) -> void:
 		var bs: Array = main.room_view.answers.get_children()
 		if bs:
 			bs.pick_random().pressed.emit()
-	# Rouba peças por teletransporte (os expositores ficam vazios para os guardas descobrirem).
+	# Steals pieces by teleporting (cases stay empty for the guards to find).
 	if i % 500 == 250:
 		for t in main.targets:
 			if not t.stolen:
 				main.steal(t)
 				stats.steals += 1
 				break
-	# Câmaras e rádio ao acaso.
+	# Random cameras and radio.
 	if i % 97 == 0:
 		main.active_room = main.rooms.pick_random()
 	if i % 131 == 0:

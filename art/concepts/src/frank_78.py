@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Frank de lado com o dobro do tamanho (78 px de altura), desenhado ponto a ponto a partir do sprite aprovado.
-Escreve art/concepts/frank_78.pxo (aprovado e novo lado a lado, na mesma grelha de píxeis) e frank_78.png."""
+"""Frank side-on at twice the size (78 px tall), drawn pixel by pixel from the game sprite.
+Writes art/concepts/frank_78.pxo (old and new side by side on the same pixel grid) and frank_78.png."""
 import sys
 from pathlib import Path
 from PIL import Image, ImageDraw
@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / 'tools'))
 import monitor_frame as mf
 
-# As mesmas cores do sprite aprovado.
+# Same colours as the game sprite.
 PAL = {'k': '15131e', 'Z': '41548f', '0': '2f4075', 'y': '1f2b55', 'Y': '0f1430', 't': 'f4dc80', '9': 'd9ab3e', 'i': 'a67c28',
        'h': '3e2815', 'S': 'f7d3ad', 'T': 'e8b48a', 'D': 'c98f6a', 'z': 'a8714f', 'A': '6f4a2c', 's': 'f5f1e6',
        '1': 'c3d6f5', '2': '93aee0', '3': '6683c2', '4': '1f1e30', '5': '4f4d66', '6': '2b2736',
@@ -107,7 +107,7 @@ def build():
     ImageDraw.Draw(wall).rectangle((0, 86, W, H), mf.SHELL[1])
     old = Image.open(ROOT / 'art/gallery_test/guards/frank.png').convert('RGBA').crop((0, 96, 48, 144))
     a = Image.new('RGBA', (W, H))
-    a.alpha_composite(old, (0, 90 - 46))  # pés no mesmo chão
+    a.alpha_composite(old, (0, 90 - 46))  # feet on the same floor
     b = Image.new('RGBA', (W, H))
     paint(b, FRANK, 52, 90 - len(FRANK))
     return {'Fundo': wall, 'Aprovado': a, 'Novo': b}, W, H
@@ -121,4 +121,4 @@ if __name__ == '__main__':
     for im in layers.values():
         flat.alpha_composite(im)
     flat.convert('RGB').resize((W * 8, H * 8), Image.NEAREST).save(ROOT / 'art/concepts/frank_78.png')
-    print(len(FRANK), 'filas,', max(map(len, FRANK)), 'de largura')
+    print(len(FRANK), 'rows,', max(map(len, FRANK)), 'wide')

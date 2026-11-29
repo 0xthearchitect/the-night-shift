@@ -1,22 +1,22 @@
 extends Node2D
-# Objetos altos ficam semitransparentes quando escondem alguém.
-# Só muda o que se vê: os guardas continuam a ver por cima deles, como antes.
-# Com personagens de 48x48 também se passa à frente deles: aí é o objeto que desce de camada.
-# ponytail: com um à frente e outro atrás do mesmo objeto, um dos dois fica na camada errada; raro e só visual.
+# Tall objects go see-through when they hide someone.
+# Visual only: guards still see over them as before.
+# With 48x48 characters you can also walk in front of them, so then the object moves down a layer.
+# Known gap: with one person in front of an object and another behind it, one ends up on the wrong layer. Rare and only visual.
 
 const FADED := 0.45
 const FADE_SPEED := 4.0
-const BODY := Rect2(-9, -33, 18, 38)  # a parte visível do sprite, sem as margens
+const BODY := Rect2(-9, -33, 18, 38)  # the visible part of the sprite, no margins
 const FEET := 5.0
-const BEHIND_CHARS := -2  # abaixo das personagens (z 0), com o GalleryOver em z 1
+const BEHIND_CHARS := -2  # below the characters (z 0), with GalleryOver at z 1
 const PIECE_NEAR := Vector2(32, 48)
 
 
-var _piece_in_front := {}  # objeto -> há uma peça à frente dele (a corda atrás do busto)
+var _piece_in_front := {}  # object -> there's a piece in front of it (the rope behind the bust)
 
 
-# Tile a tile e não pela caixa: um objeto junta às vezes coisas de profundidades diferentes,
-# como a corda (atrás do busto) e a coluna ao lado (mais à frente).
+# Tile by tile, not by bounding box: one object sometimes mixes things at different depths,
+# like the rope (behind the bust) and the column next to it (further forward).
 func _find_pieces_in_front() -> void:
 	for obj: Node2D in get_children():
 		_piece_in_front[obj] = false
@@ -42,7 +42,7 @@ func _process(delta: float) -> void:
 			chars.append(n)
 	if _piece_in_front.is_empty():
 		_find_pieces_in_front()
-	var hidden := {}  # quem tem alguma coisa à frente: a lanterna dele deixa de lhe saltar o corpo
+	var hidden := {}  # whoever has something in front of them: their flashlight stops skipping their own body
 	for obj: Node2D in get_children():
 		var box: Rect2 = obj.get_meta("box")
 		var near := chars.filter(func(c: Node2D) -> bool: return box.intersects(Rect2(c.global_position + BODY.position, BODY.size)))
@@ -53,7 +53,7 @@ func _process(delta: float) -> void:
 		obj.z_index = BEHIND_CHARS if (not near.is_empty() or _piece_in_front[obj]) and not behind else 0
 		obj.modulate.a = move_toward(obj.modulate.a, FADED if behind else 1.0, FADE_SPEED * delta)
 	for p: Node2D in owner.get_node("Pieces").get_children():
-		# as peças vêm antes das personagens na árvore: sem isto ficavam sempre por cima delas
+		# pieces come before characters in the tree, so without this they'd always be on top
 		var close := chars.filter(func(c: Node2D) -> bool:
 			var d: Vector2 = (p.global_position - c.global_position).abs()
 			return d.x < PIECE_NEAR.x and d.y < PIECE_NEAR.y)
@@ -64,7 +64,7 @@ func _process(delta: float) -> void:
 				hidden[c] = true
 	var acc_box := Rect2(acc.global_position + BODY.position, BODY.size)
 	for g: Node2D in chars.slice(1):
-		# os guardas vêm depois dele na árvore: sem isto ficavam sempre por cima dele
+		# guards come after the partner in the tree, so without this they'd always be on top
 		var box := Rect2(g.global_position + BODY.position, BODY.size)
 		g.z_index = -1 if box.intersects(acc_box) and g.global_position.y < acc.global_position.y else 0
 		if "covered" in g:

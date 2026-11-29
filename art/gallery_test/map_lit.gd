@@ -1,7 +1,7 @@
 extends "res://map.gd"
-# Com a letra pixel, "07 Natural History" não cabe numa linha: o número fica em cima e o nome por baixo.
+# With the pixel font "07 Natural History" doesn't fit on one line, so the number goes on top and the name below.
 
-const NAME_AT := Vector2(3, 19)  # x igual à do número, que vem do map.gd
+const NAME_AT := Vector2(3, 19)  # same x as the number, which comes from map.gd
 const LINE_H := 10
 
 
@@ -17,11 +17,11 @@ func _draw() -> void:
 		for word in _lines(owner.room_names.get(r, ""), font, CELL.x - NAME_AT.x * 2):
 			draw_string(font, cell(r).position + Vector2(NAME_AT.x, y), word, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, LINE)
 			y += LINE_H
-	# por cima do círculo do pai, que a 3x sai redondo e liso
+	# over the parent's circle, which at 3x comes out round and smooth
 	draw_rect(Rect2(to_map(owner.accomplice.global_position).floor() - Vector2(2, 2), Vector2(5, 5)), Color(1, 0.55, 0.15))
 
 
-# Na linha do número, encostado à direita como o número à esquerda: assim não corta o nome da sala.
+# On the number's line, right-aligned like the number is left-aligned, so it doesn't cut into the room name.
 func exit_label(font: Font, exit: Vector2) -> void:
 	var c := cell(owner.room_of((Vector2(owner.exit) + Vector2(0.5, 0.5)) * owner.TILE))
 	var w := font.get_string_size("EXIT", HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Sala de segurança com um só tamanho de píxel: 240x135, 8x exato em 1080p.
-Os personagens são os sprites de 48 px tal como foram aprovados, sem aumentar; a letra é a do jogo.
-Escreve art/concepts/sala_seguranca_240.pxo e .png (1920x1080). Nada aqui pode ser redimensionado."""
+"""Security room with a single pixel size: 240x135, exactly 8x at 1080p.
+The characters are the 48 px game sprites as they are, not scaled up; the font is the game's.
+Writes art/concepts/sala_seguranca_240.pxo and .png (1920x1080). Nothing here may be rescaled."""
 import json
 import re
 import sys
@@ -18,7 +18,7 @@ import security_room as v1
 W, H = 240, 135
 FLOOR_Y, FEET, PANEL = 86, 97, 102
 DESK_X0, DESK_X1, DESK_TOP = 171, 236, 69
-K = 0.08  # 1 px da vista das câmaras são 0,08 px aqui: 500 px de monitor são 40
+K = 0.08  # 1 px of the camera view is 0.08 px here: 500 px of monitor become 40
 MON = (175, DESK_TOP - 24, 215, DESK_TOP)
 GUARD_X, HERO_X = 84, 147
 SUSP = (174, 7, 236, 27)
@@ -43,18 +43,18 @@ def wall():
     d.line((0, 7, W, 7), WALL[0])
     mx, my = (MON[0] + MON[2]) // 2, (MON[1] + MON[3]) // 2
     for y in range(8, 72):
-        for x in range(W):  # a luz vem do monitor e morre em padrão, como na vista das câmaras
+        for x in range(W):  # the light comes from the monitor and dies off in a dither, like on the camera view
             s = 1.15 - (((x - mx) / 150) ** 2 + ((y - my) / 90) ** 2) ** .5
             if s > .5 + BAYER[y % 4][x % 4] / 32:
                 d.point((x, y), WALL[3] if s > .85 + BAYER[y % 4][x % 4] / 32 else WALL[2])
-    # lambril
+    # dado
     d.line((0, 72, W, 72), INK)
     d.rectangle((0, 73, W, FLOOR_Y - 1), WOOD[1])
     d.line((0, 73, W, 73), WOOD[2])
     for x in range(4, W, 21):
         d.rectangle((x, 76, x + 17, 83), WOOD[0])
         d.rectangle((x + 1, 77, x + 16, 83), WOOD[1])
-    # chão
+    # floor
     d.rectangle((0, FLOOR_Y, W, H), SHELL[1])
     d.line((0, FLOOR_Y, W, FLOOR_Y), INK)
     d.line((0, 92, W, 92), SHELL[0])
@@ -66,7 +66,7 @@ def wall():
 
 def furniture():
     im, d = layer()
-    # porta: 48 px, mais alta do que o guarda
+    # door: 48 px, taller than the guard
     x0, x1, y0 = 6, 33, FLOOR_Y - 49
     box(d, x0 - 2, y0 - 2, x1 + 2, FLOOR_Y - 1, WOOD[2])
     box(d, x0, y0, x1, FLOOR_Y - 1, SHELL[2])
@@ -74,7 +74,7 @@ def furniture():
     box(d, x0 + 8, y0 + 5, x1 - 8, y0 + 20, '#8a6f3e')
     d.line((x0 + 9, y0 + 6, x1 - 9, y0 + 6), '#a58648')
     d.rectangle((x1 - 6, y0 + 25, x1 - 3, y0 + 26), SHELL[4])
-    # cacifos
+    # lockers
     for lx in (38, 51, 64):
         ly = FLOOR_Y - 41
         box(d, lx, ly, lx + 12, FLOOR_Y - 1, SHELL[2])
@@ -83,13 +83,13 @@ def furniture():
             d.line((lx + 3, y, lx + 9, y), SHELL[0])
         d.rectangle((lx + 4, ly + 11, lx + 8, ly + 13), PAPER[1])
         d.rectangle((lx + 10, ly + 18, lx + 10, ly + 22), SHELL[4])
-    # as solas do vigilante verdadeiro, atadas, no cacifo do meio
+    # the real night watch's soles, tied up, in the middle locker
     d.rectangle((52, FLOOR_Y - 10, 62, FLOOR_Y - 2), INK)
     for sx in (53, 58):
         box(d, sx, FLOOR_Y - 9, sx + 3, FLOOR_Y - 1, '#7a5a3c')
         d.line((sx + 1, FLOOR_Y - 5, sx + 2, FLOOR_Y - 5), INK)
     d.line((52, FLOOR_Y - 4, 62, FLOOR_Y - 4), '#d9c79a')
-    # planta do museu: as 14 salas de verdade
+    # museum floor plan: the real 14 rooms
     text = (ROOT / 'levels/museum_gallery_test.tscn').read_text()
     block = text[text.index('room_names = {'):]
     rooms = [(int(a), int(b)) for a, b in re.findall(r'Vector2i\((-?\d+), (-?\d+)\):', block[:block.index('}')])]
@@ -101,13 +101,13 @@ def furniture():
     for rx, ry in rooms:
         cx, cy = px0 + 2 + (rx - min(xs)) * 3, py0 + 2 + (ry - min(ys)) * 3
         d.rectangle((cx, cy, cx + 1, cy + 1), '#6f93b5')
-    # máquina de café avariada
+    # broken coffee machine
     box(d, 106, FLOOR_Y - 16, 122, FLOOR_Y - 1, SHELL[2])
     d.line((107, FLOOR_Y - 15, 121, FLOOR_Y - 15), SHELL[3])
     box(d, 108, FLOOR_Y - 13, 120, FLOOR_Y - 9, PAPER[2])
     d.line((110, FLOOR_Y - 11, 118, FLOOR_Y - 11), RED)
     box(d, 111, FLOOR_Y - 7, 117, FLOOR_Y - 2, INK)
-    # relógio, por cima da porta
+    # clock, above the door
     box(d, 8, 15, 31, 24, GLASS)
     stamp_c(d, 8, 31, 17, '01:48', LED)
     return im
@@ -115,28 +115,28 @@ def furniture():
 
 def desk():
     im, d = layer()
-    # prateleira
+    # shelf
     d.rectangle((MON[0] - 1, 39, MON[2] + 1, 40), WOOD[2])
     d.line((MON[0] - 1, 41, MON[2] + 1, 41), WALL[0])
     bx = MON[0] + 2
     for h_, col in ((9, RED), (9, SHELL[3]), (10, '#2c4560'), (8, WOOD[3]), (9, '#3e6a56'), (10, SHELL[3])):
         box(d, bx, 38 - h_, bx + 3, 38, col)
         bx += 4
-    # secretária com a consola
+    # desk with the console
     for lx in (DESK_X0 + 2, DESK_X1 - 4):
         box(d, lx, DESK_TOP + 4, lx + 2, FLOOR_Y + 5, WOOD[1])
     box(d, DESK_X0 + 6, DESK_TOP + 4, DESK_X1 - 6, FLOOR_Y - 3, WOOD[0])
     box(d, DESK_X0, DESK_TOP, DESK_X1, DESK_TOP + 5, WOOD[3])
     d.line((DESK_X0 + 1, DESK_TOP + 1, DESK_X1 - 1, DESK_TOP + 1), WOOD[4])
     box(d, MON[0], DESK_TOP + 1, MON[2], DESK_TOP + 4, SHELL[2])
-    for i in range(14):  # as 14 teclas, com a CAM 04 acesa
+    for i in range(14):  # the 14 keys, CAM 04 lit
         d.point((MON[0] + 3 + i * 5 // 2, DESK_TOP + 2), LED if i == 3 else SHELL[4])
     # monitor
     box(d, MON[0], MON[1], MON[2], MON[3], SHELL[2])
     d.line((MON[0] + 1, MON[1] + 1, MON[2] - 1, MON[1] + 1), SHELL[3])
     sx0, sy0, sx1, sy1 = MON[0] + 2, MON[1] + 2, MON[2] - 2, MON[3] - 3
     box(d, sx0, sy0, sx1, sy1, GLASS)
-    # imagem desenhada a este tamanho: o T vermelho e o xadrez da Great Gallery
+    # picture drawn at this size: the red T and the Great Gallery checkerboard
     for y in range(sy0 + 1, sy1):
         for x in range(sx0 + 1, sx1):
             d.point((x, y), '#6c8a68' if (x // 2 + y // 2) % 2 else '#52704f')
@@ -145,7 +145,7 @@ def desk():
     mid = (sx0 + sx1) // 2
     d.rectangle((mid - 2, sy0 + 1, mid + 2, sy0 + 8), '#7a2c30')
     d.point((MON[2] - 2, MON[3] - 1), LED)
-    # a coluna à direita do monitor, pela mesma ordem da vista das câmaras: prancheta, folha, caneca e rádio
+    # the column right of the monitor, in the same order as the camera view: clipboard, sheet, mug and radio
     cx0, cx1 = MON[2] + 2, DESK_X1 - 1
     box(d, cx0, MON[1], cx1, MON[1] + 8, PAPER[2])
     d.rectangle((cx0 + 8, MON[1] - 1, cx1 - 8, MON[1] + 1), SHELL[3])
@@ -155,7 +155,7 @@ def desk():
     d.point((cx0 + 4, MON[1] + 9), RED)
     for y in (MON[1] + 12, MON[1] + 14):
         d.line((cx0 + 3, y, cx0 + 5, y), PAPER[0])
-    # 8x9,5 cm e 7x12 cm: a mesma relação entre caneca e rádio
+    # 8x9.5 cm and 7x12 cm: same ratio between mug and radio
     mx = cx0 + 1
     box(d, mx, DESK_TOP - 5, mx + 4, DESK_TOP - 1, PAPER[2])
     d.line((mx + 1, DESK_TOP - 5, mx + 3, DESK_TOP - 5), WOOD[1])
@@ -173,7 +173,7 @@ def figures():
     hero = v1.protagonist_48()
     hy0 = FEET - v1.feet_row(hero)
     seat = hy0 + v1.HIP + v1.SIT + 3
-    # cadeira de lado: as costas ficam atrás dele
+    # chair side-on: the back is behind him
     box(d, HERO_X + 9, seat - 19, HERO_X + 12, seat + 1, SHELL[2])
     d.line((HERO_X + 10, seat - 18, HERO_X + 11, seat - 18), SHELL[4])
     d.line((HERO_X + 3, seat + 3, HERO_X + 3, FEET - 2), INK)
@@ -205,13 +205,13 @@ def ui():
     stamp(d, x0 + 3, y0 + 2, 'FRANK', RED)
     for i, line in enumerate(lines):
         stamp(d, x0 + 3, y0 + 10 + i * 8, line, INK)
-    # a mesma placa da suspeita, presa à parede por cima da secretária
+    # the same suspicion plate, on the wall above the desk
     mf.plate(d, *SUSP)
     stamp(d, SUSP[0] + 3, SUSP[1] + 3, 'SUSPICION', SHELL[4])
     box(d, SUSP[0] + 3, SUSP[1] + 10, SUSP[2] - 3, SUSP[3] - 3, GLASS)
     d.rectangle((SUSP[0] + 4, SUSP[1] + 11, SUSP[0] + 16, SUSP[3] - 4), RED)
     stamp_c(d, SUSP[0] + 3, SUSP[2] - 3, SUSP[1] + 12, '23%', PAPER[3])
-    # respostas
+    # answers
     d.rectangle((0, PANEL, W, H), SHELL[0])
     d.line((0, PANEL, W, PANEL), INK)
     d.line((0, PANEL + 1, W, PANEL + 1), SHELL[3])
@@ -233,4 +233,4 @@ if __name__ == '__main__':
     flat.convert('RGB').resize((W * 8, H * 8), Image.NEAREST).save(ROOT / 'art/concepts/sala_seguranca_240.png')
     dialogue = json.loads((ROOT / 'dialogue.json').read_text())['questions']
     longest = max((a[0] for q in dialogue for a in q['answers']), key=text_w)
-    print('resposta mais longa:', text_w(longest), 'px de', W - 12, '-', longest)
+    print('longest answer:', text_w(longest), 'px of', W - 12, '-', longest)

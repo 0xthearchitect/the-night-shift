@@ -1,38 +1,38 @@
 extends Node2D
-# Guarda: patrulha (pontos fixos, ou vigias escolhidas pelo guard_brain.gd) e, quando precisa, vai à sala de segurança pelo A* e volta.
-# A lanterna desenhada é exatamente o que ele vê.
+# A guard. Walks a round (fixed points, or spots picked by guard_brain.gd) and goes to the security room and back when needed.
+# What the flashlight lights up is exactly what the guard sees.
 
-const HURRY := 1.6  # velocidade a caminho da sala com uma descoberta
+const HURRY := 1.6  # running to the room after noticing a piece is gone
 const RAYS := 16
-const TURN_STIFF := 9.0  # 1/s: a lanterna é uma mola que acelera e trava até ao alvo, nunca salta
+const TURN_STIFF := 9.0  # the flashlight speeds up and slows down like a spring, it never snaps
 
 enum State { PATROL, TRAVEL, IN_ROOM }
 
 const ROLE_COLOR := {"balanced": Color(0.25, 0.4, 0.9), "runner": Color(0.94, 0.8, 0.18), "inspector": Color(0.7, 0.35, 0.9), "doorman": Color(0.15, 0.7, 0.6)}
 
 @export var guard_name := "Guard"
-@export_enum("balanced", "runner", "inspector", "doorman") var role := "balanced"  # como decide a ronda (guard_brain.gd)
-@export var patrol: PackedVector2Array  # pontos em tiles globais
+@export_enum("balanced", "runner", "inspector", "doorman") var role := "balanced"  # changes how the round is picked
+@export var patrol: PackedVector2Array  # in tiles
 @export var speed := 40.0
 @export var pause := 1.0
 @export var view_range := 96.0
 @export var fov_deg := 70.0
-@export var turn_speed := 150.0  # graus/s ao varrer com a lanterna
+@export var turn_speed := 150.0  # degrees per second
 
-var goal := -1  # vigia para onde vai (guard_brain.gd)
-var post := 0  # doorman: em qual dos postos está agora
+var goal := -1  # the spot they're heading to, picked by guard_brain.gd
+var post := 0  # which post the doorman is at
 var post_since := 0.0
-var noticing := 0.0  # segundos com o cúmplice no feixe; desce quando o perde
-var _suspect := Vector2.ZERO  # onde o viu
-var fresh := 0  # tiles que precisavam de ser vistos e a lanterna apanhou agora
+var noticing := 0.0  # seconds with the partner in the light; drops when they lose them
+var _suspect := Vector2.ZERO
+var fresh := 0  # tiles that needed seeing and just got lit
 
-var facing := Vector2.DOWN  # para onde a lanterna aponta agora: é isto que ele vê
-var _aim := Vector2.DOWN  # para onde ele quer apontar
-var _spin := 0.0  # rad/s
+var facing := Vector2.DOWN  # this is what they see
+var _aim := Vector2.DOWN
+var _spin := 0.0
 var _walked := false
 var state := State.PATROL
-var reason := ""  # porque vai à sala ("visit", "radio", "discovery"); vazio = a voltar à patrulha
-var found_piece := ""  # peça desaparecida que descobriu (para o diálogo)
+var reason := ""  # "visit", "radio" or "discovery"; empty on the way back to the round
+var found_piece := ""  # so they can bring it up in the conversation
 var _i := 0
 var _wait := 0.0
 var _route := PackedVector2Array()
@@ -52,7 +52,7 @@ func heading_to_room() -> bool:
 	return state == State.TRAVEL and reason != ""
 
 
-# Guarda em reserva entra pela entrada principal e começa a patrulha.
+# Reserve guards come in through the main entrance and start their round.
 func arrive_as_reinforcement() -> void:
 	global_position = owner.tile_center(owner.entrance)
 	_i = 0
@@ -62,7 +62,7 @@ func arrive_as_reinforcement() -> void:
 func go_to_room(why: String) -> void:
 	var route: PackedVector2Array = owner.path_to(global_position, owner.security_door)
 	if route.is_empty():
-		push_error("%s: sem caminho para a sala de segurança" % name)
+		push_error("%s: no path to the security room" % name)
 		return
 	reason = why
 	goal = -1
@@ -98,7 +98,7 @@ func _physics_process(delta: float) -> void:
 	if owner.over or state == State.IN_ROOM:
 		return
 	_walked = false
-	if noticing > 0.0:  # viu qualquer coisa: para e aponta a lanterna para lá até ter a certeza
+	if noticing > 0.0:  # saw something: stop and point the light there until sure
 		_aim = global_position.direction_to(_suspect)
 		_swing(delta, 2.0)
 		if visible:
@@ -117,7 +117,7 @@ func _physics_process(delta: float) -> void:
 		if not _route.is_empty() and _step(_route[0], delta):
 			_route.remove_at(0)
 			if goal >= 0 and owner.brain.pointless(self):
-				_route.clear()  # outro guarda já lá vai, ou já viu aquilo
+				_route.clear()  # someone else is already going, or they've seen it
 		if _route.is_empty():
 			if reason != "":
 				owner.guard_at_door(self)
@@ -128,7 +128,7 @@ func _physics_process(delta: float) -> void:
 		_look()
 
 
-# Na vigia: varre o que falta ver daqui e depois escolhe a seguinte.
+# Sweep what's still unseen from here, then pick the next spot.
 func _watch(delta: float) -> void:
 	var look: Vector2 = owner.brain.stale_dir(self)
 	if look != Vector2.ZERO:
@@ -140,11 +140,11 @@ func _watch(delta: float) -> void:
 	_wait = pause / (1.0 + owner.alert * owner.ALERT_PAUSE)
 
 
-# Avança para `target`; devolve true quando lá chega.
+# true once at `target`
 func _step(target: Vector2, delta: float) -> bool:
 	var sp: float = speed * (1.0 + owner.alert * owner.ALERT_SPEED)
 	if reason == "discovery":
-		sp *= HURRY  # deu pela falta de uma peça: vai a correr contar
+		sp *= HURRY
 	var to := target - global_position
 	if to.length() <= sp * delta:
 		global_position = target
@@ -155,8 +155,8 @@ func _step(target: Vector2, delta: float) -> bool:
 	return false
 
 
-# A lanterna segue o alvo como uma mola criticamente amortecida, com a velocidade limitada pelo turn_speed
-# (a andar e a desconfiar, o dobro).
+# The flashlight is a spring with no bounce, capped by turn_speed
+# (twice that while walking or suspicious).
 func _swing(delta: float, fast: float) -> void:
 	var w := TURN_STIFF * fast
 	var top := deg_to_rad(turn_speed) * fast
@@ -168,7 +168,7 @@ func sight() -> float:
 	return view_range * (1.0 + owner.alert * owner.ALERT_SIGHT)
 
 
-# Está no feixe da lanterna, sem parede pelo meio?
+# In the flashlight's light with no wall in between?
 func sees(p: Vector2, space: PhysicsDirectSpaceState2D) -> bool:
 	var d := p - global_position
 	return d.length() < sight() and absf(facing.angle_to(d)) < deg_to_rad(fov_deg) / 2.0 \
@@ -186,7 +186,7 @@ func _look() -> void:
 	if owner.brain:
 		fresh = owner.brain.see(global_position, facing, half)
 
-	# Uma margem antes da captura: um instante no feixe ainda deixa fugir (tune.notice, 0 = na hora).
+	# A moment in the light still lets you get away. tune.notice = 0 catches instantly.
 	var dt := get_physics_process_delta_time()
 	if sees(owner.accomplice.global_position, space):
 		noticing += dt
@@ -201,7 +201,7 @@ func _look() -> void:
 			owner.discover(p, self)
 
 
-# Devolve onde o raio bate numa parede, ou o destino se não bater em nada.
+# Where the ray hits a wall, or the target if it hits nothing.
 func _ray(space: PhysicsDirectSpaceState2D, to: Vector2) -> Vector2:
 	var hit := space.intersect_ray(PhysicsRayQueryParameters2D.create(global_position, to, 1))
 	return hit.position if not hit.is_empty() else to
@@ -216,13 +216,13 @@ func _draw() -> void:
 	draw_notice(Vector2(0, -8))
 
 
-# O "?" por cima da cabeça enquanto decide se viu mesmo alguém.
+# The "?" over their head while they're not sure.
 func draw_notice(at: Vector2) -> void:
 	if noticing > 0.0 and not owner.over:
 		outlined(self, at + Vector2(-2, 0), "?", Color(1, 0.85, 0.2))
 
 
-# Texto amarelo com contorno de 1 px na tinta da interface: lê-se em cima da lanterna e de qualquer chão.
+# Yellow with a dark 1 px outline so it reads over the flashlight and any floor.
 static func outlined(item: CanvasItem, at: Vector2, text: String, color: Color) -> void:
 	var font := ThemeDB.fallback_font
 	for d in [Vector2(-1, -1), Vector2(0, -1), Vector2(1, -1), Vector2(-1, 0), Vector2(1, 0), Vector2(-1, 1), Vector2(0, 1), Vector2(1, 1)]:

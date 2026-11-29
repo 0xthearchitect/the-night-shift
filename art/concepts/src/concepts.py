@@ -1,10 +1,10 @@
-"""Maquetes de conceito. Nada aqui toca no jogo."""
+"""Concept mock-ups. Nothing here touches the game."""
 import io, json, math, sys, zipfile
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 SP = Path(sys.argv[1]); OUT = Path(sys.argv[2]); REPO = Path(sys.argv[3])
 ns = {}
-exec(open(SP/'make_museum.py').read().split('# desenha de cima')[0], ns)
+exec(open(SP/'make_museum.py').read().split('# draw top to bottom')[0], ns)
 C, hx, new, rect, px, sprite, lathe = (ns[k] for k in ('C','hx','new','rect','px','sprite','lathe'))
 C.update({k: hx(v) for k, v in dict(
     pale='e8e2d2', pale2='dfd8c6', paleline='cdc4ae', key='a3987f',
@@ -33,7 +33,7 @@ def is_solid(g, x, y):
     if x < 0 or x >= 30 or y < 0 or y >= 17: return True
     return g[y][x] == '#'
 
-# ---------- chão ----------
+# Floor.
 def floor_checker(L, g, a='cream', b='taupe', va='cream2', vb='taupe2', grout='grout', veins=True):
     import random
     r = random.Random(5)
@@ -48,7 +48,7 @@ def floor_checker(L, g, a='cream', b='taupe', va='cream2', vb='taupe2', grout='g
                     px(L['Chao'], vx, vy, C[va] if light else C[vb]); vx += st; vy += r.choice((0,1,1))
 
 def floor_slab(L, g, col='cream', col2='cream2', line='cream2', border='taupe', gold='gold3'):
-    """Lajes grandes e calmas, com banda de pedra junto às paredes."""
+    """Big calm slabs with a stone band along the walls."""
     for y in range(17):
         for x in range(30):
             sx, sy = x // 2, y // 2
@@ -63,7 +63,7 @@ def floor_slab(L, g, col='cream', col2='cream2', line='cream2', border='taupe', 
             if near:
                 rect(L['Chao'], x*T, y*T, T, T, C[border])
                 rect(L['Chao'], x*T, y*T+15, T, 1, C['grout']); rect(L['Chao'], x*T+15, y*T, 1, T, C['grout'])
-    # filete dourado entre a banda e o centro
+    # gold fillet between the band and the centre
     for y in range(17):
         for x in range(30):
             if g[y][x] == '#': continue
@@ -77,13 +77,13 @@ def floor_parquet(L, g, a='wood2', b='wood'):
     for y in range(0, 272, 8):
         for x in range(0, 480, 8):
             big = ((x//16) + (y//16)) % 2 == 0
-            if big: # espinha simples: tábuas horizontais ou verticais por bloco
+            if big:  # simple herringbone: horizontal or vertical boards per block
                 rect(L['Chao'], x, y, 8, 8, C[a]); rect(L['Chao'], x, y+7, 8, 1, C[b])
             else:
                 rect(L['Chao'], x, y, 8, 8, C[a]); rect(L['Chao'], x+7, y, 1, 8, C[b])
 
 def inlay(L, cx, cy, r=26):
-    """Rosácea embutida no mármore, em vez de em cima do tapete."""
+    """Rosette inlaid in the marble instead of on top of the carpet."""
     for j in range(-r, r+1):
         for i in range(-r, r+1):
             d = abs(i) + abs(j)
@@ -91,7 +91,7 @@ def inlay(L, cx, cy, r=26):
                 c = C['gold3'] if d >= r-1 else C['taupe'] if d >= r-6 else C['cream'] if d >= r-8 else C['taupe2'] if d >= r-15 else C['gold'] if d >= r-17 else C['cream'] if d >= 3 else C['gold3']
                 px(L['Tapete'], cx+i, cy+j, c)
 
-# ---------- família de pisos: mesma grelha de 16 px, juntas de 1 px, mesmas rampas ----------
+# Floor family: same 16 px grid, 1 px joints, same ramps.
 import random as _r
 def f_diamond(L, g):
     im = L['Chao']
@@ -190,7 +190,7 @@ def f_concrete(L, g):
     for y in range(0, H, 64): rect(im, 0, y, W, 1, C['concline'])
 
 def hazard(L, cells):
-    """Sem passadeira na zona de serviço: faixa de perigo na soleira."""
+    """No carpet in the service area: a hazard stripe at the threshold."""
     im = L['Tapete']
     for x, y in cells:
         for j in range(T):
@@ -198,11 +198,11 @@ def hazard(L, cells):
                 px(im, x*T+i, y*T+j, C['haz'] if ((i+j)//4) % 2 == 0 else C['black'])
 
 FLOORS = {
- 'xadrez': ('Xadrez clássico', floor_checker), 'diamantes': ('Xadrez em diamante', f_diamond),
- 'meandro': ('Mármore claro com meandro', f_pale), 'arenito': ('Arenito', f_sand),
+ 'xadrez': ('Classic checkerboard', floor_checker), 'diamantes': ('Diamond checkerboard', f_diamond),
+ 'meandro': ('Pale marble with meander', f_pale), 'arenito': ('Sandstone', f_sand),
  'parquet': ('Parquet', f_parquet), 'terracota': ('Terracota', f_terra),
- 'lajeado': ('Lajeado de ardósia', f_flag), 'terrazzo': ('Terrazzo', f_terrazzo),
- 'cofre': ('Xadrez negro e ouro', f_vault), 'betao': ('Betão', f_concrete),
+ 'lajeado': ('Slate flagstones', f_flag), 'terrazzo': ('Terrazzo', f_terrazzo),
+ 'cofre': ('Black and gold checkerboard', f_vault), 'betao': ('Concrete', f_concrete),
 }
 ZONES = {
  'Lobby':('xadrez','nobre'), 'Great Gallery':('xadrez','nobre'), 'Grand Hall':('diamantes','nobre'), 'Rotunda':('diamantes','nobre'),
@@ -213,7 +213,7 @@ ZONES = {
 }
 ZONE_COL = dict(nobre=(217,171,62), clara=(232,226,210), oeste=(224,138,74), este=(127,168,201), tesouro=(190,140,225), servico=(160,160,150))
 
-# ---------- tapete ----------
+# Carpet.
 def runner(L, cells):
     im = L['Tapete']
     S = set(cells)
@@ -225,7 +225,7 @@ def runner(L, cells):
         if (x, y+1) not in S: rect(im, X, Y+14, T, 1, C['gold3']); rect(im, X, Y+12, T, 2, C['red2'])
         if (x-1, y) not in S: rect(im, X+1, Y, 1, T, C['gold3']); rect(im, X+2, Y, 2, T, C['red2'])
         if (x+1, y) not in S: rect(im, X+14, Y, 1, T, C['gold3']); rect(im, X+12, Y, 2, T, C['red2'])
-    # textura: losangos discretos em todo o campo
+    # texture: subtle diamonds across the field
     for x, y in S:
         if all((x+a, y+b) in S for a, b in ((0,-1),(0,1),(-1,0),(1,0))) and (x + y) % 2 == 0:
             for dx, dy in ((0,-2),(-2,0),(2,0),(0,2)): px(im, x*T+8+dx, y*T+8+dy, C['gold3'])
@@ -234,7 +234,7 @@ def runner(L, cells):
 def mitre(L, x, y, w, h):
     return [(x+i, y+j) for i in range(w) for j in range(h)]
 
-# ---------- paredes ----------
+# Walls.
 def face_pixel(h, H, x, X, column_x):
     if H == 16:
         if h == 0: return C['stone']
@@ -281,7 +281,7 @@ def draw_walls(L, g, face_rows):
                 if y+d < 17 and g[y+d][x] != '#': k = d; break
             side = x in (0, 29) and face_rows >= 1
             if k is not None and side and not (is_solid(g, x, y-1) and face_rows == 1 and y == 0):
-                # sobre as portas laterais: lintel de mármore em vez de um pedaço de parede a flutuar
+                # over the side doors: a marble lintel instead of a chunk of wall floating
                 if k == 1 and y > 0:
                     rect(im, X, Y, T, T, C['stone']); rect(im, X, Y+10, T, 1, C['white']); rect(im, X, Y+11, T, 3, C['marble']); rect(im, X, Y+14, T, 1, C['marble3']); rect(im, X, Y+15, T, 1, C['stone4'])
                     continue
@@ -305,7 +305,7 @@ def draw_walls(L, g, face_rows):
             if not is_solid(g, x, y-1): rect(im, X, Y+1, T, 1, C['stone2']); rect(im, X, Y, T, 1, C['stone4'])
             if not is_solid(g, x-1, y): rect(im, X+1, Y, 1, T, C['stone2']); rect(im, X, Y, 1, T, C['stone4'])
             if not is_solid(g, x+1, y): rect(im, X+14, Y, 1, T, C['stone2']); rect(im, X+15, Y, 1, T, C['stone4'])
-    # sombra das paredes no chão
+    # wall shadows on the floor
     s = L['Sombras']
     for y in range(17):
         for x in range(30):
@@ -320,9 +320,9 @@ def draw_walls(L, g, face_rows):
                     for i in range(4):
                         if i < 2 or (i+j) % 2 == 0: px(s, X+i, Y+j, (20,14,26,60))
 
-# ---------- mobília ----------
+# Furniture.
 def dais(x, y, w, h, kind='marble'):
-    """9-slice: qualquer retângulo de tiles com colisão vira um estrado baixo."""
+    """9-slice: any rectangle of colliding tiles becomes a low platform."""
     X, Y, WW, HH = x*T, y*T, w*T, h*T
     im = ns['objs']
     top, top2, front, front2, line = (C['marble'], C['white'], C['marble2'], C['marble3'], C['ink']) if kind == 'marble' else (C['wood2'], hx('a06e4a'), C['wood'], hx('4a2c1e'), C['wood4'])
@@ -348,7 +348,7 @@ def vitrine(x, base, w, jewel=None, h=28):
         rect(im, i, y+h-7, 9, 4, ns['hx']('4a2c1e')); rect(im, i, y+h-7, 9, 1, C['wood2'])
 
 def tile_column(x, y):
-    """Coluna num único tile: base no tile, fuste a subir pela vista."""
+    """Column on a single tile: base on the tile, shaft rising up the view."""
     ns['column'](x*T+8, y*T+15)
 
 def thief_frames(ls=(1,2,3)):
@@ -364,7 +364,7 @@ def guard_sprite():
         for xx in range(16):
             r,gg,b,a = g.getpixel((xx,yy))
             if a < 200: continue
-            if (r,gg,b) in ((46,44,66),(74,72,104)): g.putpixel((xx,yy),(38,52,110,255)) # boné
+            if (r,gg,b) in ((46,44,66),(74,72,104)): g.putpixel((xx,yy),(38,52,110,255))  # cap
             if (r,gg,b) in ((58,58,92),(92,94,140)): g.putpixel((xx,yy),(70,90,170,255))
             if (r,gg,b) == (255,140,38): g.putpixel((xx,yy),(222,170,130,255))
     return g
@@ -388,7 +388,7 @@ def hud(im, room='CAM 05 · Sculpture'):
     d.text((W-98,2), 'SUSPICION', fill=(235,235,225,255), font=f)
     d.rounded_rectangle((W-40,3,W-6,11), 3, fill=(40,36,44,255))
 
-# ---------- saída ----------
+# Exit.
 def compose(L):
     f = new()
     for k in L: f.alpha_composite(L[k])
@@ -425,7 +425,7 @@ def save(name, L, g, extra, room='CAM 05 · Sculpture'):
     c = compose(L); c.alpha_composite(collision_overlay(g, extra))
     c.crop((0,1,480,271)).save(OUT/f'{name}_col.png')
 
-# ---------- geometria real da Sculpture ----------
+# The Sculpture room's real geometry.
 PERIM = grid(['#'*30] + ['#'+'.'*28+'#']*6 + ['.'*30]*3 + ['#'+'.'*28+'#']*6 + ['#'*14+'...'+'#'*13])
 BLOCKS = [(4,3),(9,3),(20,3),(25,3),(4,12),(9,12),(20,12),(25,12)]
 def cells2(bl, w=2, h=2): return [(x+i,y+j) for x,y in bl for i in range(w) for j in range(h)]
@@ -435,14 +435,14 @@ def scene_a(theme=None, floor='slab', wall_only=False, thief=True):
     if floor == 'slab': floor_slab(L, g)
     elif floor == 'parquet': floor_parquet(L, g)
     elif floor == 'stone': floor_slab(L, g, 'taupe', 'taupe2', 'grout', 'grout', 'gold4')
-    # tapete só à entrada das portas; o centro fica para a rosácea embutida
+    # carpet only at the doorways; the centre is for the inlaid rosette
     runner(L, mitre(L, 0, 7, 6, 3) + mitre(L, 24, 7, 6, 3) + mitre(L, 14, 12, 3, 5))
     inlay(L, 240, 136)
     draw_walls(L, g, 1)
     for bl in BLOCKS: dais(bl[0], bl[1], 2, 2)
     S, b, a, v = ns['statue'], ns['bust'], ns['amphora'], vitrine
     M, B = ns['MARBLE'], ns['BRONZE']
-    # fila de trás, com os objetos a sair do estrado para cima, como na vista 3/4
+    # back row, objects rising out of the platform, like the 3/4 view
     S(5*T+8-8+8, 5*T-6, M); a(10*T, 5*T-6); v(20*T+1, 5*T-5, 30, ns['crown'], 24); S(26*T, 5*T-6, B)
     b(12*T+8, 7*T-3, M); b(18*T+8, 11*T-3, B)
     v(4*T+1, 14*T-5, 30, ns['coins'], 24); S(10*T, 14*T-6, B); a(21*T, 14*T-6); S(26*T, 14*T-6, M)
@@ -455,7 +455,7 @@ def scene_b():
     g = grid(rows); L = layers()
     floor_checker(L, g)
     runner(L, mitre(L, 0, 7, 30, 3) + mitre(L, 14, 10, 3, 7))
-    # rosácea original
+    # original rosette
     for j in range(-18,19):
         for i in range(-18,19):
             d = abs(i)+abs(j)
@@ -463,7 +463,7 @@ def scene_b():
                 k = 'gold3' if d >= 17 else 'red2' if d >= 14 else 'gold' if d >= 12 else 'red3' if d >= 7 else 'gold2' if d >= 5 else 'red2'
                 px(L['Tapete'], 248+i, 136+j, C[k])
     draw_walls(L, g, 3)
-    # quadros grandes, como na sala base
+    # big paintings, like the base room
     f, la, se, po, st, st2 = (ns[k] for k in ('frame','landscape','sea','portrait','still','still2'))
     for args, fn in (((26,25,32,23),po),((72,24,68,24),la),((152,25,32,23),st),((304,25,32,23),st2),((348,24,68,24),se),((428,25,32,23),lambda *a: po(*a, dress='red2', hair='gold3'))):
         fn(*f(*args))
@@ -481,7 +481,7 @@ def scene_b():
     vitrine(4*T+1, 14*T-5, 30, ns['coins'], 24); S(10*T, 14*T-6, BR); a(21*T, 14*T-6); S(26*T, 14*T-6, M)
     actors(L, thief=(11,8), guard=(15,14))
     extra = cells2(bl) + [(9,6),(21,6),(12,6),(18,10)]
-    extra += [(x,4) for x in range(4,10)] + [(x,4) for x in range(21,27)]  # cordões
+    extra += [(x,4) for x in range(4,10)] + [(x,4) for x in range(21,27)]  # rope barriers
     return L, g, extra
 
 def scene_c():
@@ -493,7 +493,7 @@ def scene_c():
         for c in (4,9,20,25): r[c] = 'o'
         return ''.join(r)
     rows = ['#'*30,'#'*30,N,N,a,b,colrow(),'.'*30,'.'*30,'.'*30,colrow(),b,a,N,N,N,'#'*14+'...'+'#'*13]
-    rows = [r.replace('o','.') for r in rows]  # as colunas desenham-se por cima, com colisão só no tile da base
+    rows = [r.replace('o','.') for r in rows]  # columns are drawn on top, with collision only on the base tile
     g = grid(rows); L = layers()
     floor_slab(L, g)
     runner(L, mitre(L, 0, 7, 30, 3) + mitre(L, 14, 10, 3, 7))
@@ -509,7 +509,7 @@ def scene_c():
     for args, fn in (((134,37,52,17),la),((294,37,52,17),se)):
         fn(*f(*args))
     S, A, B, M, BR = ns['statue'], ns['amphora'], ns['bust'], ns['MARBLE'], ns['BRONZE']
-    # um objeto por nicho: o nicho enquadra a peça
+    # one object per niche: the niche frames the piece
     S(6*T, 4*T-1, M); A(15*T, 4*T-1); S(24*T, 4*T-1, BR)
     vitrine(5*T-6, 15*T+12, 44, ns['coins'], 26); vitrine(23*T-6, 15*T+12, 44, ns['crown'], 26)
     ns['plant'](12*T+8, 15*T+14); ns['plant'](17*T+8, 15*T+14)
@@ -547,7 +547,7 @@ def scene_mix(fl='checker', carpet=True, thief=(11,8), guard=(15,12), cone=True,
         rect(L['Quadros'], x, 33, 3, 6, C['gold']); rect(L['Quadros'], x-1, 30, 5, 3, C['gold2']); rect(L['Quadros'], x, 28, 3, 2, C['white'])
     S, A, B, M, BR = ns['statue'], ns['amphora'], ns['bust'], ns['MARBLE'], ns['BRONZE']
     bl = [(2,5),(26,5),(4,11),(25,11)]
-    S(15*T, 4*T-1, M)                     # nicho central: a peça principal da sala
+    S(15*T, 4*T-1, M)  # middle niche: the room's main piece
     ns['rope'](72, 144, 80); ns['rope'](352, 408, 80)
     for b_ in bl: dais(b_[0], b_[1], 2, 2)
     S(3*T, 7*T-6, BR); S(27*T, 7*T-6, M)
@@ -560,7 +560,7 @@ def scene_mix(fl='checker', carpet=True, thief=(11,8), guard=(15,12), cone=True,
     actors(L, thief=thief, guard=guard, cone=cone)
     extra = cells2(bl) + [(9,6),(21,6),(9,11),(21,11),(12,6),(18,10),(12,15),(17,15),(14,3),(15,3)]
     extra += [(x,y) for x0 in (4,22) for x in range(x0,x0+4) for y in (14,15)]
-    extra += [(x,4) for x in range(4,10)] + [(x,4) for x in range(22,26)]  # cordões
+    extra += [(x,4) for x in range(4,10)] + [(x,4) for x in range(22,26)]  # rope barriers
     return L, g, extra
 
 def theme(over):
@@ -575,7 +575,7 @@ THEMES = {
 }
 
 def treatments(src):
-    """Três tratamentos de imagem sobre a mesma sala (src RGBA 480x270)."""
+    """Three image treatments on the same room (src RGBA 480x270)."""
     def mul(im, r, g, b):
         out = im.copy(); p = out.load()
         for y in range(im.height):
@@ -583,13 +583,13 @@ def treatments(src):
                 a = p[x,y]; p[x,y] = (int(a[0]*r), int(a[1]*g), int(a[2]*b), a[3])
         return out
     mul(src, .75, 1, .8).save(OUT/'filtro_atual.png')
-    # suave + linhas de varrimento
+    # soft + scanlines
     soft = mul(src, .9, 1, .92); p = soft.load()
     for y in range(0, 270, 2):
         for x in range(480):
             a = p[x,y]; p[x,y] = (int(a[0]*.92), int(a[1]*.92), int(a[2]*.92), a[3])
     soft.save(OUT/'filtro_suave.png')
-    # noite: sala escura, poças de luz em degraus (pixel art, sem gradiente)
+    # night: dark room, stepped pools of light (pixel art, no gradient)
     lights = [(5*16,5*16,70),(26*16,5*16,70),(5*16,14*16,62),(26*16,14*16,62),(240,136,96),(15*16,13*16,60)]
     night = src.copy(); p = night.load(); s = src.load()
     for y in range(270):
@@ -608,7 +608,7 @@ def treatments(src):
     night.save(OUT/'filtro_noite.png')
 
 def kit():
-    """Prova de que o 9-slice cobre as formas que já existem no mapa."""
+    """Proof that the 9-slice covers the shapes already on the map."""
     L = layers(); g = grid(['.'*30]*17)
     floor_slab(L, grid(['.'*30]*17))
     L['Chao'] = L['Chao'].crop((0,0,480,272))
@@ -627,7 +627,7 @@ def kit():
     f = compose(L).crop((0,0,16*17,16*10))
     f.save(OUT/'kit_formas.png')
 
-# ---------- correr ----------
+# Run. gallery.py and room_common.py exec everything above this line, so keep it as is.
 L, g, e = scene_a(); save('A_mobilia', L, g, e)
 src = compose(L).crop((0,1,480,271)); treatments(src)
 L, g, e = scene_b(); save('B_parede_alta', L, g, e)
@@ -644,7 +644,7 @@ raw = Image.open(SP/'concepts/hoje_raw.png').convert('RGBA')
 raw.resize((480,270), Image.NEAREST).save(OUT/'hoje_sem_filtro.png')
 print('ok')
 
-# espaço livre e alcance: de cada porta chega-se a todo o chão?
+# free space and reach: can you get to all the floor from every door?
 def stats(name, g, extra):
     free = {(x,y) for y in range(17) for x in range(30) if g[y][x] != '#'} - set(extra)
     start = (0,8); seen = {start}; st = [start]
@@ -653,12 +653,12 @@ def stats(name, g, extra):
         for n in ((x+1,y),(x-1,y),(x,y+1),(x,y-1)):
             if n in free and n not in seen: seen.add(n); st.append(n)
     doors = all(d in seen for d in ((0,8),(29,8),(15,16)))
-    print(f'{name}: chão livre {len(free)} tiles, alcançáveis {len(seen)}, portas ligadas {doors}, por alcançar {sorted(free-seen)[:8]}')
+    print(f'{name}: free floor {len(free)} tiles, reachable {len(seen)}, doors connected {doors}, unreachable {sorted(free-seen)[:8]}')
 stats('hoje', PERIM, cells2(BLOCKS)+[(12,6),(18,10)])
 for nm, fn in (('B',scene_b),('C',scene_c),('mistura',scene_mix)):
     _, g_, e_ = fn(); stats(nm, g_, e_)
 
-# ---------- pisos: amostras, salas e mapa ----------
+# Floors: samples, rooms and map.
 print('pisos')
 kit_layers = {}
 for i, (key, (name, fn)) in enumerate(FLOORS.items()):
@@ -719,7 +719,7 @@ for room, (rx, ry) in ROOMS.items():
     d.text((x, y-1), room, fill=(20,18,24), font=fnt)
 ov.save(OUT/'pisos_mapa.png')
 
-# ---------- leitura das personagens em cada piso ----------
+# How the characters read on each floor.
 def lum(c):
     f = lambda v: (v/255/12.92) if v/255 <= .03928 else ((v/255+.055)/1.055)**2.4
     return .2126*f(c[0]) + .7152*f(c[1]) + .0722*f(c[2])
@@ -730,9 +730,9 @@ thief_c = avg(THIEF, (4,3,12,13)); guard_c = avg(GUARD, (4,3,12,13))
 for key, (name, fn) in FLOORS.items():
     L = layers(); fn(L, PERIM); fc = avg(L['Chao'], (64,64,256,128))
     r = lambda a: (max(lum(a),lum(fc))+.05)/(min(lum(a),lum(fc))+.05)
-    print(f'{key:10} piso {fc} ladrão {r(thief_c):.1f}:1 guarda {r(guard_c):.1f}:1')
+    print(f'{key:10} floor {fc} thief {r(thief_c):.1f}:1 guard {r(guard_c):.1f}:1')
 
-# ---------- noite esverdeada, uniforme ----------
+# Even greenish night.
 print('noite')
 NIGHT = {'leve': (.62,.74,.64), 'media': (.46,.58,.50), 'forte': (.34,.44,.38)}
 def night(im, m, scan=.93):
@@ -743,7 +743,7 @@ def night(im, m, scan=.93):
             a = p[x,y]; p[x,y] = (int(a[0]*m[0]*k), int(a[1]*m[1]*k), int(a[2]*m[2]*k), a[3])
     return out
 def rimmed(spr, col=(205,220,195,255)):
-    """Contorno claro de 1 px à volta da silhueta, ignorando a sombra translúcida."""
+    """Light 1 px outline round the silhouette, ignoring the see-through shadow."""
     out = Image.new('RGBA', (18,18)); out.alpha_composite(spr, (1,1)); p = out.load()
     src = out.copy().load()
     for y in range(18):
@@ -764,7 +764,7 @@ for level, m in NIGHT.items():
         dim = lambda c: (c[0]*m[0], c[1]*m[1], c[2]*m[2])
         print(f"{key} {(max(lum(dim(thief_c)),lum(dim(fc)))+.05)/(min(lum(dim(thief_c)),lum(dim(fc)))+.05):.1f}", end='  ')
     print()
-# ladrão fora da passadeira, nos pisos escuros: sem e com contorno
+# thief off the carpet on the dark floors: without and with outline
 RIM_T, RIM_G = rimmed(THIEF), rimmed(GUARD)
 m = NIGHT['media']
 for key, room in (('cofre','Jewel Vault'),('lajeado','Armory')):
@@ -778,7 +778,7 @@ for key, room in (('cofre','Jewel Vault'),('lajeado','Armory')):
         f = night(compose(L).crop((64,160,240,240)), m)
         f.save(OUT/f'contorno_{key}_{int(rim)}.png')
 
-# ---------- lanterna: mesma forma da deteção (96 px, 70 graus, cortada por sólidos) ----------
+# Flashlight: same shape as detection (96 px, 70 degrees, cut by solids).
 print('lanterna')
 BAYER = ((0,2),(3,1))
 def beam(g, blockers, gx, gy, ang, R=96, fov=70, past=5):
@@ -822,7 +822,7 @@ def lit(src, g, blockers, gx, gy, ang, m, kind='suave', R=96, past=5):
             p[x,y] = tuple(min(255,int(c[i]*(m[i]+(warm[i]-m[i])*lv)*(1-(1-k2)*(1-lv)))) for i in range(3)) + (255,)
     return out
 def nosee(extra):
-    # peças e cordões não cortam a luz (no jogo as peças já estão noutra camada de física)
+    # pieces and ropes don't cut the light (in the game pieces are already on another physics layer)
     return set(extra) - {(12,6),(18,10)} - {(x,4) for x in range(4,27)}
 m = NIGHT['media']
 SHOTS = [('xadrez','Lobby',(8,8),(15,12),-90),('xadrez','Lobby',(13,9),(5,8),0),('cofre','Jewel Vault',(14,6),(15,11),-90),('lajeado','Armory',(23,6),(18,6),30)]
@@ -834,9 +834,9 @@ for i,(key,room,th,gd,deg) in enumerate(SHOTS):
         f = lit(src, g, b, gx, gy, math.radians(deg), m, kind); hud(f, room)
         f.save(OUT/f'lanterna_{i}_{kind}.png')
 
-# ---------- contorno afinado ----------
+# Thinner outline.
 def rim_top(spr, col=(150,176,156,255)):
-    """Só por fora, em cima e nos ombros; nunca nos pés nem na sombra."""
+    """Outside only, on top and the shoulders; never the feet or the shadow."""
     out = Image.new('RGBA',(18,18)); out.alpha_composite(spr,(1,1)); p = out.load(); src = out.copy().load()
     for y in range(18):
         for x in range(18):
@@ -846,7 +846,7 @@ def rim_top(spr, col=(150,176,156,255)):
             if below or side: p[x,y] = col
     return out
 def rim_in(spr, col=(128,150,138,255)):
-    """Por dentro: troca o contorno escuro de cima por um tom claro; o sprite não cresce."""
+    """Inside: swaps the dark top outline for a light shade, so the sprite doesn't grow."""
     out = spr.copy(); p = out.load(); src = spr.copy().load()
     for y in range(16):
         for x in range(16):
@@ -864,7 +864,7 @@ for key in ('cofre','lajeado','terracota','xadrez'):
         f = night(compose(L).crop((88,120,176,160)), m)
         f.resize((f.width*4,f.height*4),Image.NEAREST).save(OUT/f'rim_{key}_{name}.png')
 
-# ---------- pisos escuros mais claros, sem contorno ----------
+# Lighter dark floors, no outline.
 print('claros')
 m = NIGHT['media']
 def ratio(a, b):
@@ -880,7 +880,7 @@ for key, keys in GROUPS.items():
         L = layers(); FLOORS[key][1](L, PERIM); fc = avg(L['Chao'], (64,64,256,128))
         if ratio(thief_c, fc) >= 2.0 or f > 4: break
         f += .05
-    print(key, f'fator {f:.2f}', 'piso', fc, 'ladrao', round(ratio(thief_c, fc),2), 'guarda', round(ratio(guard_c, fc),2), {k: '%02x%02x%02x' % C[k][:3] for k in keys})
+    print(key, f'fator {f:.2f}', 'piso', fc, 'ladrao', round(ratio(thief_c, fc),2), 'guard', round(ratio(guard_c, fc),2), {k: '%02x%02x%02x' % C[k][:3] for k in keys})
     room = {'cofre':'Jewel Vault','lajeado':'Armory'}[key]
     L,g,e = scene_mix(FLOORS[key][1], thief=(6,12), guard=(19,12), cone=False)
     src = compose(L).crop((0,1,480,271))
@@ -890,10 +890,10 @@ for key, keys in GROUPS.items():
     src = compose(L).crop((0,1,480,271))
     b = lit(src, g, nosee(e), 19*T+8, 12*T+6, math.radians(-90), m, 'suave'); hud(b, room); b.save(OUT/f'claro_{key}_antes.png')
 
-# ---------- cofre: negro e ouro como moldura, tapete grande no centro ----------
+# Vault: black and gold like a frame, big carpet in the centre.
 print('cofre tapete')
 big = [(x,y) for y in range(5,14) for x in range(3,27)] + [(x,y) for x in (0,1,2,27,28,29) for y in (7,8,9)] + [(x,y) for x in (14,15,16) for y in (14,15,16)]
-print('ladrao no tapete', round(ratio(thief_c, C['red'][:3]),2), 'guarda', round(ratio(guard_c, C['red'][:3]),2))
+print('thief on carpet', round(ratio(thief_c, C['red'][:3]),2), 'guard', round(ratio(guard_c, C['red'][:3]),2))
 L,g,e = scene_mix(f_vault, thief=(6,12), guard=(19,12), cone=False, carpet_cells=big)
 src = compose(L).crop((0,1,480,271))
 a = lit(src, g, nosee(e), 19*T+8, 12*T+6, math.radians(-90), m, 'suave'); hud(a, 'Jewel Vault'); a.save(OUT/'claro_cofre_tapete.png')

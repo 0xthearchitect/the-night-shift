@@ -1,5 +1,5 @@
 extends SceneTree
-# godot -s tests/shot.gd -- <pasta> [nível]   (abre janela, tira capturas, fecha)
+# godot -s tests/shot.gd -- <folder> [level]   (opens a window, takes screenshots, closes)
 
 func snap(path: String) -> void:
 	for i in 5:
@@ -16,7 +16,7 @@ func _init() -> void:
 	for g in main.get_node("Guards").get_children():
 		g.process_mode = Node.PROCESS_MODE_DISABLED
 	await snap(out + "/start.png")
-	# Visão geral do museu inteiro (sem HUD).
+	# Overview of the whole museum (no HUD).
 	var cam: Camera2D = main.get_node("Camera2D")
 	var world := Vector2(main.grid * main.ROOM * main.TILE)
 	var vp: Vector2 = root.get_visible_rect().size
@@ -33,6 +33,6 @@ func _init() -> void:
 	main.map.hide()
 	main.active_room = main.room_of(main.tile_center(main.entrance))
 	await snap(out + "/lobby.png")
-	main.active_room = Vector2i(1, 2)  # nome mais comprido
+	main.active_room = Vector2i(1, 2)  # longest name
 	await snap(out + "/longest.png")
 	quit()

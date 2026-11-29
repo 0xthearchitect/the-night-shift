@@ -1,59 +1,59 @@
 extends RefCounted
-# Memória partilhada dos guardas: quando foi visto cada tile e de onde vale a pena olhar a seguir.
-# Só sabe o que as lanternas iluminaram; nunca sabe onde está o cúmplice.
+# The guards' shared memory: when each tile was last seen and where it's worth looking next.
+# It only knows what the flashlights have lit. It never knows where your partner is.
 
 enum { FLOOR, DOOR, PIECE }
 const REVISIT_KEY := ["revisit_floor", "revisit_door", "revisit_piece"]
-const CANDIDATE_STEP := 3  # 1 candidato a vigia em cada 3 tiles: muito mais rápido e quase as mesmas vigias
+const CANDIDATE_STEP := 3  # one candidate every 3 tiles is much faster and barely changes the result
 const TUNING_FILE := "res://guard_tuning.json"
 const ROLE_NAMES := ["balanced", "runner", "inspector", "doorman"]
 
-# Afina-se em dev/guard_lab.tscn, que grava em guard_tuning.json.
+# Tuned in dev/guard_lab.tscn, which saves to guard_tuning.json.
 var tune := {
-	"revisit_piece": 90.0,  # segundos até uma peça voltar a precisar de ser vista
+	"revisit_piece": 90.0,  # seconds until a piece needs checking again
 	"revisit_door": 150.0,
 	"revisit_floor": 240.0,
-	"stale_at": 0.2,  # abaixo desta fração do tempo acima, o tile não justifica parar nem desviar
-	"urgency": 5.0,  # quanto mais alto, mais um único tile atrasado pesa contra muitos meio vistos
-	"walk_cost": 1.0,  # quanto pesa a distância na escolha da próxima vigia
-	"stop_cost": 2.0,  # segundos que qualquer paragem custa, mesmo ao lado
+	"stale_at": 0.2,  # below this (as a fraction of the time above) it's not worth stopping or a detour
+	"urgency": 5.0,  # the higher it is, the more one very overdue tile outweighs lots of half-seen ones
+	"walk_cost": 1.0,
+	"stop_cost": 2.0,  # every stop costs this much, even right next door
 	"speed": 40.0,
 	"view_range": 96.0,
 	"fov_deg": 70.0,
 	"pause": 0.4,
-	"turn_speed": 150.0,  # graus/s a varrer com a lanterna
-	"notice": 0.0,  # segundos no feixe até ser apanhado
-	"alarm": 1.0,  # a que ponto a descoberta de um roubo torna urgentes as outras peças e a saída
-	"post_time": 75.0,  # segundos que o doorman fica em cada posto antes de trocar
-	"roster": {},  # guarda -> função escolhida no laboratório; manda mais do que a cena
-	# floor..post: multiplicam a urgência desse tipo de tile. O resto multiplica os valores gerais acima.
+	"turn_speed": 150.0,  # degrees per second
+	"notice": 0.0,  # seconds in the light before you're caught
+	"alarm": 1.0,  # how much a discovered theft makes the other pieces and the exit urgent
+	"post_time": 75.0,  # how long the doorman stays at each post
+	"roster": {},  # each guard's role as picked in the lab, overrides the scene
+	# floor through post multiply the urgency of that kind of tile. The rest multiply the general values above.
 	"roles": {
 		"balanced": {"floor": 1.0, "door": 1.0, "piece": 1.0, "value": 1.0, "post": 1.0, "stale": 1.0, "walk": 1.0, "stop": 1.0, "speed": 1.0, "turn": 1.0, "wait": 1.0, "fov": 1.0},
-		# Corre de sala em sala em linha reta; vê pouco para os lados e nunca para a varrer.
+		# Goes room to room in straight lines. Sees little to the sides and never stops to sweep.
 		"runner": {"floor": 1.0, "door": 1.0, "piece": 1.0, "value": 1.0, "post": 1.0, "stale": 1.0, "walk": 1.0, "stop": 1.0, "speed": 1.35, "turn": 1.0, "wait": 0.0, "fov": 0.8},
-		# Lento e minucioso, sempre à volta das peças que o jogador quer roubar.
+		# Slow and thorough, always around the listed pieces.
 		"inspector": {"floor": 0.6, "door": 0.5, "piece": 1.0, "value": 6.0, "post": 0.6, "stale": 0.5, "walk": 2.5, "stop": 0.5, "speed": 0.8, "turn": 0.7, "wait": 1.5, "fov": 1.15},
-		# Plantado na entrada, na saída e à porta da sala de segurança.
+		# Parked at the entrance, the exit and the security room door.
 		"doorman": {"floor": 0.0, "door": 0.0, "piece": 0.0, "value": 0.0, "post": 6.0, "stale": 1.0, "walk": 0.5, "stop": 1.0, "speed": 0.9, "turn": 0.5, "wait": 4.0, "fov": 1.0},
 	},
 }
 
 var main: Node2D
 var now := 0.0
-var tiles: Array[Vector2i] = []  # o que o cúmplice pisa, mais os expositores
-var index := {}  # Vector2i -> posição em tiles
+var tiles: Array[Vector2i] = []  # where your partner can walk, plus the display cases
+var index := {}
 var center := PackedVector2Array()
 var kind := PackedByteArray()
 var seen_at := PackedFloat64Array()
 var revisit := PackedFloat64Array()
-var vantages := PackedInt32Array()  # o menor conjunto de sítios de onde se vê tudo
-var hubs := {}  # sala -> o tile mais central: é por aqui que passa o "runner"
-var hops := {}  # sala -> {sala -> quantas portas até lá}
-var valuable := {}  # tiles à vista das peças que o jogador quer roubar
-var posts := {}  # tiles à vista da entrada, da saída e da porta da sala de segurança
+var vantages := PackedInt32Array()  # the fewest spots from which everything can be seen
+var hubs := {}  # the most central tile of each room, where the runner goes through
+var hops := {}  # how many doors from each room to every other
+var valuable := {}  # tiles that can see the listed pieces
+var posts := {}  # tiles that can see the entrance, the exit and the security room door
 var post_rooms: Array[Vector2i] = []
-var _mult := {}  # função -> urgência por tile
-var routes := {}  # tiles nos caminhos entre entrada, peças e saída
+var _mult := {}
+var routes := {}  # tiles on the way between the entrance, the pieces and the exit
 var _views := {}
 var _view_range := 0.0
 var _wall := PackedByteArray()
@@ -71,7 +71,7 @@ func _init(game: Node2D) -> void:
 	_shuffle_memory()
 
 
-# Função a função: um ficheiro antigo não apaga valores novos.
+# One by one, so an old file doesn't wipe values added since.
 func _load_tuning(saved: Dictionary) -> void:
 	var saved_roles: Dictionary = saved.get("roles", {})
 	saved.erase("roles")
@@ -128,8 +128,8 @@ func _add(t: Vector2i, k: int) -> void:
 	revisit.append(0.0)
 
 
-# Cada sala começa com a memória numa idade diferente, para cada noite não ser igual.
-# A sala do cúmplice acabou de ser vista: dá tempo ao jogador para começar.
+# Each room starts with its memory at a different age, or every night would play the same.
+# The partner's room counts as just seen, so the player has time to get going.
 func _shuffle_memory() -> void:
 	var start: Vector2i = main.room_of(main.accomplice.global_position)
 	var room_age := {}
@@ -182,8 +182,8 @@ func _read_special_tiles() -> void:
 				post_rooms.append(main.room_of(center[index[t]]))
 
 
-# Os corredores por onde um ladrão tem mesmo de passar: entre a entrada, as peças valiosas e a saída.
-# Sabê-lo não é batota: qualquer segurança sabe onde estão as peças e por onde se sai.
+# The corridors a thief really has to use: between the entrance, the pieces and the exit.
+# Not cheating. Any guard knows where the pieces are and where the way out is.
 func _read_routes() -> void:
 	routes.clear()
 	var stops: Array[Vector2i] = [main.entrance, main.exit]
@@ -204,7 +204,7 @@ func _read_routes() -> void:
 					routes[i] = true
 
 
-# Linha entre centros de tiles, tile a tile, sem falhar nenhum que atravesse.
+# Every tile on a line between two centres, without skipping any.
 func _clear(a: Vector2i, b: Vector2i) -> bool:
 	var nx := absi(b.x - a.x)
 	var ny := absi(b.y - a.y)
@@ -216,7 +216,7 @@ func _clear(a: Vector2i, b: Vector2i) -> bool:
 	var iy := 0
 	while ix < nx or iy < ny:
 		var side := (1 + 2 * ix) * ny - (1 + 2 * iy) * nx
-		if side == 0:  # passa exatamente numa esquina: a lanterna não passa se uma das paredes lá estiver
+		if side == 0:  # goes right through the corner, and if either wall is there the light doesn't get through
 			if _wall[at + sx] or _wall[at + sy * w]:
 				return false
 			at += sx + sy * w
@@ -233,7 +233,7 @@ func _clear(a: Vector2i, b: Vector2i) -> bool:
 	return true
 
 
-# Tudo o que a lanterna pode apanhar a partir deste tile, seja para que lado estiver virada.
+# Everything the flashlight can reach from this tile, whichever way it faces.
 func view(i: int) -> PackedInt32Array:
 	if _views.has(i):
 		return _views[i]
@@ -251,7 +251,7 @@ func view(i: int) -> PackedInt32Array:
 	return out
 
 
-# Cobertura gananciosa: é por isto que ninguém entra num canto que já se vê da porta.
+# Always take the spot that sees the most of what's left. That's why nobody walks into a corner you can see from the door.
 func _build_vantages() -> void:
 	vantages = PackedInt32Array()
 	var candidates := PackedInt32Array()
@@ -281,7 +281,7 @@ func _build_vantages() -> void:
 				covered[j] = true
 				for c in watchers[j]:
 					gain[c] -= 1
-	# Nichos que nenhum candidato apanha: a vigia é o próprio tile.
+	# For nooks no candidate can see, the spot is the tile itself.
 	for i in tiles.size():
 		if not covered.has(i) and kind[i] != PIECE:
 			vantages.append(i)
@@ -293,7 +293,7 @@ func tile_index(p: Vector2) -> int:
 	return index.get(main.tile_of(p), -1)
 
 
-# Deram pela falta de uma peça: as outras e os caminhos para a saída passam a ser o mais urgente.
+# A piece is gone. The other pieces and the way to the exit jump ahead of everything.
 func on_discovery() -> void:
 	if tune.alarm <= 0.0:
 		return
@@ -312,7 +312,7 @@ func staleness(i: int) -> float:
 	return (now - seen_at[i]) / revisit[i]
 
 
-# Regista o que o feixe apanha. Devolve quantos tiles precisavam mesmo de ser vistos.
+# Marks what the light hit and returns how many of those tiles really needed seeing.
 func see(p: Vector2, dir: Vector2, half_angle: float) -> int:
 	var i := tile_index(p)
 	if i < 0:
@@ -328,7 +328,7 @@ func see(p: Vector2, dir: Vector2, half_angle: float) -> int:
 	return useful
 
 
-# Para onde rodar a lanterna: o tile por ver mais perto do feixe. ZERO = já não há nada a ver daqui.
+# Where to turn the flashlight: the unseen tile closest to the light. ZERO means nothing left to see from here.
 func stale_dir(g: Node2D) -> Vector2:
 	var p: Vector2 = g.global_position
 	var i := tile_index(p)
@@ -339,7 +339,7 @@ func stale_dir(g: Node2D) -> Vector2:
 	var best := Vector2.ZERO
 	var best_angle := INF
 	for j in view(i):
-		if j != i and staleness(j) * m[j] >= limit:  # o próprio tile não tem direção
+		if j != i and staleness(j) * m[j] >= limit:  # the tile itself has no direction
 			var to := center[j] - p
 			var angle := absf(g.facing.angle_to(to))
 			if angle < best_angle:
@@ -348,7 +348,7 @@ func stale_dir(g: Node2D) -> Vector2:
 	return best
 
 
-# Cresce mais depressa do que o tempo: um único canto muito atrasado acaba por valer mais do que uma sala meio vista.
+# Grows faster than time, so one long-forgotten corner ends up worth more than a half-seen room.
 func worth(v: int, g: Node2D, taken := {}) -> float:
 	var total := 0.0
 	var m: PackedFloat32Array = _mult[g.role]
@@ -361,7 +361,7 @@ func worth(v: int, g: Node2D, taken := {}) -> float:
 	return total
 
 
-# A vigia com mais para ver por segundo gasto. -1 se não houver nada que valha a pena.
+# The spot with the most to see per second spent, or -1 if none is worth it.
 func pick(g: Node2D) -> int:
 	if g.role == "runner":
 		return _pick_hub(g)
@@ -369,17 +369,17 @@ func pick(g: Node2D) -> int:
 		_next_post(g)
 	var taken := {}
 	for o: Node2D in main.get_node("Guards").get_children():
-		if o != g and o.goal >= 0 and o.role != "runner":  # o runner passa sem varrer: não conta como visto
+		if o != g and o.goal >= 0 and o.role != "runner":  # the runner walks past without sweeping, so it doesn't count
 			for j in view(o.goal):
 				taken[j] = true
-	# O detalhista segue as peças-alvo onde quer que estejam, por isso não fica preso a um território.
+	# The inspector follows the listed pieces wherever they are, so they're not tied to a territory.
 	var scored := _candidates(g, taken, {} if g.role == "inspector" else territory(g))
 	if scored.is_empty():
-		scored = _candidates(g, taken, {})  # nada a fazer no território: ajuda onde houver trabalho
+		scored = _candidates(g, taken, {})  # nothing to do in their own territory, so go help where there's work
 	if scored.is_empty():
 		return -1
 	scored.sort_custom(func(a, b): return a[0] > b[0])
-	# A linha reta engana com paredes pelo meio: os melhores confirmam-se com o caminho real.
+	# Straight lines lie when there are walls in the way, so the best ones get checked against the real path.
 	var best := -1
 	var best_score := -1.0
 	for c in scored.slice(0, 6):
@@ -405,8 +405,8 @@ func _candidates(g: Node2D, taken: Dictionary, region: Dictionary) -> Array:
 	return scored
 
 
-# As salas deste guarda: aquelas de que nenhum outro está mais perto (contando para onde ele já vai).
-# É isto que os mantém espalhados: uma sala atrasada chama o guarda mais próximo, não todos.
+# This guard's rooms are the ones no other guard is closer to, counting where everyone is already headed.
+# That's what spreads them out: a forgotten room calls the nearest guard, not all of them.
 func territory(g: Node2D) -> Dictionary:
 	var mine: Dictionary = hops[main.room_of(g.global_position)]
 	var others := []
@@ -427,7 +427,7 @@ func _next_post(g: Node2D) -> void:
 		g.post_since = now
 
 
-# O "runner" ignora os cantos: vai para a sala cujo centro está há mais tempo sem ninguém.
+# The runner ignores corners. They go to the room whose centre has gone longest without anyone.
 func _pick_hub(g: Node2D) -> int:
 	var best := _best_hub(g, territory(g))
 	return best if best >= 0 else _best_hub(g, {})
@@ -448,8 +448,8 @@ func _best_hub(g: Node2D, region: Dictionary) -> int:
 	return best
 
 
-# Sala com um guarda a caminho para a revistar: um segundo só repetia o trabalho.
-# Quem não revista (runner, doorman) não fica com a sala, e o doorman entra na mesma: é lá o posto dele.
+# If a guard is already on the way to search a room, a second one would only repeat the work.
+# Guards who don't search (runner and doorman) don't claim the room, and the doorman goes in anyway since that's their post.
 func claimed(room: Vector2i, g: Node2D) -> bool:
 	if g.role == "doorman":
 		return false
@@ -459,7 +459,7 @@ func claimed(room: Vector2i, g: Node2D) -> bool:
 	return false
 
 
-# Vale a pena continuar a viagem até à vigia atual?
+# Still worth going to the spot they picked?
 func pointless(g: Node2D) -> bool:
 	if claimed(main.room_of(center[g.goal]), g):
 		return true

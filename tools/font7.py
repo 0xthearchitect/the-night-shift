@@ -1,5 +1,5 @@
-"""Letra pixel legível: maiúsculas de 7 px, minúsculas de 5 + hastes de 7, pernas de 2 (g, j, p, q, y).
-Cada letra tem uma forma só dela: 5 px de largura chegam para o r não parecer n nem o s parecer 5."""
+"""Readable pixel font: 7 px capitals, 5 px lowercase with 7 px ascenders, 2 px descenders (g, j, p, q, y).
+Every letter has its own shape: 5 px wide is enough for r not to look like n, or s like 5."""
 FONT = {
     'A': '.###./#...#/#...#/#####/#...#/#...#/#...#', 'B': '####./#...#/#...#/####./#...#/#...#/####.',
     'C': '.###./#...#/#..../#..../#..../#...#/.###.', 'D': '####./#...#/#...#/#...#/#...#/#...#/####.',
@@ -65,7 +65,7 @@ def stamp_c(d, x0, x1, y, text, col):
     stamp(d, (x0 + x1 + 1 - text_w(text)) // 2, y, text, col)
 
 
-if __name__ == '__main__':  # as letras têm de ter todas a mesma altura e largura em cada fila
+if __name__ == '__main__':  # every glyph in a row has to have the same height and width
     for ch, g in FONT.items():
         r = g.split('/')
         assert len(r) in (7, 9), ch

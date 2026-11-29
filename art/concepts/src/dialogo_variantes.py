@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Variantes do diálogo da sala de segurança, na sala aprovada e à mesma escala (320x180), para comparar.
-Escreve art/concepts/dialogo/<letra>.png (6x) e art/concepts/dialogo/comparacao.png (as quatro a 3x)."""
+"""Security room dialogue variants, in the room at the same scale (320x180), to compare.
+Writes art/concepts/dialogo/<letter>.png (6x) and art/concepts/dialogo/comparacao.png (all four at 3x)."""
 from PIL import Image, ImageDraw
 
 import security_room_320 as room
@@ -12,8 +12,8 @@ OUT = room.ROOT / 'art/concepts/dialogo'
 
 
 def bold(c):
-    """Negrito automático: cada traço ganha um píxel à direita. Só para comparar; se for o escolhido, redesenha-se à mão.
-    Letras com vãos de um píxel (m, w, M, W, N...) fechavam-se: essas ficam finas, com um píxel de folga."""
+    """Fake bold: every stroke gets one more pixel on the right. Just for comparing; if it wins, it gets redrawn by hand.
+    Letters with one-pixel gaps (m, w, M, W, N...) would fill in, so those stay thin with a pixel of room."""
     src = rows(c)
     if any('#.#' in r for r in src):
         return [r + '.' for r in src]
@@ -57,14 +57,14 @@ def dialogue(v):
     d = ImageDraw.Draw(im)
     g, t = v['glyph'], v['track']
     room.chrome(d)
-    # suspicion e relógio iguais em todas
+    # suspicion and clock the same in all of them
     d.rectangle((room.SUSP[0] + 4, room.SUSP[1] + 13, room.SUSP[0] + 20, room.SUSP[3] - 4), RED)
     room.stamp_c(d, room.SUSP[0] + 3, room.SUSP[2] - 3, room.SUSP[1] + 14, '23%', PAPER[3])
     room.stamp_c(d, 10, 44, 11, '01:48', LED)
-    # balão
+    # bubble
     p, lead = v['pad'], v['lead']
     bx0, by0 = 58 - (p - 6), 8
-    lines = wrap(' '.join(QUESTION), room.SUSP[0] - 4 - bx0 - 2 * p, g, t)  # o balão acaba antes da placa
+    lines = wrap(' '.join(QUESTION), room.SUSP[0] - 4 - bx0 - 2 * p, g, t)  # the bubble stops before the plate
     bx1 = bx0 + 2 * p + max(text_w(l, g, t) for l in lines)
     by1 = by0 + p - 3 + v['name_gap'] + lead * (len(lines) - 1) + 7 + p - 3 + 2
     d.rectangle((bx0 + 1, by0, bx1 - 1, by1), INK)
@@ -82,7 +82,7 @@ def dialogue(v):
     stamp(d, bx0 + p, y, 'FRANK', RED, g, t)
     for i, line in enumerate(lines):
         stamp(d, bx0 + p, y + v['name_gap'] + i * lead, line, INK, g, t)
-    # respostas
+    # answers
     for i, text_ in enumerate(ANSWERS):
         y = PANEL + 3 + i * 13
         sel = i == 0
@@ -92,7 +92,7 @@ def dialogue(v):
         else:
             if sel:
                 box(d, 4, y, W - 5, y + 12, GLASS, LED)
-                for k in range(4):  # seta da escolha
+                for k in range(4):  # selection arrow
                     d.line((8 + k, y + 3 + k, 8 + k, y + 9 - k), LED)
             stamp(d, 16, y + 2, text_, LED if sel else v['dim'], g, t)
     return im
@@ -111,5 +111,5 @@ if __name__ == '__main__':
         im.resize((W * 6, H * 6), Image.NEAREST).save(OUT / f'{name}.png')
         grid.paste(im.resize((W * 3, H * 3), Image.NEAREST), ((k % 2) * W * 3, (k // 2) * H * 3))
         widest = max(text_w(a, v['glyph'], v['track']) for a in ANSWERS)
-        print(name, 'resposta mais larga', widest, 'de', W - 16 - 9)
+        print(name, 'widest answer', widest, 'of', W - 16 - 9)
     grid.save(OUT / 'comparacao.png')

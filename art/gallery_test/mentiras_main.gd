@@ -1,12 +1,12 @@
 extends "res://art/gallery_test/imprevistos_main.gd"
-# Cópia de teste da ideia 1 (ideia.md, secção 15): as mentiras mudam o museu.
-# Uma resposta que aponta um sítio é uma ordem: o guarda vai lá ao sair da sala de segurança.
-# Se não havia nada, lembra-se, e na visita seguinte pede contas. Duas "sombras" ao mesmo tempo em sítios
-# diferentes: os guardas comparam as histórias pelo rádio.
+# Test copy of the lies idea (ideia.md, section 15): your lies change the museum.
+# An answer that points somewhere is an order: the guard goes there when they leave the security room.
+# If there was nothing there, they remember and ask you about it on the next visit. Two "shadows" at once in
+# different places and the guards compare stories on the radio.
 
-const WHERE_LIE := 4.0  # "onde está X?" errado: custa pouco agora, cobra-se quando ele lá chegar e não o vir
+const WHERE_LIE := 4.0  # a wrong "where's X?" costs little now, you pay when they get there and X isn't there
 const CONTRADICTION := 10.0
-# Falas novas, com {cam} = a sala mais longe do cúmplice: é para lá que interessa mandar o guarda.
+# New lines. {cam} is the room furthest from your partner, which is where you want the guard to go.
 const SEND_LINES := [
 	{"reason": "visit", "text": "Anything I should look at on my round?", "answers": [
 		["Something moved on {cam}. Take a look.", -2, "send"], ["All clear. Carry on.", -3], ["Look at? Me? Nothing. Why?", 10]]},
@@ -15,7 +15,7 @@ const SEND_LINES := [
 	{"reason": "small_talk", "text": "Anything worth a second look tonight?", "answers": [
 		["Check {cam}. Something's off there.", -1, "send"], ["Nope. Dead quiet.", -3], ["Define 'worth'.", 9]]},
 ]
-# Quando a ordem deu em nada: na visita seguinte, a primeira coisa que ele diz. Nenhuma resposta sai de graça.
+# When the order came to nothing, it's the first thing they say next visit. No answer is free.
 const DOUBT := {
 	"shadow": {"text": "Nothing on {cam}. What did you actually see?", "answers": [
 		["Must've been a reflection. Sorry.", 6], ["It moved, I swear!", 12], ["Did you even look properly?", 15]]},
@@ -23,15 +23,15 @@ const DOUBT := {
 		["Must've moved on before you got there.", 5], ["That's what the camera showed!", 10], ["Are you checking up on me?", 15]]},
 }
 
-var _far := Vector2i.ZERO  # para onde apontam as falas com {cam}, nesta conversa
-var _orders := {}  # guarda na sala -> ordem que leva quando sair
-var _sent := {}  # guarda a caminho -> ordem
-var _doubts := {}  # guarda -> ordem que deu em nada
-var lies_told := 0  # para o torneio
+var _far := Vector2i.ZERO  # where the {cam} lines point, this conversation
+var _orders := {}  # guard in the room -> the order they take with them
+var _sent := {}  # guard on the way -> order
+var _doubts := {}  # guard -> order that came to nothing
+var lies_told := 0  # for the tournament
 var contradictions := 0
 
 
-# Conversa: se ficou alguma coisa por explicar, é por aí que ele começa.
+# If something was left unexplained, that's how they start.
 func conversation(g: Node2D) -> Array:
 	var here := room_of(accomplice.global_position)
 	var hops := room_hops(here)
@@ -59,7 +59,7 @@ func _fill(q: Dictionary, g: Node2D) -> Dictionary:
 	return out
 
 
-# "Onde está X?": a sala que se disser é para onde ele vai procurar o colega.
+# "Where's X?": whatever room you say is where they go looking for their colleague.
 func where_is(o: Node2D) -> Dictionary:
 	var q := super(o)
 	var right := room_of(o.global_position)
@@ -73,7 +73,7 @@ func answered(order: Dictionary) -> void:
 	if not room_guard:
 		return
 	if order.what == "shadow":
-		for g: Node2D in _sent:  # outro guarda ainda anda atrás de outra sombra
+		for g: Node2D in _sent:  # another guard is still chasing a different shadow
 			if _sent[g].what == "shadow" and _sent[g].room != order.room:
 				add_suspicion(CONTRADICTION)
 				contradictions += 1
@@ -94,12 +94,12 @@ func guard_leaves() -> void:
 	var route := path_to(g.global_position, _spot(order.room))
 	if route.is_empty():
 		return
-	g.goal = -1  # o guard_brain não lhe tira a viagem: foi uma ordem
+	g.goal = -1  # guard_brain can't take the trip away, it was an order
 	g._travel(route)
 	_sent[g] = order
 
 
-# O chão livre mais perto do meio da sala.
+# The free floor tile closest to the middle of the room.
 func _spot(r: Vector2i) -> Vector2i:
 	var mid := r * ROOM + ROOM / 2
 	var best := mid
@@ -117,7 +117,7 @@ func _physics_process(delta: float) -> void:
 	super(delta)
 	for g: Node2D in _sent.keys():
 		if g.reason != "" or g.state == g.State.IN_ROOM:
-			_sent.erase(g)  # foi chamado para outra coisa: a ordem fica esquecida
+			_sent.erase(g)  # they were called for something else, the order is forgotten
 		elif g.state == g.State.PATROL:
 			var order: Dictionary = _sent[g]
 			_sent.erase(g)

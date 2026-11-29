@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Três roupas de operador de vigilância para o protagonista: a farda do Frank é a da ronda, não a da sala.
-Mesmo corpo, mesma pose; muda a roupa. Sem boné, com auscultadores de operador.
-Escreve art/concepts/protagonista_roupas.pxo (uma camada por roupa) e .png."""
+"""Three CCTV operator outfits for the protagonist: Frank's uniform is for patrols, not the desk.
+Same body, same pose, different clothes. No cap, operator headset on.
+Writes art/concepts/protagonista_roupas.pxo (one layer per outfit) and .png."""
 from PIL import Image, ImageDraw
 
 import frank_78 as frank
@@ -13,7 +13,7 @@ from font7 import stamp_c
 ROOT = frank.ROOT
 frank.PAL.update(g='4a4855', G='6a6c7c', r='b0383c', W='f5f1e6', Y='0f1430')
 
-# Cabelo no lugar do boné, com a franja a cair para a testa
+# Hair instead of the cap, fringe falling onto the forehead
 HAIR = [
     '........kkkkkkkkkkk',
     '.....kkkoooooooooookkk',
@@ -37,7 +37,7 @@ HAIR = [
 HEAD = HAIR + [r.replace('h', 'o') for r in frank.FRANK[18:24]]
 BASE = HEAD + hero.FACE + hero.CHEST + hero.LAP + hero.SHIN + hero.SHOE
 
-# Letra do desenho -> cor de cada roupa: 1 2 3 camisa, 4 5 cinto, 7 8 a calças
+# Drawing letter -> colour for each outfit: 1 2 3 shirt, 4 5 belt, 7 8 a trousers
 OUTFITS = {
     'A': dict(name='POLO', pal={'1': '5f75b0', '2': '43558f', '3': '2f3c6b', '7': '4f4d66', '8': '3a3848', 'a': '2b2736'}, badge='lanyard'),
     'B': dict(name='BLAZER', pal={'1': '6a6c7c', '2': '4a4855', '3': '34323f', '4': '34323f', '5': '4a4855', '7': '34323f', '8': '262430', 'a': '1b171f'}, badge='lapel'),
@@ -56,7 +56,7 @@ def overlay(rows, marks):
     return [''.join(r) for r in rows]
 
 
-# Arco e auricular por cima da orelha; o microfone desce e aproxima-se da boca
+# Headband and earpiece over the ear; the mic comes down towards the mouth
 HEADSET = {}
 for row, col in zip(range(0, 18), (12, 12, 11, 11, 11, 10, 10, 10, 10, 9, 9, 9, 8, 8, 8, 7, 7, 7)):
     HEADSET[(col, row)] = 'k'
@@ -70,13 +70,13 @@ for row in range(16, 25):
     if 17 <= row <= 19:
         HEADSET[(5, row)] = 'G'
         HEADSET[(6, row)] = 'G'
-for col, row in zip(range(10, 20), (25, 25, 26, 26, 27, 27, 27, 28, 28, 28)):  # o microfone passa por baixo da boca
+for col, row in zip(range(10, 20), (25, 25, 26, 26, 27, 27, 27, 28, 28, 28)):  # the mic passes under the mouth
     HEADSET[(col, row)] = 'k'
 for col in range(19, 23):
     HEADSET[(col, 28)] = 'k'
     HEADSET[(col, 29)] = 'g' if col < 22 else 'k'
 
-# A boca: uma linha direita com um canto a subir, sem encostar ao microfone
+# The mouth: a straight line with one corner up, not touching the mic
 for col in range(17, 25):
     HEADSET[(col, 26)] = 'S'
 for col in (20, 21):
@@ -85,7 +85,7 @@ for col in range(18, 24):
     HEADSET[(col, 26)] = 'A'
 HEADSET[(24, 25)] = 'A'
 
-# Ao peito fica sempre a camisola às riscas: o que muda é o sinal de quem trabalha ali
+# The striped jumper always shows at the chest; what changes is the sign that you work there
 MARKS = {
     'lanyard': {(c, r): 'r' for c, r in zip((19, 20, 20, 21, 21, 22, 22), range(31, 38))} | {
         (c, r): ('k' if c in (20, 25) or r in (38, 43) else 'W') for c in range(20, 26) for r in range(38, 44)},

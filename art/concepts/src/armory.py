@@ -1,12 +1,12 @@
-"""Maqueta da Armory (CAM 06) no estilo aprovado da Great Gallery. Nada aqui toca no jogo.
-Uso: python3 armory.py art/concepts/src art/concepts/teste .
-Forma do jogo: uma só porta, a oeste (linhas 7-9); duas bancadas compridas (linha 5 colunas 18-25, linha 11 colunas 4-11)
-e oito pilares junto à parede sul, que aqui são armaduras. Chão aprovado: lajeado de ardósia aclarado."""
+"""Armory (CAM 06) mock-up in the Great Gallery style. Doesn't touch the game.
+Usage: python3 armory.py art/concepts/src art/concepts/teste .
+Game layout: a single door on the west (rows 7-9); two long benches (row 5 columns 18-25, row 11 columns 4-11)
+and eight pillars along the south wall, which become suits of armour here. Floor: lightened slate flagstones."""
 import sys
 from pathlib import Path
 exec((Path(sys.argv[1])/'room_common.py').read_text())
 
-# Parede de pedra azul-acinzentada do tema aprovado; estandartes e troféus em vez de quadros.
+# Blue-grey stone wall from the base theme; banners and trophies instead of paintings.
 theme(THEMES['armory'][0])
 C.update(steel=hx('8a8f9c'), steel2=hx('c8ccd6'), steel3=hx('5c606c'), steel4=hx('3a3d47'), steelk=hx('22232c'),
          blk=hx('4a4c58'), blk2=hx('6c6f7c'), blk3=hx('33343e'), horse=hx('6a4630'), horse2=hx('3e2618'),
@@ -22,12 +22,12 @@ wall = '#'+'.'*28+'#'
 rows = ['#'*30]*4 + [wall]*3 + ['.'*29+'#']*3 + [wall]*6 + ['#'*30]
 g = grid(rows); L = layers()
 f_flag(L, g)
-runner(L, mitre(L, 0, 7, 17, 3))  # da porta até ao centro, por onde os guardas entram
+runner(L, mitre(L, 0, 7, 17, 3))  # from the door to the centre, where the guards come in
 draw_walls(L, g, 3)
 objs, art = L['Objetos'], L['Quadros']
 
 
-# ---------- parede norte: troféu de escudo e espadas ao centro, estandartes e archotes ----------
+# North wall: shield and swords trophy in the middle, banners and torches.
 def line(im, x0, y0, x1, y1, c, w=1):
     n = max(abs(x1-x0), abs(y1-y0))
     for k in range(n+1):
@@ -35,15 +35,15 @@ def line(im, x0, y0, x1, y1, c, w=1):
         rect(im, x, y, w, w, c)
 
 def trophy(cx, cy):
-    """Escudo redondo com duas lanças e duas espadas cruzadas por trás."""
+    """Round shield with two spears and two swords crossed behind it."""
     for s in (-1, 1):
-        line(art, cx - s*22, cy + 16, cx + s*22, cy - 18, C['wood3'], 2)  # lanças
+        line(art, cx - s*22, cy + 16, cx + s*22, cy - 18, C['wood3'], 2)  # spears
         sprite(art, """
 .k.
 kHk
 kSk
 .k.""", cx + s*22 - 1, cy - 21, STEEL)
-        line(art, cx - s*15, cy + 14, cx + s*15, cy - 15, C['steel2'], 2)  # espadas
+        line(art, cx - s*15, cy + 14, cx + s*15, cy - 15, C['steel2'], 2)  # swords
         line(art, cx - s*15 + 1, cy + 14, cx + s*15 + 1, cy - 15, C['steel3'])
         rect(art, cx - s*15 - 3, cy + 11, 6, 2, C['gold3'])
     for y in range(cy-12, cy+13):
@@ -53,7 +53,7 @@ kSk
                 c = 'steelk' if d > 11.5 else 'steel2' if d > 10 and x+y < cx+cy else 'steel3' if d > 10 else \
                     'red3' if x+y < cx+cy-6 else 'red' if x+y < cx+cy+8 else 'red2'
                 px(art, x, y, C[c])
-    for k in range(8):  # rebites
+    for k in range(8):  # rivets
         a = k * math.pi / 4
         px(art, cx + round(math.cos(a)*10.7), cy + round(math.sin(a)*10.7), C['white'])
     sprite(art, """
@@ -64,12 +64,12 @@ kGgGk
 .kkk.""", cx-2, cy-2, dict(k='gold4', G='gold2', g='gold'))
 
 def banner(cx, y, field, field2, emblem):
-    """Estandarte pendurado numa vara dourada, com cauda de andorinha."""
+    """Swallow-tailed banner hanging from a gold rod."""
     rect(art, cx-12, y, 25, 2, C['gold']); rect(art, cx-12, y, 25, 1, C['gold2'])
     px(art, cx-13, y, C['gold3']); px(art, cx+13, y, C['gold3'])
     for j in range(2, 30):
         for i in range(-9, 10):
-            if j > 24 and abs(i) < (j - 24) * 2: continue  # cauda
+            if j > 24 and abs(i) < (j - 24) * 2: continue  # tail
             edge = abs(i) == 9 or (j > 24 and abs(i) == (j - 24) * 2)
             c = 'gold3' if edge else field2 if i > 5 else field
             px(art, cx+i, y+j, C[c])
@@ -99,8 +99,8 @@ banner(136, 18, 'red', 'red2', cross); banner(344, 18, 'navy', 'velvet', chevron
 for x in (72, 192, 288, 408): torch(x, 24)
 
 
-# ---------- armaduras: oito junto à parede sul, onde o jogo tinha os pilares ----------
-# Metade esquerda de uma armadura de corpo inteiro; a direita é o espelho, com a luz a vir da esquerda.
+# Suits of armour: eight by the south wall, where the game had pillars.
+# Left half of a full suit of armour; the right is the mirror, with light from the left.
 ARMOUR_L = """
 ........kk
 .......kHH
@@ -156,16 +156,16 @@ def armour(x0, y0, pal, extra_=None, side=1):
     rect(objs, cx-10, base-4, 20, 4, C['wood4']); rect(objs, cx-9, base-3, 18, 2, C['wood']); rect(objs, cx-9, base-3, 18, 1, C['wood2'])
     top = base - 4 - len(ARMOUR.split())
     sprite(objs, ARMOUR, cx-10, top, dict(pal, G='gold'))
-    if extra_ == 'tabard':  # sobreveste vermelha com cruz dourada
+    if extra_ == 'tabard':  # red surcoat with a gold cross
         rect(objs, cx-3, top+15, 6, 4, C['red']); rect(objs, cx-3, top+20, 6, 4, C['red'])
         rect(objs, cx-3, top+15, 1, 9, C['red3']); rect(objs, cx+2, top+15, 1, 9, C['red2'])
         rect(objs, cx-1, top+16, 2, 7, C['gold2']); rect(objs, cx-2, top+17, 4, 1, C['gold2'])
-    if extra_ == 'halberd':  # alabarda segura na manopla de fora, lâmina virada para fora
+    if extra_ == 'halberd':  # halberd held in the outer gauntlet, blade facing out
         X = cx + (7 if side > 0 else -8)
         rect(objs, X, top-6, 1, base - 4 - (top-6), C['wood3'])
         g_ = HALBERD if side < 0 else '\n'.join(''.join(SHADE.get(c, c) for c in reversed(r)) for r in HALBERD.split())
         sprite(objs, g_, X - (4 if side < 0 else 2), top-14, STEEL)
-        rect(objs, X-1, top+22, 3, 2, C['steel2' if side < 0 else 'steel3'])  # dedos por cima da haste
+        rect(objs, X-1, top+22, 3, 2, C['steel2' if side < 0 else 'steel3'])  # fingers over the shaft
     if extra_ == 'plume':
         sprite(objs, """
 ...kk...
@@ -177,7 +177,7 @@ kRRRRrRk
 
 
 
-# ---------- bancadas: estante de armas ao fundo, escudos pintados à frente ----------
+# Benches: weapon rack at the back, painted shields in front.
 SPEAR = """
 ..kk..
 .kHSk.
@@ -194,7 +194,7 @@ kHMMSk.
 kHMSk..
 kkkk..."""
 def weapon_rack(x0, y0, w):
-    """Estante baixa, para não tapar os estandartes: lanças e machados a alternar."""
+    """Low rack so it doesn't hide the banners: spears and axes taking turns."""
     X, base, WW = x0*T + 2, (y0+1)*T - 2, w*T - 4
     cast(X + WW//2, base, WW//2, 3)
     def d(im):
@@ -210,7 +210,7 @@ def weapon_rack(x0, y0, w):
     outlined(d)
 
 def shield(cx, base, kind):
-    """Escudo de armas encostado à barra, com o brasão pintado."""
+    """Heraldic shield leaning on the rail, coat of arms painted on."""
     top = base - 18
     def d(im):
         for j in range(18):
@@ -221,7 +221,7 @@ def shield(cx, base, kind):
                 elif kind == 'pale': c = 'white' if (i + 7) // 3 % 2 else 'red'
                 elif kind == 'quarter': c = 'gold2' if (i < 0) != (j < 7) else 'leaf2'
                 elif kind == 'bend': c = 'white' if abs(i + 7 - j) <= 2 else 'navy2'
-                else: c = 'gold2' if j < 5 else 'red2'  # chefe
+                else: c = 'gold2' if j < 5 else 'red2'  # chief
                 if abs(i) == hw: c = 'steel2' if i < 0 else 'steel3'
                 if j == 0: c = 'steel2'
                 px(im, cx+i, top+j, C[c])
@@ -243,26 +243,26 @@ weapon_rack(18, 5, 8)
 shield_rail(4, 11, 8)
 
 
-# ---------- canhão virado à porta, pirâmide de balas, alvo de tiro ----------
+# Cannon facing the door, pyramid of cannonballs, archery target.
 def cannon(x0, y0):
     X, base = x0*T, (y0+1)*T - 2
     cast(X + 16, base, 15, 3)
     def d(im):
         rect(im, X+10, base-10, 18, 6, C['wood']); rect(im, X+10, base-10, 18, 1, C['wood2'])
-        for x in range(X+3, X+28):  # cano de bronze, mais grosso na culatra
+        for x in range(X+3, X+28):  # bronze barrel, thicker at the breech
             hh = 3 + (x - X - 3) * 3 // 25
             for y in range(-hh, hh+1):
                 c = 'bronze4' if y < -hh//2 else 'bronze' if y < hh//2 else 'bronze2'
                 px(im, x, base-15+y, C[c])
-        rect(im, X+2, base-19, 2, 9, C['bronze2']); rect(im, X+2, base-19, 1, 9, C['bronze4'])  # boca
-        rect(im, X+28, base-17, 3, 4, C['bronze2'])  # botão da culatra
+        rect(im, X+2, base-19, 2, 9, C['bronze2']); rect(im, X+2, base-19, 1, 9, C['bronze4'])  # muzzle
+        rect(im, X+28, base-17, 3, 4, C['bronze2'])  # cascabel
         for y in range(-6, 7):
             for x in range(-6, 7):
                 dd = (x*x + y*y) ** .5
                 if dd <= 6.3: px(im, X+14+x, base-6+y, C['wood3'] if dd > 4.8 or x == 0 or y == 0 or x == y or x == -y else C['wood'])
         rect(im, X+13, base-7, 3, 3, C['steel'])
     outlined(d)
-    rect(objs, X+2, base-16, 1, 3, C['black'])  # boca escura
+    rect(objs, X+2, base-16, 1, 3, C['black'])  # dark muzzle
 
 def balls(cx, base):
     cast(cx, base, 9, 2)
@@ -275,7 +275,7 @@ def balls(cx, base):
     outlined(d, 'steelk')
 
 def target(x0, y0):
-    """Alvo de palha num cavalete, com uma seta no centro e outra perdida na madeira."""
+    """Straw target on a stand, one arrow in the bullseye and another stuck in the wood."""
     cx, base = x0*T + 8, y0*T + 15
     cast(cx, base, 10, 3)
     cy = base - 20
@@ -296,8 +296,8 @@ balls(7*T + 8, 6*T - 3)
 target(27, 8)
 
 
-# ---------- ao centro do lado este: cavaleiro a cavalo, com a montada de manto vermelho ----------
-# cabeça de perfil, virada à porta, com a testeira de aço; o pescoço vai coberto pelo manto
+# East side, centre: a knight on horseback, the horse in a red caparison.
+# head in profile, facing the door, steel chanfron; the neck is under the caparison
 HORSE_HEAD = """
 ......kk.kk...............
 .....kHk.kHk..............
@@ -315,7 +315,7 @@ kbbbkkk..krRRRRRRRRRRk....
 .........krRRRRRRRRRRRRk..
 .........krRRRRRRRRRRRRRk.
 .........krRRRRRRRRRRRRRRk"""
-# cavaleiro de perfil, sentado, virado à porta; a perna de cá desce por cima do manto do cavalo
+# knight in profile, seated, facing the door; the near leg hangs over the caparison
 RIDER = """
 .....kkk.......
 ....kRRrk......
@@ -348,11 +348,11 @@ kkkkkk.TTCTTk..
 def knight(cx, base):
     X = cx - 26
     def d(im):
-        for lx, c in ((16, 'horse2'), (44, 'horse2'), (10, 'horse'), (38, 'horse')):  # pernas: as de lá mais escuras
+        for lx, c in ((16, 'horse2'), (44, 'horse2'), (10, 'horse'), (38, 'horse')):  # legs: far ones darker
             rect(im, X+lx, base-12, 5, 6, C[c]); rect(im, X+lx+1, base-6, 4, 4, C[c])
             rect(im, X+lx, base-2, 5, 2, C['black']); rect(im, X+lx, base-12, 1, 6, C['wood2'] if c == 'horse' else C[c])
-        line(im, X+50, base-32, X+55, base-24, C['horse2'], 3); line(im, X+55, base-24, X+53, base-13, C['horse2'], 3)  # cauda
-        for j in range(22):  # manto do cavalo, com pregas e barra dourada
+        line(im, X+50, base-32, X+55, base-24, C['horse2'], 3); line(im, X+55, base-24, X+53, base-13, C['horse2'], 3)  # tail
+        for j in range(22):  # caparison with folds and a gold trim
             for i in range(6, 51):
                 if j < 3 and (i < 6 + (3 - j) * 2 or i > 50 - (3 - j)): continue
                 if j == 21 and i % 4 == 0: continue
@@ -360,15 +360,15 @@ def knight(cx, base):
                 if j >= 18: c = 'gold' if (i // 3) % 2 else 'gold3'
                 px(im, X+i, base-34+j, C[c])
         sprite(im, HORSE_HEAD, X-8, base-49, dict(k='steelk', H='steel2', M='steel', S='steel3', b='horse', R='red', r='red3'))
-        rect(im, X+36, base-41, 3, 8, C['wood']); rect(im, X+36, base-41, 1, 8, C['wood2'])  # arção da sela
+        rect(im, X+36, base-41, 3, 8, C['wood']); rect(im, X+36, base-41, 1, 8, C['wood2'])  # saddle bow
         sprite(im, RIDER, X+22, base-52, dict(STEEL, R='fruit', r='red3', G='gold', T='white', C='red'))
-        line(im, X+30, base-35, X-22, base-62, C['wood2'], 2)  # lança em riste, presa debaixo do braço
+        line(im, X+30, base-35, X-22, base-62, C['wood2'], 2)  # lance couched under the arm
         rect(im, X-25, base-65, 4, 4, C['steel2'])
-        for j in range(5): rect(im, X-16, base-58+j, 7 - j, 1, C['gold2'] if j < 2 else C['red3'])  # flâmula
-        rect(im, X+21, base-41, 3, 3, C['steel2'])  # mão por cima da lança
-        rect(im, X+30, base-30, 2, 4, C['steel3']); rect(im, X+29, base-26, 4, 1, C['steel3'])  # estribo
+        for j in range(5): rect(im, X-16, base-58+j, 7 - j, 1, C['gold2'] if j < 2 else C['red3'])  # pennant
+        rect(im, X+21, base-41, 3, 3, C['steel2'])  # hand over the lance
+        rect(im, X+30, base-30, 2, 4, C['steel3']); rect(im, X+29, base-26, 4, 1, C['steel3'])  # stirrup
     outlined(d)
-    for dx in (14, 44):  # brasões no manto
+    for dx in (14, 44):  # coats of arms on the caparison
         sprite(objs, """
 .g.
 gGg
@@ -378,16 +378,16 @@ dais(21, 11, 4, 2)
 knight(23*T, 13*T - 6)
 for x, pal, ex in ((3, STEEL, 'halberd'), (6, BLACK, None), (9, STEEL, 'plume'), (12, STEEL, 'tabard')):
     armour(x, 14, pal, ex, -1)
-    armour(29 - x, 14, pal, ex, 1)  # simétricas em relação ao centro da sala  # depois do estrado: estão à frente dele
+    armour(29 - x, 14, pal, ex, 1)  # symmetric around the centre of the room, after the platform so they're in front of it
 
-TOPDOWN = True  # lógica top-down: objetos altos só bloqueiam na base e passa-se por trás deles; estrados bloqueiam inteiros
+TOPDOWN = True  # top-down logic: tall objects only block at the base and you can walk behind them; platforms block entirely
 extra = mitre(L, 18, 5, 8, 1) + mitre(L, 4, 11, 8, 1) + [(x, 14) for x in (3, 6, 9, 12, 18, 21, 24, 27)]
 extra += [(4, 5), (5, 5), (7, 5), (27, 8)] + mitre(L, 21, 11, 4, 2)
-pieces = [(13, 10), (17, 6)]  # Sword of Mild Damage e Helmet of Sir Lancelittle, onde estão no jogo
+pieces = [(13, 10), (17, 6)]  # Sword of Mild Damage and Helmet of Sir Lancelittle, where they are in the game
 finish('armory', 'CAM 06 · Armory', L, g, extra, pieces, [(0, 8)])
 
-# ---------- peças roubáveis ----------
-# A espada na pedra, com um penso rápido na lâmina: dano ligeiro.
+# Stealable pieces.
+# The sword in the stone, with a plaster on the blade: mild damage.
 SWORD = """
 ......Gg......
 .....GGgg.....
@@ -409,7 +409,7 @@ SWORD = """
 .aabbbbbbbccc.
 aabbbcbbbbcccd
 abbbbbbbbccddd"""
-# Elmo de Sir Lancelittle: pequenino, numa almofada, com uma pluma maior do que ele.
+# Sir Lancelittle's helmet: tiny, on a cushion, with a plume bigger than it is.
 HELMET = """
 ......RRRr....
 .....RRRrrr...

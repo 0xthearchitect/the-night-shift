@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Gera art/guard_anim_48.pxo: o guarda a 48x48, a 12 fps, com o mesmo esqueleto do cúmplice.
+"""Builds art/guard_anim_48.pxo: the guard at 48x48, 12 fps, on the same skeleton as the partner.
 
-Lado virado à direita; o esquerdo é espelhar. Reescreve o .pxo: não correr depois de retocar à mão.
+Side view faces right; left is mirrored. Overwrites the .pxo, so don't run it after touching it up by hand.
 """
 import math
 import sys
@@ -14,13 +14,13 @@ from thief_anim48 import (ANKLE, ARM_SEG, BANG, BOB, CX, DARK_SHOE, FIST, FOOT, 
                           SHOE_SIDE, SHOULDER, SIZE, SWAY, SWING, blit, body, inside, joint, limb, ramp, shadow, tween)
 
 LAYERS = ('Sombra', 'Braco atras', 'Pernas', 'Corpo', 'Cabeca', 'Lanterna', 'Bracos', 'Efeitos')
-SCX = CX - 2  # de lado a lanterna pesa à direita: centra-se a silhueta
-# As letras do cúmplice mantêm a cor; estas são só do guarda.
+SCX = CX - 2  # side-on the flashlight weighs it to the right, so centre the silhouette
+# The partner's letters keep their colour; these are guard only.
 PAL.update({k: hx(v) for k, v in {
-    'Z': '41548f', 't': '2f4075', '0': '1f2b55', '9': '0f1430',   # boné e gravata
-    '1': 'c3d6f5', '2': '93aee0', '3': '6683c2',                  # camisa
-    '4': '3c4778', '5': '2a3260', '6': '1c2248', '7': '141936',   # calças
-    '8': '6f4a2c'}.items()})                                      # bigode
+    'Z': '41548f', 't': '2f4075', '0': '1f2b55', '9': '0f1430',  # cap and tie
+    '1': 'c3d6f5', '2': '93aee0', '3': '6683c2',  # shirt
+    '4': '3c4778', '5': '2a3260', '6': '1c2248', '7': '141936',  # trousers
+    '8': '6f4a2c'}.items()})  # moustache
 
 HEAD = {
     'down': """
@@ -73,7 +73,7 @@ SkhhhhhhhDDDDDkT
 ..kSszzz888888k..
 ...kSsszzzzsSk...
 ....kkkkkkkkk...."""}
-# Diagonais (três quartos): a virar para baixo-direita e para cima-direita; a esquerda é espelhar.
+# Diagonals (three quarters): turning down-right and up-right; left is mirrored.
 HEAD['ddown'] = """
 ....kkkkkkkk.....
 ..kkZZZZZiittkk..
@@ -140,7 +140,7 @@ kKWWWWKk
 SHIRT, SHIRT_FAR = ramp('1', '2', '3'), ramp('2', '3', '3')
 PANTS, PANTS_FAR = ramp('4', '5', '6'), ramp('5', '6', '7')
 BARE = ramp('z', 's', 'S')
-# Enfeites por cima do tronco, centrados; o `top` é a linha 0. Frente, costas e lado.
+# Details over the torso, centred; `top` is row 0. Front, back and side.
 DECO_DOWN = """
 ......00......
 000...00...000
@@ -173,7 +173,7 @@ DECO_SIDE = """
 ..........
 AA........
 AA........"""
-# O que distingue cada guarda. Estes valores são o Frank; tools/guards48.py troca-os um a um.
+# What makes each guard different. These values are Frank's; tools/guards48.py swaps them one by one.
 FRANK = dict(head=HEAD, eyes=EYES, pal={}, W=[9, 12, 14, 14, 15, 15, 15, 14, 14], WS=[7, 9, 11, 12, 13, 13, 13, 12, 11],
              deco=dict(down=DECO_DOWN, up=DECO_UP, side=DECO_SIDE, ddown=DECO_DDOWN, dup=DECO_DUP), sh=7, hip=3, feet=3, rise=0, lean=0,
              arm=(3.8, 3), leg=(5.2, 3.6), far=(1, 10), free=(-9, 10), stride=1, jump=1, breath=24, shoe=SHOE,
@@ -188,7 +188,7 @@ def blank():
 def arm(im, shoulder, hand, toward, far=False, grip=FIST):
     elbow = joint(shoulder, hand, ARM_SEG, toward)
     paint = SHIRT_FAR if far else SHIRT
-    # manga curta: do cotovelo para baixo é pele
+    # short sleeves: skin from the elbow down
     limb(im, [shoulder, elbow, hand], G['arm'], lambda t, l: BARE(l) if G['bare'] and t > ARM_SEG * .7 else '3' if t > 2 * ARM_SEG - 3 else paint(l))
     blit(im, grip.translate(SKIN), round(hand[0]) - 2, round(hand[1]) - 2, outline=True)
 
@@ -199,7 +199,7 @@ def leg(im, hip, ankle, toward, far=False, width=None):
     n = math.hypot(hip[0] - knee[0], hip[1] - knee[1]) + math.hypot(knee[0] - ankle[0], knee[1] - ankle[1])
     cloth = PANTS_FAR if far else PANTS
 
-    def paint(t, l):  # calções e meia alta deixam o joelho à vista
+    def paint(t, l):  # shorts and long socks leave the knee showing
         if G['shorts'] and t > n * .8:
             return 'c'
         return BARE(l) if G['shorts'] and t > n * .4 else cloth(l)
@@ -214,7 +214,7 @@ def shirt(widths, top, cx):
 
 
 def torso(im, W, top, cx, view, buckle):
-    long = len(W) > 9  # vestido ou casaco comprido: sem cinto, a bainha fecha em baixo
+    long = len(W) > 9  # dress or long coat: no belt, the hem closes at the bottom
     body(im, list(shirt(W, top, cx)), 99 if long else top + 7, buckle=None if long else buckle)
     if long:
         w = W[-1]
@@ -227,7 +227,7 @@ def torso(im, W, top, cx, view, buckle):
 
 def head(view, eyes='fwd', mouth=False):
     rows = G['head'][view].split()
-    extra = len(G['head']['down'].split()) - 16  # chapéus e penteados crescem para cima
+    extra = len(G['head']['down'].split()) - 16  # hats and hairdos grow upwards
     ox = (len(rows[0]) - (16 if view in ('down', 'up') else 17)) // 2
     im = Image.new('RGBA', (max(map(len, rows)), max(len(rows), 16)))
     blit(im, G['head'][view], 0, 0)
@@ -238,7 +238,7 @@ def head(view, eyes='fwd', mouth=False):
                 blit(im, row, col + ox, extra + 9 + j - (len(eye) - 2))
         if mouth:
             blit(im, "aaaa aaaa", 6 + ox, extra + 13)
-    elif view == 'ddown':  # o olho de cá inteiro; o de lá, já de perfil, só com duas colunas
+    elif view == 'ddown':  # the near eye whole; the far one, already in profile, only two columns
         for col, cut in ((6, 3), (11, 2)):
             for j, row in enumerate(eye):
                 blit(im, row[:cut], col + ox, extra + 9 + j - (len(eye) - 2))
@@ -257,9 +257,9 @@ SIDE = dict(y=0, hy=0, near=(9, 7), far=(1, 10), nf=(1, 0, 'flat'), ff=(-1, 0, '
 
 
 def carry(im, hand, mirror=False, up=False):
-    """Objeto na mão livre, na mesma camada do braço que o segura: se o braço passa por trás do corpo, o objeto também."""
+    """Object in the free hand, on the same layer as the arm holding it: if the arm goes behind the body, so does the object."""
     if G['prop']:
-        grid, dx, dy = G['raised'] if up and G['raised'] else G['prop']  # o que pende da mão, com ela no ar, aponta para cima
+        grid, dx, dy = G['raised'] if up and G['raised'] else G['prop']  # whatever hangs from the hand points up when the hand is raised
         if mirror:
             rows = grid.split()
             dx = -(dx + len(rows[0]) - 1)
@@ -268,7 +268,7 @@ def carry(im, hand, mirror=False, up=False):
 
 
 def sealed(L):
-    """Fecha o contorno onde um desenho acaba sem ele. Só escreve no vazio, por isso a camada de baixo serve."""
+    """Closes the outline where a drawing ends without one. Only writes into empty pixels, so the layer below is safe."""
     if not G['seal']:
         return L
     solid = Image.new('RGBA', (SIZE, SIZE))
@@ -289,7 +289,7 @@ def front(view, p):
     L = blank()
     jump = round(p['jump'] * G['jump'])
     y = round(p['y'] - p['jump'] * G['jump'])
-    up = y - G['rise']  # as pernas compridas levantam tudo o resto
+    up = y - G['rise']  # long legs push everything else up
     out = G['sh'] - 7
     shadow(L['Sombra'], max(6, 12 + out - jump))
     for f, side in ((p['lf'], -1), (p['rf'], 1)):
@@ -303,19 +303,19 @@ def front(view, p):
     im, ox, extra = head(view, p['eyes'], p['mouth'])
     L['Cabeca'].alpha_composite(im, (CX - 8 - ox + round(p['hd']), 8 - extra + up + round(p['hy'])))
     grip = PALM if p['grip'] == 'palm' and not G['prop'] else FIST
-    # virado de costas, a mão que estava à direita do ecrã passa para a esquerda
+    # turned around, the hand on the right of the screen moves to the left
     swap = view == 'up' and G['up_swap']
     s = -1 if swap else 1
     sh_free, sh_torch = (CX - s * G['sh'], SHOULDER + up), (CX + s * G['sh'], SHOULDER + up)
     free = (CX + s * (round(p['free'][0]) - out), SHOULDER + up + round(p['free'][1]))
     torch = (CX + s * (round(p['torch'][0]) + out), SHOULDER + up + round(p['torch'][1]))
-    hold = L['Braco atras'] if p['behind'] else L['Bracos']  # levou a mão à frente da cara: de costas não se vê
+    hold = L['Braco atras'] if p['behind'] else L['Bracos']  # hand raised in front of the face, can't be seen from behind
     carry(hold, free, swap, p['free'][1] < 4)
     arm(hold, sh_free, free, (-s, .2), grip=grip)
     if view == 'down':
         blit(L['Lanterna'], TORCH_FRONT, torch[0] - 3, torch[1] + 1)
         arm(L['Bracos'], sh_torch, torch, (s, .2))
-    else:  # de costas a lanterna vai à frente dele: só se vê o braço
+    else:  # from behind the flashlight is in front of them, only the arm shows
         arm(L['Bracos' if G['up_sym'] else 'Braco atras'], sh_torch, torch, (s, .2))
     if p['bang']:
         blit(L['Efeitos'], BANG, CX + s * (10 + out) - (3 if swap else 0), max(0, 2 + up))
@@ -339,7 +339,7 @@ def side(p):
         g = SHOE_SIDE[f[2]].translate(G['shoe'])
         blit(L['Pernas'], g.translate(DARK_SHOE) if far_leg else g, ax - 3, ay)
     top = 22 + up
-    if G['pelvis'] and len(G['WS']) == 9:  # a anca desce da cintura até à grossura da perna, sem degrau
+    if G['pelvis'] and len(G['WS']) == 9:  # the hip slopes down from the waist to the leg's width, no step
         a, b = G['WS'][-1] - 1, round((G['leg_side'] or G['leg'])[0]) + 1
         rows = [max(b, a - (a - b) * j // 2) for j in range(3)]
         tone = ramp('4', '5', '6')
@@ -356,7 +356,7 @@ def side(p):
 
 
 def diag(view, p):
-    """Três quartos, virado para a direita: 'ddown' de frente, 'dup' de costas. Usa os parâmetros de FRONT."""
+    """Three quarters, facing right: 'ddown' from the front, 'dup' from behind. Uses the FRONT parameters."""
     L = blank()
     back = view == 'dup'
     jump = round(p['jump'] * G['jump'])
@@ -365,7 +365,7 @@ def diag(view, p):
     out = G['sh'] - 7
     cx = CX - 1
     shadow(L['Sombra'], max(6, 12 + out - jump), cx)
-    for f, side_, far_leg in ((p['lf'], -1, False), (p['rf'], 1, True)):  # o pé da direita é o de lá
+    for f, side_, far_leg in ((p['lf'], -1, False), (p['rf'], 1, True)):  # the right foot is the far one
         ax, ay = round(cx + f[0] + side_ * (G['feet'] - 3)), round(ANKLE + f[1] - jump - (1 if far_leg else 0))
         leg(L['Pernas'], (cx + side_ * G['hip'], HIP + up), (ax, ay), None, far_leg)
         shoe = (SHOE_FRONT if back else SHOE_DIAG).translate(G['shoe'])
@@ -378,16 +378,16 @@ def diag(view, p):
     im, ox, extra = head(view, p['eyes'], p['mouth'])
     L['Cabeca'].alpha_composite(im, (cx - 8 - ox + round(p['hd']), 8 - extra + up + round(p['hy'])))
     grip = PALM if p['grip'] == 'palm' and not G['prop'] else FIST
-    # de costas, a mão da lanterna (a esquerda dele) fica do lado de lá, à esquerda do ecrã, como na vista de costas
+    # from behind, the flashlight hand (their left) is on the far side, screen left, like the back view
     k = -1 if back else 1
     sh_free, sh_torch = (cx - k * (G['sh'] - 1), SHOULDER + up), (cx + k * (G['sh'] - 2), SHOULDER + up)
     free = (cx + k * (round(p['free'][0]) - out + 1), SHOULDER + up + round(p['free'][1]))
     torch = (cx + k * (round(p['torch'][0]) + out + (-2 if back else 4)), SHOULDER + up + round(p['torch'][1]))
-    # de costas, a mão que vai à cara (beber, colar, lupa) passa por trás da cabeça; a do alerta, aberta para fora, vê-se
+    # from behind, a hand going to the face (drinking, necklace, magnifier) goes behind the head; the alert one, open and out, shows
     hold = L['Braco atras'] if back and p['free'][0] > -6 else L['Bracos']
     carry(hold, free, back, p['free'][1] < 4)
     arm(hold, sh_free, free, (-k, .2), grip=grip)
-    if not back:  # braço esticado para baixo-direita, como de lado; de costas a lanterna vai à frente e só se vê o braço
+    if not back:  # arm stretched down-right like side-on; from behind the flashlight is in front and only the arm shows
         blit(L['Lanterna'], TORCH_DIAG, torch[0] - 2, torch[1] - 2)
     arm(L['Bracos'], sh_torch, torch, (k, .2))
     if p['bang']:
@@ -428,7 +428,7 @@ def alert_diag(view):
     return [diag(view, p) for p in tween({**FRONT, 'free': G['free']}, keys)]
 
 
-# ---------- andar: a mão da lanterna não baloiça, só acompanha o corpo ----------
+# Walking: the flashlight hand doesn't swing, it just moves with the body.
 def walk_side():
     n = G['stride']
     step = lambda q: (q[0] * n, q[1], q[2])
@@ -447,7 +447,7 @@ def walk_front(view):
     return out
 
 
-# ---------- parado: respira e pisca, cada um com o seu tique; a varredura da lanterna é o jogo que a faz ----------
+# Idle: breathes and blinks, each with their own habit; the flashlight sweep is done by the game.
 def breathing(f):
     P = G['breath']
     return int(f % P >= P // 2), -1 if f % P == P // 2 else 0
@@ -474,7 +474,7 @@ def idle_side():
     return out
 
 
-# ---------- apanhou alguém: salta, "!", lanterna em frente e mão a mandar parar ----------
+# Caught someone: jumps, "!", flashlight forward and a hand saying stop.
 def alert_front(view):
     keys = [(1, dict(y=1)),
             (1, dict(y=-1, jump=2, hy=1, bang=True, eyes='wide', mouth=True, grip='palm', free=(-12, -2), torch=(11, 4))),
@@ -506,7 +506,7 @@ def all_anims():
             ('alert_down', alert_front('down')), ('alert_up', alert_front('up')), ('alert_side', alert_side())] + (
         [('idle_ddown', idle_diag('ddown')), ('idle_dup', idle_diag('dup')), ('walk_ddown', walk_diag('ddown')),
          ('walk_dup', walk_diag('dup')), ('alert_ddown', alert_diag('ddown')), ('alert_dup', alert_diag('dup'))]
-        if 'ddown' in G['head'] else [])  # só quem já tem as cabeças diagonais desenhadas
+        if 'ddown' in G['head'] else [])  # only guards who already have diagonal heads drawn
 
 
 def write_guard(path):
@@ -518,9 +518,9 @@ def write_guard(path):
         at += len(fr)
     flat = write_pxo(path, frames, tags, FPS)
     edge = [(x, y) for x in range(SIZE) for y in (0, SIZE - 1)] + [(x, y) for y in range(SIZE) for x in (0, SIZE - 1)]
-    for i, im in enumerate(flat, 1):  # na borda só pode haver contorno ou sombra; outra cor seria desenho cortado
+    for i, im in enumerate(flat, 1):  # the edge can only hold outline or shadow; any other colour would be a cut-off drawing
         cut = [q for q in edge if im.getpixel(q)[3] == 255 and im.getpixel(q) != PAL['k']]
-        assert not cut, f'{path.stem}: frame {i} cortado pelo quadro: {cut}'
+        assert not cut, f'{path.stem}: frame {i} cut off by the frame: {cut}'
     return anims, flat
 
 
@@ -528,7 +528,7 @@ if __name__ == '__main__':
     anims, flat = write_guard(REPO / 'art/guard_anim_48.pxo')
     frames = [f for _, fr in anims for f in fr]
     print(len(frames), 'frames:', ', '.join(f'{n} {len(f)}' for n, f in anims))
-    if len(sys.argv) > 1:  # folhas e GIF de revisão, fora do repositório
+    if len(sys.argv) > 1:  # review sheets and GIF, outside the repo
         out = Path(sys.argv[1])
         sheet = Image.new('RGBA', (SIZE * 24, SIZE * len(anims)), (128, 138, 128, 255))
         i = 0

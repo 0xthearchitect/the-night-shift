@@ -1,4 +1,4 @@
-# Sons dos mini-jogos (teste): python3 tools/minigame_sounds.py -> audio/mg_*.wav
+# Mini-game sounds: python3 tools/minigame_sounds.py -> audio/mg_*.wav
 import math, random, struct, wave
 
 RATE = 22050
@@ -28,7 +28,7 @@ def noise():
 lp = 0.0
 
 
-def low(x, k):  # filtro passa-baixo simples
+def low(x, k):  # simple low-pass filter
     global lp
     lp += (x - lp) * k
     return lp
@@ -47,7 +47,7 @@ save('key', make(0.05, lambda t: 0.4 * math.sin(t * 2 * math.pi * 900) * env(t, 
 save('ok', make(0.35, lambda t: 0.4 * math.sin(t * 2 * math.pi * (880 if t < 0.12 else 1320)) * env(t % 0.12 if t < 0.24 else t - 0.12, 0.003, 0.08)))
 
 
-def vault(t):  # três trincos a correr e depois a porta pesada a abrir, a ranger
+def vault(t):  # three bolts sliding, then the heavy door creaking open
     bolts = sum(0.6 * random.uniform(-1, 1) * env(t - k, 0, 0.012) + 0.4 * math.sin((t - k) * 2 * math.pi * 900) * env(t - k, 0, 0.03)
                 for k in (0.0, 0.12, 0.24) if t >= k)
     creak = 0.35 * math.sin(t * 2 * math.pi * (180 + 40 * math.sin(t * 23))) * env(t - 0.6, 0.15, 0.5) if t > 0.6 else 0
@@ -57,7 +57,7 @@ def vault(t):  # três trincos a correr e depois a porta pesada a abrir, a range
 save('vault', make(1.6, vault))
 
 
-def locker(t):  # o vigia verdadeiro aos pontapés dentro do cacifo de metal: duas pancadas surdas e a chapa a vibrar
+def locker(t):  # the real night watch kicking inside the metal locker: two dull thumps and the sheet metal ringing
     out = 0.0
     for k, amp in ((0.0, 1.0), (0.2, 0.75)):
         if t >= k:

@@ -1,5 +1,5 @@
-# Efeitos do jogo: python3 tools/game_sounds.py [pasta] -> <pasta>/sfx_*.wav (por omissão audio/)
-# Sintetizados como os dos mini-jogos (tools/minigame_sounds.py); os toques musicais estão em tools/music.py.
+# Game sound effects: python3 tools/game_sounds.py [folder] -> <folder>/sfx_*.wav (audio/ by default)
+# Synthesised like the mini-game ones (tools/minigame_sounds.py); the musical stings are in tools/music.py.
 import math, os, random, struct, sys, wave
 
 RATE = 22050
@@ -8,7 +8,7 @@ random.seed(11)
 
 
 def save(name, samples):
-    k = min(1, 0.9 / max(map(abs, samples)))  # nunca satura: o que passa dos 90% desce todo por igual
+    k = min(1, 0.9 / max(map(abs, samples)))  # never clips: anything over 90% scales everything down evenly
     samples = [v * k for v in samples]
     with wave.open(f'{OUT}/sfx_{name}.wav', 'w') as w:
         w.setnchannels(1)
@@ -29,7 +29,7 @@ def noise():
     return random.uniform(-1, 1)
 
 
-class Low:  # passa-baixo de um polo; band = low(k1) - low(k2)
+class Low:  # one-pole low-pass; band = low(k1) - low(k2)
     def __init__(self, k):
         self.k, self.y = k, 0.0
 
@@ -38,7 +38,7 @@ class Low:  # passa-baixo de um polo; band = low(k1) - low(k2)
         return self.y
 
 
-def radio():  # o walkie-talkie: estalido, chiado de rádio, estalido
+def radio():  # the walkie-talkie: click, radio hiss, click
     a, b = Low(0.5), Low(0.08)
 
     def f(t):
@@ -49,7 +49,7 @@ def radio():  # o walkie-talkie: estalido, chiado de rádio, estalido
     return make(0.4, f)
 
 
-def alarm():  # peça descoberta: sirene de dois tons, abafada como se viesse de outra sala
+def alarm():  # piece found: two-tone siren, muffled as if from another room
     lp = Low(0.25)
 
     def f(t):
@@ -59,7 +59,7 @@ def alarm():  # peça descoberta: sirene de dois tons, abafada como se viesse de
     return make(1.4, f)
 
 
-def step(seed):  # passo de sapato no chão do museu
+def step(seed):  # a shoe step on the museum floor
     random.seed(seed)
     lp = Low(0.15)
     pitch = random.uniform(85, 110)
@@ -67,25 +67,25 @@ def step(seed):  # passo de sapato no chão do museu
                 + 0.5 * lp(noise()) * env(t, 0.001, 0.02) + 0.15 * noise() * env(t, 0, 0.004))
 
 
-def sneak(seed):  # o cúmplice, de ténis: mais curto, mais abafado, mais baixo
+def sneak(seed):  # your partner in sneakers: shorter, more muffled, quieter
     random.seed(seed + 50)
     lp = Low(0.08)
     pitch = random.uniform(140, 170)
     return make(0.09, lambda t: 0.35 * math.sin(t * 2 * math.pi * pitch) * env(t, 0.004, 0.015) + 0.3 * lp(noise()) * env(t, 0.003, 0.02))
 
 
-def cam():  # trocar de câmara: um "chhh" curto de neve, sem pancada (com estalido forte soava a tiro)
+def cam():  # switching camera: a short "shhh" of static, no thump (with a hard click it sounded like a gunshot)
     a, b = Low(0.5), Low(0.15)
 
     def f(t):
         n = noise()
         hiss = (a(n) - b(n)) * min(1, t / 0.015) * math.exp(-max(0, t - 0.03) / 0.05)
-        tick = 0.12 * math.sin(t * 2 * math.pi * 900) * env(t, 0.001, 0.006)  # o comutador, ao de leve
+        tick = 0.12 * math.sin(t * 2 * math.pi * 900) * env(t, 0.001, 0.006)  # the switch, very lightly
         return 0.5 * hiss + tick
     return make(0.2, f)
 
 
-def blip():  # a voz dos guardas: uma sílaba curta; o tom muda no Godot (pitch_scale) para cada um
+def blip():  # the guards' voice: one short syllable; Godot changes the pitch (pitch_scale) per guard
     lp = Low(0.3)
 
     def f(t):
@@ -94,17 +94,17 @@ def blip():  # a voz dos guardas: uma sílaba curta; o tom muda no Godot (pitch_
     return make(0.06, f)
 
 
-def creak(secs, f0, f1, wobble):  # madeira ou mola a ranger: serra rápida com o tom a tremer
+def creak(secs, f0, f1, wobble):  # creaking wood or spring: a fast saw wave with a wobbly pitch
     lp, ph = Low(0.35), [0.0]
 
     def f(t):
         ph[0] += (f0 + (f1 - f0) * t / secs + 25 * math.sin(t * wobble)) / RATE
-        pulse = 1 if (ph[0] % 1) < 0.12 else 0  # impulsos = o "estalar" da madeira
+        pulse = 1 if (ph[0] % 1) < 0.12 else 0  # pulses = the wood cracking
         return 0.7 * lp(pulse - 0.12) * min(1, t / 0.02) * min(1, (secs - t) / 0.08)
     return make(secs, f)
 
 
-def door(opening):  # porta da sala de segurança: trinco + dobradiça; a fechar, a pancada
+def door(opening):  # security room door: latch + hinge; closing, the thud
     lp = Low(0.12)
     hinge = creak(0.5, 240, 170, 23) if opening else []
     latch = make(0.05, lambda t: 0.8 * noise() * env(t, 0, 0.004) + 0.4 * math.sin(t * 2 * math.pi * 1900) * env(t, 0, 0.01))
@@ -114,17 +114,17 @@ def door(opening):  # porta da sala de segurança: trinco + dobradiça; a fechar
     return [a + (latch[i - 300] if 300 <= i < 300 + len(latch) else 0) for i, a in enumerate(thud)]
 
 
-def click():  # botão das respostas e dos menus
+def click():  # answer and menu button
     return make(0.04, lambda t: 0.5 * noise() * env(t, 0, 0.0015) + 0.4 * math.sin(t * 2 * math.pi * 1400) * env(t, 0, 0.008))
 
 
-def heartbeat():  # suspeita alta: tum-tum; o Godot repete-o mais depressa à medida que sobe
+def heartbeat():  # high suspicion: ba-dum; Godot plays it faster as it rises
     def beat(t):
         return math.sin(t * 2 * math.pi * (55 - 20 * t)) * env(t, 0.004, 0.06) if t >= 0 else 0
     return make(0.6, lambda t: 0.9 * beat(t) + 0.6 * beat(t - 0.18))
 
 
-def steal():  # peça simples para o saco: pano a roçar e o tilintar do que vai lá dentro
+def steal():  # plain piece into the bag: cloth rustling and a clink from inside
     a, b = Low(0.4), Low(0.05)
 
     def f(t):
@@ -134,7 +134,7 @@ def steal():  # peça simples para o saco: pano a roçar e o tilintar do que vai
     return make(0.4, f)
 
 
-def reinforce():  # reforço: a campainha da entrada principal e a porta pesada
+def reinforce():  # reinforcements: the main entrance buzzer and the heavy door
     lp = Low(0.1)
 
     def f(t):
@@ -144,18 +144,18 @@ def reinforce():  # reforço: a campainha da entrada principal e a porta pesada
     return make(1.1, f)
 
 
-def room():  # zumbido da sala de segurança, em loop de 4 s: ventoinha, rede elétrica e o relógio da parede
+def room():  # security room hum, 4 s loop: fan, mains and the wall clock
     lp, lp2 = Low(0.02), Low(0.3)
 
     def f(t):
-        hum = 0.06 * math.sin(t * 2 * math.pi * 50) + 0.03 * math.sin(t * 2 * math.pi * 100)  # ciclos inteiros em 4 s
+        hum = 0.06 * math.sin(t * 2 * math.pi * 50) + 0.03 * math.sin(t * 2 * math.pi * 100)  # whole cycles in 4 s
         fan = 0.25 * lp(noise()) * (1 + 0.2 * math.sin(t * 2 * math.pi * 3))
         tick = sum(0.35 * lp2(noise()) * env(t - s, 0, 0.004) for s in (0, 1, 2, 3) if 0 <= t - s < 0.03)
         return hum + fan + tick
     return make(4.0, f)
 
 
-def power(down):  # falha de luz: o relé dispara e o zumbido morre; ao voltar, o relé e as lâmpadas a pestanejar
+def power(down):  # blackout: the relay trips and the hum dies; coming back, the relay and the lights flickering
     def f(t):
         relay = 0.8 * noise() * env(t, 0, 0.006)
         if down:
@@ -166,7 +166,7 @@ def power(down):  # falha de luz: o relé dispara e o zumbido morre; ao voltar, 
     return make(1.1, f)
 
 
-def static_loop():  # câmara avariada: neve contínua, baixa, com estalidos; loop de 2 s
+def static_loop():  # broken camera: steady low static with crackles; 2 s loop
     a, b = Low(0.7), Low(0.1)
 
     def f(t):

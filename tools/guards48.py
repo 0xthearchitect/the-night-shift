@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Gera art/guards/<nome>.pxo: um guarda diferente por nome, com o esqueleto de guard_anim48.py.
+"""Builds art/guards/<name>.pxo: a different guard per name, on the guard_anim48.py skeleton.
 
-A cor do uniforme diz a função (azul equilibrado, amarelo corredor, roxo detalhista, verde porteiro;
-o laranja é só do ladrão);
-a silhueta, a cara, o objeto e o tique diz quem é. Reescreve os .pxo: não correr depois de retocar à mão.
+The uniform colour says the role (blue balanced, yellow runner, purple inspector, green doorman;
+orange is only for the thief); the silhouette, face, prop and habit say who it is.
+Overwrites the .pxo files, so don't run it after touching them up by hand.
 
-Depois: for f in art/guards/*.pxo; do python3 tools/pxo_sheet.py $f art/gallery_test/guards/$(basename $f .pxo).png; done
+Then: for f in art/guards/*.pxo; do python3 tools/pxo_sheet.py $f art/gallery_test/guards/$(basename $f .pxo).png; done
 """
 import sys
 from pathlib import Path
@@ -17,7 +17,7 @@ from characters import REPO, hx
 from thief_anim48 import PAL, SIZE
 
 BASE_PAL = dict(PAL)
-NATURAL_SHOE = str.maketrans('', '')  # os ténis ficam com as cores do desenho
+NATURAL_SHOE = str.maketrans('', '')  # sneakers keep the drawing's colours
 BLUE, PURPLE, GREEN, YELLOW = ('c3d6f5', '93aee0', '6683c2'), ('b79be0', '8d6fc2', '654a9a'), ('4fa58c', '2f7f6b', '1f5c50'), ('fff07a', 'f0cc2e', 'c0961a')
 SKINS = dict(pale=('f7dfca', 'ecc6aa', 'c9a083', 'a87d62'), tan=('e8bb90', 'd19e72', 'aa7a54', '875b3c'),
              olive=('dcae82', 'c29060', 'a06f48', '7f5435'), brown=('c98a5e', 'a86d45', '86502f', '673a20'),
@@ -89,7 +89,7 @@ HHAA
 ROSTER = {
     'frank': {},
 
-    # Equilibrada. O café nunca sai da mão: bebe enquanto faz a ronda.
+    # Balanced. Coffee never leaves her hand, she drinks while doing the round.
     'marge': dict(
         pal=colors(BLUE, Z='d0663a', t='a84a2b', **{'0': '7d3420', '9': '2a3260'}, p='eda08a', u='b0383c'),
         W=[9, 13, 15, 16, 16, 16, 15, 14, 14], WS=[7, 10, 12, 13, 14, 14, 14, 13, 12], sh=8, hip=3, hips=7, feet=3,
@@ -152,7 +152,7 @@ kZtZZZ0tkszpzzzzzzk
 ..kkkkkkkSszzzzSk..
 .........kkkkkkk...""")),
 
-    # Equilibrado. A um mês da reforma: curvado, de bengala, e boceja.
+    # Balanced. A month from retirement: stooped, with a cane, yawning.
     'walt': dict(
         pal=colors(('b8c6da', '8e9fbc', '66779a'), 'pale', Z='5d6a8c', t='47526f', **{'0': '353e57', '9': '20263a', '8': 'eeeae0'},
                    y='a58f52', i='c9b878', Y='7f6d3d', h='eeeae0', q='b7b2a4', j='5b4a3c', J='453828', W='2f2519', K='2f2519'),
@@ -210,7 +210,7 @@ kSTSszzzzzzzsssk.
 ...kSszqq8888qk..
 ....kkkkkkkkkk...""")),
 
-    # Equilibrada. Os colares de pérolas por cima do uniforme, sempre impecável.
+    # Balanced. Pearl necklaces over the uniform, always spotless.
     'pearl': dict(
         pal=colors(('7f96c9', '5d76ad', '415a8c'), 'dark', Z='3b3440', t='2a2530', **{'0': '1c1922', '9': '1f2b55', 'M': 'f5f1e6', 'm': 'bfbab0'},
                    h='1c1922', a='7a2f3f', u='b5475a'),
@@ -286,7 +286,7 @@ kZZZZtt0000kszzzzzk
 ...kkkkkkkSszzzSk..
 .........kkkkkkk...""")),
 
-    # Corredor. Comprido e magro, de calções e ténis, boné ao contrário e apito ao pescoço. Não consegue estar quieto.
+    # Runner. Tall and skinny, shorts and sneakers, cap on backwards and a whistle round his neck. Can't stand still.
     'gus': dict(
         pal=colors(YELLOW, 'brown', Z='f0cc2e', t='c0961a', **{'0': '86600f', '9': 'f5f1e6', '4': '3c4778', '5': '2a3260', '6': '1c2248', '7': '141936'},
                    h='221a1a', D='120e10', y='f5f1e6', Y='c9c0aa', i='ffffff', v='c5cbd6'),
@@ -365,7 +365,7 @@ kk000khhhhhhhhhk.
 ....kSsszzzzsSk..
 .....kkkkkkkkk...""")),
 
-    # Corredor. O novato: farda dois números acima, boné a cair nos olhos, sardas e prancheta com as regras.
+    # Runner. The rookie: uniform two sizes too big, cap falling over his eyes, freckles and a clipboard with the rules.
     'rookie': dict(
         pal=colors(YELLOW, 'pale', Z='f0cc2e', t='c0961a', **{'0': '86600f', '9': '6d3210', '8': 'c98f6a'}, h='e0b94f', D='b8922f'),
         W=[9, 12, 14, 14, 14, 14, 14, 14, 14], WS=[7, 9, 11, 11, 12, 12, 12, 11, 11], rise=-2, leg=(5.6, 5), arm=(4.2, 3.8), jump=1.2, breath=12,
@@ -424,7 +424,7 @@ k9999999999999999k
 ...kSsszzzzzzSk....
 ....kkkkkkkkkkk....""")),
 
-    # Detalhista. Rigorosa: carrapito, óculos de gatinho, vestido abotoado até ao queixo e lupa para as peças.
+    # Inspector. Strict: bun, cat-eye glasses, dress buttoned up to the chin and a magnifying glass for the pieces.
     'dolores': dict(
         pal=colors(PURPLE, 'pale', Z='c9c8d6', t='9e9db0', **{'0': '75748a'}, G='3a2a5e', u='8f3050',
                    j='3a2a5e', J='2a1f48', W='1a1430', K='1a1430', h='75748a'),
@@ -519,7 +519,7 @@ GGGGGGGzsGGGGGGG
 ...kSsszzzzsSk...
 ....kkkkkkkkk....""")),
 
-    # Detalhista. Trocou o dia pela noite: casaco comprido, óculos enormes de coruja, termo; adormece de pé e acorda de repente.
+    # Inspector. Swapped day for night: long coat, huge owl glasses, a flask; falls asleep standing and wakes with a start.
     'night_owl': dict(
         pal=colors(('8f7ab8', '6b5696', '4a3a70'), 'tan', Z='2e2838', t='221d2b', **{'0': '181420', '9': '181420'}, G='e8c25a', D='a8714f'),
         eyes={**rig.EYES, 'fwd': 'BeB BeB', 'left': 'eBB eBB', 'right': 'BBe BBe', 'shut': 'BBB kkk', 'wide': 'wew wew'},
@@ -624,7 +624,7 @@ kZZZZZZtttt00000k
 ..kSSszzzzzzSk...
 ...kkkkkkkkkk....""")),
 
-    # Porteiro. Armário à porta: enorme, de boné alto e óculos escuros mesmo de noite. Não salta, abana a cabeça.
+    # Doorman. A wardrobe at the door: huge, tall cap and sunglasses even at night. Doesn't jump, shakes his head.
     'big_tony': dict(
         pal=colors(GREEN, 'olive', Z='2a2c3a', t='1d1e2a', **{'0': '14141e', '9': '0b0b12', '4': '4a4b5e', '5': '33344a', '6': '23243a', '7': '181928', '8': '1f1a1a'}, q='3a3030', v='7f8ba0', h='262022', D='17131a', L='0d0d14'),
         W=[12, 16, 18, 19, 19, 18, 17, 16, 16], WS=[9, 12, 14, 15, 15, 15, 14, 13, 12], sh=9, hip=4, hips=8, feet=5, rise=2, arm=(5, 4), leg=(6.6, 5), leg_side=(8, 5.6),
@@ -712,8 +712,8 @@ kShhhhhhDDDDDDDDTk
 .....kkkkkkkkkkkkkk..""")),
 }
 
-# Diagonais (três quartos), com a mesma lógica das do Frank: a cara desliza para a direita, o olho de lá fica com duas colunas
-# e o nariz vai para a borda; de costas aparece só a ponta da cara do lado para onde olha.
+# Diagonals (three quarters), same logic as Frank's: the face slides right, the far eye gets two columns
+# and the nose goes to the edge; from behind you only see the tip of the face on the side they're looking.
 DIAG = dict(
     walt=dict(ddown="""
 ....kkkkkkkk.....
@@ -987,7 +987,7 @@ kZtZZZttZtt00t000Sk
 for _n, _h in DIAG.items():
     ROSTER[_n]['head'] = {**ROSTER[_n]['head'], **_h}
 for _spec in ROSTER.values():
-    if _spec.get('deco', {}).get('dup', 0) is None:  # de costas o tronco em três quartos é igual ao de costas
+    if _spec.get('deco', {}).get('dup', 0) is None:  # from behind the three-quarter torso is the same as the back view
         _spec['deco']['dup'] = _spec['deco']['up']
 
 NAVY_TRIM = {v: getattr(rig, f'DECO_{v.upper()}').replace('0', 'n') for v in ('down', 'up', 'side', 'ddown', 'dup')}
@@ -1026,7 +1026,7 @@ def build(outdir):
 
 
 def review(made, out):
-    """Imagens de revisão: fila com as três vistas de cada um, e GIF do tique."""
+    """Review images: a row with each guard's three views, and a GIF of their habit."""
     Z = 3
     names = list(made)
     bg, text = (128, 138, 128, 255), (20, 20, 28, 255)

@@ -1,12 +1,12 @@
-"""Maqueta da Sculpture (CAM 05) no estilo aprovado da Great Gallery. Nada aqui toca no jogo.
-Uso: python3 sculpture.py art/concepts/src art/concepts/teste .
-Forma do jogo: portas a oeste e a este (linhas 7-9) e a sul (colunas 14-16); oito estrados 2x2.
-Chão aprovado para a ala clara: mármore claro com meandro junto às paredes."""
+"""Sculpture (CAM 05) mock-up in the Great Gallery style. Doesn't touch the game.
+Usage: python3 sculpture.py art/concepts/src art/concepts/teste .
+Game layout: doors on the west and east (rows 7-9) and south (columns 14-16); eight 2x2 platforms.
+Floor for the light wing: pale marble with a meander along the walls."""
 import sys
 from pathlib import Path
 exec((Path(sys.argv[1])/'room_common.py').read_text())
 
-# Parede vermelho-pompeiano para o mármore saltar; sem passadeira, uma rosácea embutida ao centro.
+# Pompeian red wall so the marble pops; no carpet, an inlaid rosette in the middle.
 theme(dict(paper='7e3328', paper2='8a3a2e', paper3='5e241c'))
 
 wall = '#'+'.'*28+'#'
@@ -19,12 +19,12 @@ objs, art = L['Objetos'], L['Quadros']
 M, B = ns['MARBLE'], ns['BRONZE']
 
 
-# ---------- parede norte: friso em relevo ao centro e dois nichos com bustos ----------
+# North wall: relief frieze in the middle and two niches with busts.
 def frieze(x, y, w, h):
-    """Friso de mármore com uma procissão em relevo, ao jeito dos templos gregos."""
+    """Marble frieze with a procession in relief, like on Greek temples."""
     rect(art, x-1, y-1, w+2, h+2, C['marble3']); rect(art, x, y, w, h, C['marble'])
     rect(art, x, y, w, 1, C['white']); rect(art, x, y+h-2, w, 2, C['marble2'])
-    for k in range(0, w - 10, 13):  # figuras: cabeça, corpo, pernas; a cada três, um cavalo
+    for k in range(0, w - 10, 13):  # figures: head, body, legs; a horse every third one
         fx = x + 4 + k
         if (k // 13) % 3 == 2:
             rect(art, fx, y+h-9, 10, 4, C['marble2']); rect(art, fx+8, y+h-12, 3, 4, C['marble2'])
@@ -35,7 +35,7 @@ def frieze(x, y, w, h):
         px(art, fx+1, y+3, C['white'])
 
 def niche(cx, y):
-    """Nicho em arco com um busto pequeno, pintado na parede."""
+    """Arched niche with a small bust, painted on the wall."""
     for j in range(24):
         hw = 7 if j > 6 else round((49 - (7 - j) ** 2) ** .5)
         rect(art, cx-hw, y+j, hw*2, 1, C['paper3'])
@@ -51,11 +51,11 @@ kkkkkkkk""", cx-4, y+11, M)
 
 frieze(176, 27, 128, 20)
 niche(88, 25); niche(392, 25)
-for x in (48, 136, 336, 424):  # candeeiros de parede, iguais aos da Great Gallery
+for x in (48, 136, 336, 424):  # wall lamps, same as the Great Gallery
     rect(art, x, 33, 3, 6, C['gold']); rect(art, x-1, 30, 5, 3, C['gold2']); rect(art, x, 28, 3, 2, C['white'])
 
 
-# ---------- esculturas: as aprovadas da Great Gallery e três novas (cabeça colossal, cavalo, mão de gigante) ----------
+# Sculptures: the Great Gallery ones plus three new (colossal head, horse, giant hand).
 HEAD = """
 ....kkkkkkkk....
 ...kHkHkHkHMk...
@@ -125,12 +125,12 @@ ns['amphora'](*spot(BLOCKS[6]))
 ns['statue'](*spot(BLOCKS[7]), M)
 ns['plant'](12*T + 8, 15*T + 14); ns['plant'](18*T + 8, 15*T + 14)
 
-TOPDOWN = True  # lógica top-down: objetos altos só bloqueiam na base e passa-se por trás deles; estrados bloqueiam inteiros
+TOPDOWN = True  # top-down logic: tall objects only block at the base and you can walk behind them; platforms block entirely
 extra = cells2(BLOCKS) + [(12, 15), (18, 15)]
-pieces = [(12, 6), (18, 10)]  # Bust of Nobody e The Tired Thinker, onde estão no jogo
+pieces = [(12, 6), (18, 10)]  # Bust of Nobody and The Tired Thinker, where they are in the game
 finish('sculpture', 'CAM 05 · Sculpture', L, g, extra, pieces, [(0, 8), (29, 8), (15, 16)])
 
-# ---------- peças roubáveis ----------
+# Stealable pieces.
 NOBODY = """
 .....kkkkkk.....
 ....kHHHMMMk....
@@ -149,7 +149,7 @@ kHMMMMMMMMMMMSDk
 ....kHMMMMSk....
 ....kHMMMMSk....
 ...kkkkkkkkkk..."""
-# O Pensador, cansado: de perfil, dobrado para a frente, cotovelo no joelho e a cabeça caída na mão, olhos fechados.
+# The Thinker, tired: in profile, hunched forward, elbow on knee, head drooping into the hand, eyes shut.
 THINKER = """
 ..........kkk.....
 .........kHMMk....

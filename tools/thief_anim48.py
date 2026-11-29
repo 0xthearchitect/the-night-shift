@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Gera art/thief_anim_48.pxo: o cúmplice a 48x48, a 12 fps, em oito direções (as diagonais vão no fim da folha). Não mexe no art/thief_anim.pxo.
+"""Builds art/thief_anim_48.pxo: the partner at 48x48, 12 fps, in eight directions (diagonals go at the end of the sheet). Leaves art/thief_anim.pxo alone.
 
-Braços e pernas são membros de duas peças com comprimento fixo (o cotovelo e o joelho
-calculam-se a partir do ombro e da mão), por isso não mudam de tamanho de pose para pose.
-Cada animação é uma lista de poses-chave interpoladas. Lado virado à direita; o esquerdo é espelhar.
+Arms and legs are two-piece limbs with a fixed length (elbow and knee are worked out
+from the shoulder and the hand), so they don't change size from pose to pose.
+Each animation is a list of interpolated key poses. Side view faces right; left is mirrored.
 """
 import math
 import sys
@@ -83,8 +83,8 @@ kmmmmmmmmmmmmmmk
 ...kSszzsssssSk..
 ....kSSSSSSTTk...
 .....kkkkkkkk...."""}
-# Três quartos, virado para baixo-direita e para cima-direita; a esquerda é espelhar.
-# A máscara dá a volta à cabeça: as pontas do nó ficam atrás, à esquerda, como de lado.
+# Three quarters, facing down-right and up-right; left is mirrored.
+# The mask wraps around the head: the knot ends are behind, on the left, like side-on.
 HEAD['ddown'] = """
 .....kkkkkkk.....
 ...kkRRRRrrrkk...
@@ -120,7 +120,7 @@ HEAD['dup'] = """
 ..khhhhhhhDDDSk..
 ...kSSsssSSTk....
 ....kkkkkkkk....."""
-EYES = {  # coluna, fila e desenho de cada olho, por vista
+EYES = {  # column, row and drawing of each eye, per view
     'fwd': ("wew wew",), 'left': ("eww eww",), 'right': ("wwe wwe",), 'shut': ("mmm qqq",),
     'wide': ("www wew wew",), 'happy': ("mwm wmw",)}
 MOUTH_DOWN = {None: ("..", 5, 14), 'smirk': ("aaaa", 6, 14), 'grin': ("kkkkkk kwwwwk .kkkk.", 5, 13), 'open': (".kkkk. kaaaak kaaaak .kkkk.", 5, 13)}
@@ -238,7 +238,7 @@ def blit(im, grid, x, y, outline=False):
 
 
 def joint(a, b, length, toward):
-    """Cotovelo ou joelho: um membro de duas peças iguais dobra para o lado de `toward`."""
+    """Elbow or knee: a limb of two equal pieces bends towards `toward`."""
     dx, dy = b[0] - a[0], b[1] - a[1]
     d = math.hypot(dx, dy) or 1
     h = math.sqrt(max(0, length * length - d * d / 4))
@@ -249,7 +249,7 @@ def joint(a, b, length, toward):
 
 
 def limb(im, pts, widths, paint):
-    """Tubo com contorno ao longo de pts. paint(comprimento, luz) devolve a letra da cor."""
+    """Outlined tube along pts. paint(length, light) returns the colour letter."""
     segs, total = [], 0
     for a, b in zip(pts, pts[1:]):
         n = math.hypot(b[0] - a[0], b[1] - a[1])
@@ -298,12 +298,12 @@ def arm(im, shoulder, hand, toward, far=False, grip=FIST):
 
 
 def leg(im, hip, ankle, toward, far=False):
-    knee = joint(hip, ankle, LEG_SEG, toward) if toward else ankle  # de frente o joelho vem para nós: não dobra para o lado
+    knee = joint(hip, ankle, LEG_SEG, toward) if toward else ankle  # facing front the knee comes towards us, it doesn't bend sideways
     limb(im, [hip, knee, ankle], (5.2, 3.6), lambda t, l: (PANTS_FAR if far else PANTS)(l))
 
 
 def torso_rows(widths, top, cx, stripes_from=2):
-    """Devolve (x, y, letra) de uma camisola às riscas, com luz da esquerda."""
+    """Returns (x, y, letter) for a striped jumper lit from the left."""
     for j, w in enumerate(widths):
         x0 = cx - w // 2
         for i in range(w):
@@ -318,7 +318,7 @@ def body(im, cells, belt_row, buckle=None):
     bottom = max(y for _, y in pts)
     for x, y in pts:
         for n in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
-            if n not in pts and n[1] <= bottom and inside(*n):  # em baixo encosta às calças
+            if n not in pts and n[1] <= bottom and inside(*n):  # at the bottom it touches the trousers
                 im.putpixel(n, PAL['k'])
     for x, y, c in cells:
         c = 'L' if y >= belt_row else c
@@ -345,7 +345,7 @@ def head(view, eyes='fwd', mouth=None, flip=False):
                 blit(im, row, col, 9 + j - (len(eye) - 2))
         m = MOUTH_DOWN[mouth]
         blit(im, m[0], m[1], m[2])
-    elif view == 'ddown':  # o olho de cá inteiro; o de lá, já a fugir para o perfil, só com duas colunas
+    elif view == 'ddown':  # the near eye whole; the far one, turning into profile, only two columns
         for col, cut in ((7, 3), (12, 2)):
             for j, row in enumerate(eye):
                 blit(im, row[:cut], col, 9 + j - (len(eye) - 2))
@@ -359,7 +359,7 @@ def head(view, eyes='fwd', mouth=None, flip=False):
 
 ARM_SEG, LEG_SEG = 5.3, 5.3
 ANKLE, HIP, SHOULDER = 41, 31, 24
-SCX = CX + 2  # de lado a bolsa pesa à esquerda: centra-se a silhueta
+SCX = CX + 2  # side-on the bag weighs it to the left, so centre the silhouette
 
 
 def lerp(a, b, t):
@@ -375,7 +375,7 @@ def ri(p):
 
 
 def tween(start, keys):
-    """keys: [(quadros, mudanças)]. Cada troço chega à pose-alvo em `quadros`, com suavização."""
+    """keys: [(frames, changes)]. Each stretch reaches its target pose in `frames`, eased."""
     out, cur = [], dict(start)
     for n, change in keys:
         target = {**cur, **change}
@@ -387,7 +387,7 @@ def tween(start, keys):
     return out
 
 
-# ---------- de frente e de costas ----------
+# Front and back.
 FRONT = dict(y=0, jump=0, hd=0, hy=0, l=(-8, 10), r=(8, 10), lf=(-3, 0), rf=(3, 0), eyes='fwd', mouth=None, grip='fist', bag=0, bagx=0,
              fx=None, drop=None)
 
@@ -399,23 +399,23 @@ def front(view, p):
     bob = round(p['y'])
     dx = round(p['hd'])
     shadow(L['Sombra'], max(6, 11 - jump))
-    # pernas e ténis
+    # legs and sneakers
     for f, side in ((p['lf'], -1), (p['rf'], 1)):
         ax, ay = round(CX + f[0]), round(ANKLE + f[1] - jump)
         leg(L['Pernas'], (CX + side * 3, HIP + y), (ax, ay), None)
         blit(L['Pernas'], SHOE_FRONT, ax - 3, ay)
-    # bacia e tronco
+    # hips and torso
     body(L['Pernas'], [(x, yy, 'p') for yy in range(HIP - 1 + y, HIP + 2 + y) for x in range(CX - 5, CX + 6)], 99)
     W = [9, 12, 13, 13, 13, 12, 12, 12, 12]
     cells = list(torso_rows(W, 22 + y, CX))
     if view == 'down':
         body(L['Corpo'], cells, 29 + y, buckle=CX - 1)
-        for i in range(9):  # correia a tiracolo
+        for i in range(9):  # strap across the chest
             for k in (0, 1):
                 L['Corpo'].putpixel((CX - 6 + i + k, 23 + y + i * 6 // 9), PAL['g' if k == 0 else 'G'])
     else:
         body(L['Corpo'], cells, 29 + y)
-    # bolsa
+    # bag
     bag_y = 24 + y + round(p['bag'])
     bx = CX + 6 + round(p['bagx'])
     target = L['Bolsa atras'] if view == 'down' else L['Bolsa frente']
@@ -423,9 +423,9 @@ def front(view, p):
         bx = CX - 6
     blit(target, FRAME_TOP, bx, bag_y - 4)
     blit(target, BAG, bx, bag_y)
-    # cabeça
+    # head
     L['Cabeca'].alpha_composite(head(view, p['eyes'], p['mouth']), (CX - 8 + dx, 7 + y + round(p['hy'])))
-    # braços
+    # arms
     grip = PALM if p['grip'] == 'palm' else FIST
     for hand, side in ((p['l'], -1), (p['r'], 1)):
         sh = (CX + side * 7, SHOULDER + y)
@@ -437,7 +437,7 @@ def front(view, p):
     return L
 
 
-# ---------- de lado, virado à direita ----------
+# Side-on, facing right.
 SIDE = dict(y=0, hd=0, hy=0, near=(1, 10), far=(0, 10), nf=(1, 0, 'flat'), ff=(-1, 0, 'flat'), eyes='fwd', mouth=None, flip=False, bag=0,
             item=None, stuffed=None, tail=0, nb=(-1, .3), fb=(-1, .3))
 
@@ -447,26 +447,26 @@ def side(p):
     y = round(p['y'])
     cx = SCX
     shadow(L['Sombra'], 11, cx)
-    # bolsa às costas
+    # bag on the back
     bag_y = 24 + y + round(p['bag'])
     blit(L['Bolsa atras'], FRAME_TOP, cx - 16, bag_y - 4)
     if p['stuffed']:
         blit(L['Bolsa atras'], PICTURE, round(p['stuffed'][0]), round(p['stuffed'][1]))
     blit(L['Bolsa atras'], BAG, cx - 16, bag_y)
-    # braço de longe
+    # far arm
     sh = (cx - 1, SHOULDER + y)
     arm(L['Braco atras'], sh, (cx + round(p['far'][0]), SHOULDER + y + round(p['far'][1])), p['fb'], far=True)
-    # pernas: a de longe primeiro
+    # legs, far one first
     for f, far in ((p['ff'], True), (p['nf'], False)):
         ax, ay = round(cx + f[0]), round(ANKLE + f[1])
         leg(L['Pernas'], (cx, HIP + y), (ax, ay), (1, 0), far)
         blit(L['Pernas'], SHOE_SIDE[f[2]].translate(DARK_SHOE) if far else SHOE_SIDE[f[2]], ax - 3, ay)
-    # tronco
+    # torso
     W = [7, 9, 10, 10, 10, 10, 9, 9, 9]
     body(L['Corpo'], list(torso_rows(W, 22 + y, cx)), 29 + y, buckle=cx + 2)
-    for i in range(6):  # correia
+    for i in range(6):  # strap
         L['Corpo'].putpixel((cx + 3 - i, 23 + y + i), PAL['g'])
-    # cabeça, com as pontas da máscara
+    # head, with the mask ends
     hx0 = cx - 8 + round(p['hd'])
     hy0 = 7 + y + round(p['hy'])
     t = round(p['tail'])
@@ -475,30 +475,30 @@ def side(p):
         for dx, dy in tails:
             L['Cabeca'].putpixel((hx0 + dx, hy0 + 9 + dy), PAL['m'])
     L['Cabeca'].alpha_composite(head('side', p['eyes'], p['mouth'], p['flip']), (hx0, hy0))
-    # objeto na mão e braço de perto por cima dele
+    # object in hand and the near arm over it
     if p['item']:
         blit(L['Objeto'], PICTURE, round(p['item'][0]), round(p['item'][1]))
     arm(L['Bracos'], sh, (cx + round(p['near'][0]), SHOULDER + y + round(p['near'][1])), p['nb'])
     return L
 
 
-# ---------- três quartos, virado à direita ----------
+# Three quarters, facing right.
 def diag(view, p):
-    """'ddown' de frente, 'dup' de costas. Usa os parâmetros de FRONT; l é a mão de trás, r a da frente."""
+    """'ddown' from the front, 'dup' from behind. Uses the FRONT parameters; l is the back hand, r the front one."""
     L = blank()
     back = view == 'dup'
     y = round(p['y'])
     cx = CX
     shadow(L['Sombra'], 10, cx)
-    for f, side_, far_leg in ((p['lf'], -1, False), (p['rf'], 1, True)):  # o pé da direita é o de lá
+    for f, side_, far_leg in ((p['lf'], -1, False), (p['rf'], 1, True)):  # the right foot is the far one
         ax, ay = round(cx + f[0]), round(ANKLE + f[1] - (1 if far_leg else 0))
         leg(L['Pernas'], (cx + side_ * 2, HIP + y), (ax, ay), None, far_leg)
         shoe = SHOE_FRONT if back else SHOE_DIAG
         blit(L['Pernas'], shoe.translate(DARK_SHOE) if far_leg else shoe, ax - 3, ay)
     body(L['Pernas'], [(x, yy, 'p') for yy in range(HIP - 1 + y, HIP + 2 + y) for x in range(cx - 5, cx + 5)], 99)
-    W = [8, 11, 12, 12, 12, 11, 11, 11, 11]  # entre a frente e o lado
+    W = [8, 11, 12, 12, 12, 11, 11, 11, 11]  # between front and side
     cells = list(torso_rows(W, 22 + y, cx))
-    # a bolsa às costas: de frente espreita à esquerda, atrás do corpo; de costas fica à frente dele
+    # the bag on the back: from the front it peeks out on the left behind the body; from behind it's in front
     bag_y = 24 + y + round(p['bag'])
     bx = cx - 15 if not back else cx - 11
     target = L['Bolsa frente'] if back else L['Bolsa atras']
@@ -506,25 +506,25 @@ def diag(view, p):
     blit(target, BAG, bx, bag_y)
     body(L['Corpo'], cells, 29 + y, buckle=None if back else cx + 1)
     if not back:
-        for i in range(8):  # correia a tiracolo, do ombro da frente para a bolsa
+        for i in range(8):  # strap from the front shoulder to the bag
             L['Corpo'].putpixel((cx + 3 - i, 23 + y + i * 6 // 8), PAL['g'])
     hx0 = cx - 8 + round(p['hd'])
     hy0 = 7 + y + round(p['hy'])
-    if not back:  # as pontas do nó, atrás da cabeça
+    if not back:  # the knot ends, behind the head
         for dx, dy in ((0, 0), (-1, 1)):
             L['Cabeca'].putpixel((hx0 + dx, hy0 + 9 + dy), PAL['m'])
     L['Cabeca'].alpha_composite(head(view, p['eyes'], None), (hx0, hy0))
     grip = PALM if p['grip'] == 'palm' else FIST
     for hand, side_ in ((p['l'], -1), (p['r'], 1)):
         sh = (cx + side_ * 6, SHOULDER + y)
-        far = side_ == (-1 if back else 1)  # o braço do lado de lá, um tom abaixo
+        far = side_ == (-1 if back else 1)  # the far arm, one shade darker
         arm(L['Braco atras'] if far else L['Bracos'], sh, (cx + round(hand[0]), SHOULDER + y + round(hand[1])), (side_, .2), far=far, grip=grip)
     return L
 
 
-# ---------- andar ----------
+# Walking.
 BOB = (0, 1, 0, -1, 0, 1, 0, -1)
-#        contacto  desce      passa      sobe      contacto  desce       passa      sobe
+#        contact   down       passing    up        contact   down        passing    up
 FOOT = ((6, 0, 'toe'), (3, 0, 'flat'), (0, 0, 'flat'), (-3, 0, 'flat'), (-6, -1, 'heel'), (-4, -3, 'heel'), (0, -4, 'flat'), (4, -2, 'flat'))
 SWING = (-5, -3, 0, 3, 5, 3, 0, -3)
 TAIL = (0, 1, 0, -1, 0, 1, 0, -1)
@@ -536,8 +536,8 @@ def walk_side():
                   'bag': BOB[f - 1] - BOB[f], 'tail': TAIL[f]}) for f in range(8)]
 
 
-LIFT = (0, 0, 0, 1, 3, 4, 3, 1)         # a perna que anda sobe
-REACH = (2, 1, 0, -1, -2, -2, 0, 1)     # para a frente (ecrã abaixo) e para trás
+LIFT = (0, 0, 0, 1, 3, 4, 3, 1)  # the moving leg lifts
+REACH = (2, 1, 0, -1, -2, -2, 0, 1)  # forward (down the screen) and back
 SWAY = (0, 1, 1, 0, 0, -1, -1, 0)
 
 
@@ -563,7 +563,7 @@ def walk_diag(view):
     return out
 
 
-# ---------- parado ----------
+# Idle.
 def idle_diag(view):
     out = []
     for f in range(18):
@@ -592,27 +592,27 @@ def idle_side():
                   'eyes': 'shut' if f in (13, 14) else 'fwd'}) for f in range(18)]
 
 
-# ---------- roubar ----------
+# Stealing.
 def steal():
     reach = dict(near=(13, -8), far=(14, -7), nb=(0, 1), fb=(0, 1))
     crouch = dict(y=2, nf=(3, 0, 'flat'), ff=(-3, 0, 'flat'))
     keys = [
-        (2, crouch),                                                       # baixa-se
-        (1, dict(flip=True, eyes='fwd')), (2, {}),                         # espreita para trás
-        (1, dict(flip=False, eyes='right')), (1, {}),                      # e para a frente
-        (3, dict(y=-1, eyes='fwd', nf=(4, -1, 'heel'), ff=(-2, -1, 'heel'), **reach)),  # estica-se
-        (1, dict(item=(35, 8))),                                           # agarra
-        (2, dict(y=0, item=(33, 16), near=(10, -2), far=(11, -2), nf=(3, 0, 'flat'), ff=(-2, 0, 'flat'))),  # tira
-        (2, dict(item=(22, 24), near=(2, 5), far=(4, 5), nb=(-1, .4), fb=(-1, .4))),   # ao peito
-        (2, dict(item=None, stuffed=(7, 10), near=(-8, -3), far=(-6, -2), nb=(0, -1), fb=(0, -1))),   # por cima do ombro
-        (1, dict(y=1, stuffed=(7, 16), bag=1, near=(-9, 2), far=(-7, 2))),                  # entra na bolsa
-        (1, dict(stuffed=None, near=(-8, 4), far=(-6, 5))),              # palmada
-        (2, dict(y=0, bag=0, near=(1, 10), far=(0, 10), nb=(-1, .3), fb=(-1, .3), mouth='grin', nf=(1, 0, 'flat'), ff=(-1, 0, 'flat'))),  # sorri
+        (2, crouch),  # crouches
+        (1, dict(flip=True, eyes='fwd')), (2, {}),  # peeks back
+        (1, dict(flip=False, eyes='right')), (1, {}),  # and forward
+        (3, dict(y=-1, eyes='fwd', nf=(4, -1, 'heel'), ff=(-2, -1, 'heel'), **reach)),  # reaches up
+        (1, dict(item=(35, 8))),  # grabs
+        (2, dict(y=0, item=(33, 16), near=(10, -2), far=(11, -2), nf=(3, 0, 'flat'), ff=(-2, 0, 'flat'))),  # takes
+        (2, dict(item=(22, 24), near=(2, 5), far=(4, 5), nb=(-1, .4), fb=(-1, .4))),  # to the chest
+        (2, dict(item=None, stuffed=(7, 10), near=(-8, -3), far=(-6, -2), nb=(0, -1), fb=(0, -1))),  # over the shoulder
+        (1, dict(y=1, stuffed=(7, 16), bag=1, near=(-9, 2), far=(-7, 2))),  # into the bag
+        (1, dict(stuffed=None, near=(-8, 4), far=(-6, 5))),  # pat
+        (2, dict(y=0, bag=0, near=(1, 10), far=(0, 10), nb=(-1, .3), fb=(-1, .3), mouth='grin', nf=(1, 0, 'flat'), ff=(-1, 0, 'flat'))),  # grins
     ]
     return [side(p) for p in tween(SIDE, keys)]
 
 
-# ---------- apanhado ----------
+# Caught.
 UP_L, UP_R = (-13, -8), (13, -8)
 
 
@@ -632,12 +632,12 @@ def busted():
     return [front('down', p) for p in intro], [front('down', p) for p in loop]
 
 
-# ---------- vitória ----------
+# Victory.
 def victory():
     fists = dict(l=(-12, -13), r=(12, -13))
-    keys = [(2, dict(y=2, mouth='grin', eyes='fwd', lf=(-4, 0), rf=(4, 0), l=(-10, 7), r=(10, 7))),   # agacha
+    keys = [(2, dict(y=2, mouth='grin', eyes='fwd', lf=(-4, 0), rf=(4, 0), l=(-10, 7), r=(10, 7))),  # crouches
             (1, dict(y=3, hy=-1)),
-            (1, dict(y=-1, jump=3, hy=1, l=(-12, -6), r=(12, -6), eyes='happy', lf=(-3, 0), rf=(3, 0))),  # salta
+            (1, dict(y=-1, jump=3, hy=1, l=(-12, -6), r=(12, -6), eyes='happy', lf=(-3, 0), rf=(3, 0))),  # jumps
             (1, dict(jump=5, hy=0, **fists)),
             (2, dict(jump=6)),
             (2, dict(jump=3)),
@@ -662,11 +662,11 @@ if __name__ == '__main__':
         at += len(fr)
     flat = write_pxo(REPO / 'art/thief_anim_48.pxo', frames, tags, FPS)
     edge = [(x, y) for x in range(SIZE) for y in (0, SIZE - 1)] + [(x, y) for y in range(SIZE) for x in (0, SIZE - 1)]
-    for i, im in enumerate(flat, 1):  # na borda só pode haver contorno ou sombra; outra cor seria desenho cortado
+    for i, im in enumerate(flat, 1):  # the edge can only hold outline or shadow; any other colour would be a cut-off drawing
         cut = [q for q in edge if im.getpixel(q)[3] == 255 and im.getpixel(q) != PAL['k']]
-        assert not cut, f'frame {i} cortado pelo quadro: {cut}'
+        assert not cut, f'frame {i} cut off by the frame: {cut}'
     print(len(frames), 'frames:', ', '.join(f'{n} {len(f)}' for n, f in anims))
-    if len(sys.argv) > 1:  # folhas e GIF de revisão, fora do repositório
+    if len(sys.argv) > 1:  # review sheets and GIF, outside the repo
         out, i = Path(sys.argv[1]), 0
         for name, fr in anims:
             n = min(len(fr), 21)

@@ -1,13 +1,13 @@
-"""Maqueta do Grand Hall (CAM 09) no estilo aprovado da Great Gallery. Nada aqui toca no jogo.
-Uso: python3 grandhall.py art/concepts/src art/concepts/teste .
-Forma do jogo: portas nos quatro lados (norte e sul nas colunas 14-16, oeste e este nas linhas 7-9). Os dois blocos 8x2
-encostados à parede norte são escadarias fechadas com cordão; os dois 3x3 de baixo, leões de mármore deitados.
-Chão aprovado: xadrez em diamante, com a passadeira em cruz de porta a porta."""
+"""Grand Hall (CAM 09) mock-up in the Great Gallery style. Doesn't touch the game.
+Usage: python3 grandhall.py art/concepts/src art/concepts/teste .
+Game layout: doors on all four sides (north and south at columns 14-16, west and east at rows 7-9). The two 8x2 blocks
+against the north wall are roped-off staircases; the two 3x3 ones below are marble lions lying down.
+Floor: diamond checkerboard, with the runner in a cross from door to door."""
 import sys
 from pathlib import Path
 exec((Path(sys.argv[1])/'room_common.py').read_text())
 
-# Parede vermelha com damasco dourado: o átrio nobre.
+# Red wall with gold damask: the grand hall.
 theme(dict(paper='5e1a22', paper2='6e2430', paper3='42121a'))
 
 door_ns = '#'*14 + '...' + '#'*13
@@ -15,10 +15,10 @@ wall = '#'+'.'*28+'#'
 rows = [door_ns]*4 + [wall]*3 + ['.'*30]*3 + [wall]*6 + [door_ns]
 g = grid(rows); L = layers()
 f_diamond(L, g)
-runner(L, mitre(L, 0, 7, 30, 3) + mitre(L, 14, 0, 3, 17))  # cruz: liga as quatro portas
+runner(L, mitre(L, 0, 7, 30, 3) + mitre(L, 14, 0, 3, 17))  # cross: connects the four doors
 draw_walls(L, g, 3)
 objs, art = L['Objetos'], L['Quadros']
-BRONZE_R, BRONZE_FAR = ('bronze', 'bronze2', 'bronze3'), ('bronze2', 'bronze3', 'bronzek')  # bronze escuro de estátua
+BRONZE_R, BRONZE_FAR = ('bronze', 'bronze2', 'bronze3'), ('bronze2', 'bronze3', 'bronzek')  # dark statue bronze
 MANE, FACE = ('bronze2', 'bronze3', 'bronzek'), ('bronze4', 'bronze', 'bronze2')
 
 
@@ -28,8 +28,8 @@ def line(im, x0, y0, x1, y1, c, w=1):
         rect(im, round(x0 + (x1-x0)*k/n), round(y0 + (y1-y0)*k/n), w, w, c)
 
 
-# ---------- parede: damasco dourado, retratos pequenos nas pontas ----------
-for y in range(22, 52, 8):  # damasco: losangos dourados, em quincôncio, só na face da parede (não no vão da porta)
+# Wall: gold damask, small portraits at the ends.
+for y in range(22, 52, 8):  # damask: gold diamonds in a quincunx, only on the wall face (not in the doorway)
     for x in range(24 + (y // 8 % 2) * 8, 460, 16):
         if g[y // T][x // T] != '#' or not (T <= x < W - T): continue
         for dx, dy in ((0, -2), (-1, -1), (1, -1), (-2, 0), (2, 0), (-1, 1), (1, 1), (0, 2)):
@@ -38,13 +38,13 @@ fr, po = ns['frame'], ns['portrait']
 po(*fr(22, 26, 30, 24), dress='red2', hair='wood3'); po(*fr(428, 26, 30, 24), dress='velvet', hair='gold3')
 
 
-# ---------- escadarias fechadas ----------
+# Closed staircases.
 def staircase(x0, y0, w):
-    """Escadaria de mármore a subir para um arco na parede, com passadeira e cordão a fechá-la."""
+    """Marble staircase going up into an arch in the wall, with a runner and a rope across it."""
     X0, X1, bot = x0*T, (x0+w)*T, (y0+2)*T - 1
     top = 26
     im = objs
-    # arco de mármore na parede, com o vão escuro
+    # marble arch in the wall, with the dark opening
     cxa, ra = (X0 + X1) // 2, (X1 - X0) // 2 - 10
     for y in range(top - 4, 64):
         for x in range(X0 + 6, X1 - 6):
@@ -54,26 +54,26 @@ def staircase(x0, y0, w):
             if inside: px(im, x, y, C['black'])
             elif frame_: px(im, x, y, C['white'] if x < cxa else C['marble'])
     n = (bot - top) // 4
-    for k in range(n):  # degraus: os de cima a sumir no escuro do vão
+    for k in range(n):  # steps: the top ones fading into the dark of the opening
         yb = bot - k*4
         f = 1 - k / n * .8
         dim = lambda c: tuple(int(v * f) for v in C[c][:3]) + (255,)
         rect(im, X0 + 10, yb - 3, X1 - X0 - 20, 2, dim('white')); rect(im, X0 + 10, yb - 1, X1 - X0 - 20, 2, dim('marble2'))
-        cw = 40  # passadeira ao meio, com varão de latão em cada degrau
+        cw = 40  # runner down the middle, with a brass rod on every step
         rect(im, cxa - cw//2, yb - 3, cw, 2, dim('red3')); rect(im, cxa - cw//2, yb - 1, cw, 2, dim('red'))
         rect(im, cxa - cw//2, yb - 1, cw, 1, dim('gold3'))
-    for side in (X0, X1 - 10):  # balaustradas dos lados, com balaústres
+    for side in (X0, X1 - 10):  # balustrades at the sides, with balusters
         rect(im, side, top + 20, 10, bot - top - 20, C['ink'])
         rect(im, side + 1, top + 21, 8, bot - top - 22, C['marble'])
         rect(im, side + 1, top + 21, 8, 2, C['white'])
         for y in range(top + 26, bot - 4, 5):
             rect(im, side + 3, y, 4, 3, C['marble2']); rect(im, side + 4, y, 2, 3, C['marble3'])
-        rect(im, side - 1, bot - 18, 12, 18, C['ink'])  # pilar do fundo, com bola
+        rect(im, side - 1, bot - 18, 12, 18, C['ink'])  # newel post at the back, with a ball
         rect(im, side, bot - 17, 10, 16, C['marble']); rect(im, side, bot - 17, 3, 16, C['white']); rect(im, side + 7, bot - 17, 3, 16, C['marble2'])
         for j in range(6):
             hw = round((9 - (j - 2.5) ** 2) ** .5) if abs(j - 2.5) < 3 else 1
             rect(im, side + 5 - hw, bot - 24 + j, hw*2, 1, C['white'] if j < 3 else C['marble'])
-    for i in range(X0 + 10, X1 - 10):  # cordão vermelho entre os pilares: a escada está fechada
+    for i in range(X0 + 10, X1 - 10):  # red rope between the posts: the stairs are closed
         t = (i - X0 - 10) / (X1 - X0 - 20)
         y = bot - 12 + int(6 * 4 * t * (1 - t))
         px(im, i, y, C['red3']); px(im, i, y + 1, C['red2'])
@@ -81,7 +81,7 @@ def staircase(x0, y0, w):
 staircase(4, 4, 8); staircase(18, 4, 8)
 
 
-# ---------- candelabros de pé dos lados da porta norte ----------
+# Standing candelabras either side of the north door.
 def candelabra(x0, y0):
     cx, base = x0*T + 8, y0*T + 15
     cast(cx, base, 6, 2)
@@ -93,66 +93,66 @@ def candelabra(x0, y0):
             rect(im, cx + dx - 1, base-36, 3, 2, C['gold2'])
             rect(im, cx + dx, base-41, 1, 5, C['lace'])
     outlined(d)
-    for dx in (-6, 0, 6):  # chamas
+    for dx in (-6, 0, 6):  # flames
         px(objs, cx + dx, base-43, C['gold2']); px(objs, cx + dx, base-42, C['fruit2'])
 
 candelabra(12, 4); candelabra(17, 4)
 
 
-# ---------- leões de mármore deitados, virados um para o outro ----------
+# Marble lions lying down, facing each other.
 STONE, STONE_FAR, MANE_S = ('white', 'marble', 'marble2'), ('marble', 'marble2', 'marble3'), ('marble', 'marble2', 'marble3')
 
 def lion(x0, y0, face):
-    """Leão de mármore deitado num plinto comprido, à maneira dos leões das bibliotecas: face=+1 olha para a direita.
-    Corpo comprido, cabeça de juba erguida, patas da frente estendidas, cauda a cair pela ponta do plinto."""
+    """Marble lion lying on a long plinth, like library lions: face=+1 looks right.
+    Long body, maned head held up, front paws out, tail hanging off the end of the plinth."""
     _, base = on_dais(x0, y0, 3, 3)
     mid = round(x0*T + (3*T - 1) / 2)
-    pt = base - 11  # topo do plinto
-    for k in range(-21, 22):  # plinto comprido de pedra escura, com moldura em cima
+    pt = base - 11  # plinth top
+    for k in range(-21, 22):  # long dark stone plinth, moulding on top
         for j in range(11):
-            c = 'ink' if abs(k) == 21 or j == 10 else 'stone2' if j == 0 else 'stone' if j < 3 else 'stone3' if j < 4 else 'stone' if j < 8 else 'stone3'  # pedra escura, para o mármore saltar
+            c = 'ink' if abs(k) == 21 or j == 10 else 'stone2' if j == 0 else 'stone' if j < 3 else 'stone3' if j < 4 else 'stone' if j < 8 else 'stone3'  # dark stone so the marble pops
             px(objs, mid + k, pt + j, C[c])
     contact(mid, base, 22, 2)
     def build(cx):
         s_ = Sculpt()
         f = lambda dx: cx + dx * face
-        s_.bone([(f(-17), pt - 5), (f(-22), pt - 3), (f(-23), pt + 3)], 1.2, 1.2, STONE_FAR)  # cauda a cair do plinto
+        s_.bone([(f(-17), pt - 5), (f(-22), pt - 3), (f(-23), pt + 3)], 1.2, 1.2, STONE_FAR)  # tail hanging off the plinth
         s_.ell(f(-23), pt + 4, 1.8, 2, STONE_FAR)
-        s_.bone([(f(5), pt - 4), (f(17), pt - 4)], 2.2, 2, STONE_FAR)  # pata da frente de lá
-        s_.ell(f(-12), pt - 7, 7, 7, STONE)  # anca
-        s_.ell(f(-3), pt - 6, 12, 6, STONE)  # corpo
-        s_.ell(f(-8), pt - 1, 4.5, 1.8, STONE)  # pata de trás
-        s_.ell(f(5), pt - 9, 6, 6, STONE)  # peito
-        s_.ell(f(8), pt - 15, 7.5, 8, MANE_S)  # juba
+        s_.bone([(f(5), pt - 4), (f(17), pt - 4)], 2.2, 2, STONE_FAR)  # far front paw
+        s_.ell(f(-12), pt - 7, 7, 7, STONE)  # haunch
+        s_.ell(f(-3), pt - 6, 12, 6, STONE)  # body
+        s_.ell(f(-8), pt - 1, 4.5, 1.8, STONE)  # back paw
+        s_.ell(f(5), pt - 9, 6, 6, STONE)  # chest
+        s_.ell(f(8), pt - 15, 7.5, 8, MANE_S)  # mane
         for k in range(9):
             a = math.radians(-170 + k * 30)
             s_.ell(f(8) + 7.5 * math.cos(a) * face, pt - 15 + 8 * math.sin(a), 2.4, 2.4, MANE_S)
-        s_.bone([(f(6), pt - 3), (f(18), pt - 2)], 2.5, 2.3, STONE)  # pata da frente de cá, estendida
+        s_.bone([(f(6), pt - 3), (f(18), pt - 2)], 2.5, 2.3, STONE)  # near front paw, stretched out
         s_.ell(f(19), pt - 2, 3, 2, STONE)
-        s_.ell(f(11), pt - 15, 4.5, 5, STONE)  # cara
-        s_.ell(f(15), pt - 13, 3, 2.5, STONE)  # focinho
+        s_.ell(f(11), pt - 15, 4.5, 5, STONE)  # face
+        s_.ell(f(15), pt - 13, 3, 2.5, STONE)  # muzzle
         return s_
     xs = [x for x, _ in build(0).p]
     cx = round(mid - (min(xs) + max(xs)) / 2)
     s_ = build(cx)
     outlined(s_.draw, 'ink')
-    px(objs, cx + 12 * face, pt - 17, C['ink'])  # olho
-    px(objs, cx + 17 * face, pt - 13, C['marble3']); px(objs, cx + 18 * face, pt - 13, C['ink'])  # nariz
-    for k in range(3): px(objs, cx + (16 - k) * face, pt - 11, C['marble3'])  # boca
-    for k in range(3): px(objs, cx + (19 + k) * face, pt - 1, C['marble3'])  # dedos
+    px(objs, cx + 12 * face, pt - 17, C['ink'])  # eye
+    px(objs, cx + 17 * face, pt - 13, C['marble3']); px(objs, cx + 18 * face, pt - 13, C['ink'])  # nose
+    for k in range(3): px(objs, cx + (16 - k) * face, pt - 11, C['marble3'])  # mouth
+    for k in range(3): px(objs, cx + (19 + k) * face, pt - 1, C['marble3'])  # toes
 
 for x0 in (4, 23): dais(x0, 11, 3, 3)
 lion(4, 11, 1); lion(23, 11, -1)
 for x0 in (1, 28): ns['plant'](x0*T + 8, 15*T + 14)
 
-TOPDOWN = True  # lógica top-down: objetos altos só bloqueiam na base e passa-se por trás deles; estrados bloqueiam inteiros
+TOPDOWN = True  # top-down logic: tall objects only block at the base and you can walk behind them; platforms block entirely
 extra = mitre(L, 4, 4, 8, 2) + mitre(L, 18, 4, 8, 2) + mitre(L, 4, 11, 3, 3) + mitre(L, 23, 11, 3, 3)
 extra += [(12, 4), (17, 4), (1, 15), (28, 15)]
-pieces = [(13, 10)]  # Chandelier Crystal, onde está no jogo
+pieces = [(13, 10)]  # Chandelier Crystal, where it is in the game
 finish('grandhall', 'CAM 09 · Grand Hall', L, g, extra, pieces, [(0, 8), (29, 8), (15, 0), (15, 16)])
 
-# ---------- peça roubável ----------
-# Um pingente de cristal de lustre, em gota, pendurado ao meio de um pequeno pórtico dourado.
+# Stealable piece.
+# A teardrop chandelier crystal hanging in the middle of a small gold frame.
 CRYSTAL = """
 .gggggggggggg.
 .g....gg....g.

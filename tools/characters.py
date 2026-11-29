@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Gera art/thief.pxo e art/guard.pxo: 32x32, 4 frames a andar para baixo, cima e lado (virado à direita)."""
+"""Builds art/thief.pxo and art/guard.pxo: 32x32, 4 walk frames down, up and side (facing right)."""
 import io, json, sys, zipfile
 from pathlib import Path
 from PIL import Image
@@ -29,7 +29,7 @@ def shadow(im, w=9):
             im.putpixel((x, y), (10, 10, 20, 90))
 
 
-# ---------- pernas: em baixo/cima desenham-se a partir de uma coluna; a que não apoia sobe ----------
+# Legs: front and back views are drawn from one column; the leg not carrying weight lifts.
 LEG_ROWS = ['kOpPk', 'kOpPk', 'kppPk', 'kppPk', 'kpPPk', 'kjjWk', 'kkkkk']
 LEGS_SIDE = {
     'stand': """.....kppppPPk... .....kOppPk..... .....kOppPk..... .....kpppPk..... .....kppPPk..... .....kppPPk..... .....kjjjWWk.... .....kkkkkkk....""",
@@ -39,7 +39,7 @@ LEGS_SIDE = {
 
 
 def legs_front(im, f, colors, x0, gap=1):
-    """f: 0/2 juntas, 1 sobe a da direita, 3 sobe a da esquerda."""
+    """f: 0/2 together, 1 lifts the right one, 3 lifts the left one."""
     lift = {0: (0, 0), 1: (0, 2), 2: (0, 0), 3: (2, 0)}[f]
     for side, xl in enumerate((x0 + 2, x0 + 6 + gap)):
         for j, row in enumerate(LEG_ROWS):
@@ -48,7 +48,7 @@ def legs_front(im, f, colors, x0, gap=1):
     put(im, 'k' + 'p' * (5 + gap) + 'P' * 3 + 'k', x0 + 2, 23, colors)
 
 
-# ---------- ladrão de museu: gorro, máscara de olhos, camisola às riscas, luvas, bolsa e tela enrolada ----------
+# Museum thief: beanie, eye mask, striped jumper, gloves, bag and rolled-up canvas.
 THIEF = pal(k='15131e', R='ffa24a', r='e67a24', Q='a8521a', f='ffc27a', m='1a1820', M='3c3a52', w='f5f1e6', e='15131e',
             z='f2c9a2', s='e0ae85', S='b67f5d', c='e8e0c8', C='b5ad9f', n='2a3358', N='3f4c7c', g='8a5a30', G='5e3c20',
             x='a8713c', j='d8d0bc', L='1f1e30', y='d9ab3e', i='f4dc80', p='37405f', O='4c5880', P='262c47', W='3a2820', H='4a4860', A='26242f',
@@ -100,7 +100,7 @@ def thief_frame(direction, f):
     return L
 
 
-# ---------- guarda: boné, bigode, dragonas, gravata, crachá, lanterna ----------
+# Guard: cap, moustache, epaulettes, tie, badge, flashlight.
 GUARD = pal(k='14162a', a='b6cdf2', b='8aa6dc', c='5f7cbd', D='4a66ab', E='1f2b55', T='1f2b55', t='33437e',
             N='3a4d8a', I='2f4075', M='1f2b55', V='0f1430', v='44558f', i='f4dc80', Y='d9ab3e',
             w='f5f1e6', e='15131e', z='f2c9a2', s='e0ae85', S='b67f5d', h='6a4129', H='4a2c1e', B='3a3a48',
@@ -141,17 +141,17 @@ def guard_frame(direction, f):
         put(L['Bracos'], G_ARM_L, x0 - 1, y0 + 12 + swing, GUARD)
         rx, ry = x0 + 13, y0 + 12 - swing
         put(L['Bracos'], G_ARM_R, rx, ry, GUARD)
-        if direction == 'down':  # de costas fica à frente do corpo, escondida
+        if direction == 'down':  # from behind it's in front of the body, hidden
             put(L['Lanterna'], TORCH_DOWN, rx - 1, ry + 8, GUARD)
     return L
 
 
-# ---------- .pxo ----------
+# .pxo
 DIRS = ('down', 'up', 'side')
 
 
 def write_pxo(path, frames, tags, fps=8.0):
-    """frames: lista de {camada: imagem}. tags: lista de (nome, cor, primeira, última), a contar de 1."""
+    """frames: list of {layer: image}. tags: list of (name, colour, first, last), counting from 1."""
     names = list(frames[0])
     SIZE = frames[0][names[0]].width
 
@@ -196,7 +196,7 @@ def walk(frame_fn, color):
 if __name__ == '__main__':
     t = write_pxo(REPO / 'art/thief.pxo', *walk(thief_frame, 'ff8c26ff'))
     g = write_pxo(REPO / 'art/guard.pxo', *walk(guard_frame, '6f8fd0ff'))
-    if len(sys.argv) > 1:  # folha de revisão
+    if len(sys.argv) > 1:  # review sheet
         sheet = Image.new('RGBA', (SIZE * 12, SIZE * 4))
         for k, fr in enumerate(t + g):
             sheet.paste(fr, ((k % 12) * SIZE, (k // 12) * SIZE * 2))

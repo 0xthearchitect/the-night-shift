@@ -1,6 +1,6 @@
 extends "res://art/gallery_test/accomplice_lit.gd"
-# Teste dos mini-jogos: numa peça com mini-jogo não há barra; quem manda no roubo é a peça.
-# Com uma escultura nos braços anda mais devagar e só [Q] a pousa.
+# Mini-game pieces have no progress bar; the piece runs the theft.
+# Carrying a sculpture slows you down and only [Q] puts it down.
 
 var carrying: Node2D = null
 
@@ -31,7 +31,7 @@ func _physics_process(delta: float) -> void:
 		stealing = null
 
 
-# Noutra câmara o mini-jogo espera; WASD volta à dele, como a andar.
+# On another camera the mini-game waits; WASD jumps back to it, same as walking.
 func _back_to_cam() -> bool:
 	var main := owner
 	if not main.unwatched_acc():
@@ -63,13 +63,13 @@ func _carry(delta: float) -> void:
 func _wanted() -> String:
 	if _mini() and not owner.over and stealing.kind == "safe":
 		_face = "up"
-		return "idle_up"  # de costas, à porta do cofre
+		return "idle_up"  # back turned, at the safe door
 	return super()
 
 
 func _frame() -> int:
 	if anim == "steal" and _mini():
-		return 9  # o braço esticado até à peça
+		return 9  # arm stretched out to the piece
 	return super()
 
 

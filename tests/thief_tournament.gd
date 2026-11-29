@@ -1,9 +1,9 @@
 extends SceneTree
-# Joga partidas inteiras com um ladrão automático e imprime uma linha JSON por partida.
-# godot --headless -s tests/thief_tournament.gd -- --bot=mestre --games=10 [--fixed] [--minutes=15] [--role=Nome:funcao] [--difficulty="Just Another Tuesday"] [--radio=0] [chave=valor] [função.chave=valor]
-# Mini-jogos: --level=res://levels/museum_minijogos.tscn [--minis=canvas,safe] [--plain=1]
-# Mentiras: --level=res://levels/museum_mentiras.tscn [--lies=0]
-# Para ver a tabela: python3 dev/tournament.py
+# Plays whole games with a thief bot and prints one JSON line per game.
+# godot --headless -s tests/thief_tournament.gd -- --bot=mestre --games=10 [--fixed] [--minutes=15] [--role=Name:role] [--difficulty="Just Another Tuesday"] [--radio=0] [key=value] [role.key=value]
+# Mini-games: --level=res://levels/museum_minijogos.tscn [--minis=canvas,safe] [--plain=1]
+# Lies: --level=res://levels/museum_mentiras.tscn [--lies=0]
+# For the table: python3 dev/tournament.py
 
 const Bot := preload("res://dev/thief_bot.gd")
 const Stats := preload("res://dev/patrol_stats.gd")
@@ -34,7 +34,7 @@ func _game(opts: Dictionary, fixed: bool, tweaks: Dictionary, roster: Dictionary
 	var main: Node2D = load(opts.level).instantiate()
 	main.smart_guards = true
 	main.difficulty = opts.get("difficulty", "")
-	if opts.has("minis") and "minis" in main:  # --minis=canvas,safe: só estas peças (levels/museum_minijogos.tscn)
+	if opts.has("minis") and "minis" in main:  # --minis=canvas,safe: only these pieces (levels/museum_minijogos.tscn)
 		main.minis = Array(opts.minis.split(","))
 	root.add_child(main)
 	await physics_frame
@@ -48,9 +48,9 @@ func _game(opts: Dictionary, fixed: bool, tweaks: Dictionary, roster: Dictionary
 	if fixed:
 		Stats.set_smart(main, false)
 	var bot: RefCounted = Bot.new(main, opts.bot)
-	bot.plain = opts.get("plain", "0") == "1"  # --plain=1: as peças dos mini-jogos roubam-se como as outras
-	bot.lies = opts.get("lies", "1") == "1"  # --lies=0: sem mentiras que mandam os guardas (levels/museum_mentiras.tscn)
-	if opts.has("radio"):  # --radio=0: o mesmo ladrão sem usar o rádio, para medir quanto vale
+	bot.plain = opts.get("plain", "0") == "1"  # --plain=1: mini-game pieces get stolen like any other
+	bot.lies = opts.get("lies", "1") == "1"  # --lies=0: no lies that send guards away (levels/museum_mentiras.tscn)
+	if opts.has("radio"):  # --radio=0: same thief without the radio, to measure what it's worth
 		bot.skill = bot.skill.duplicate()
 		bot.skill.radio = opts.radio == "1"
 	var t := 0.0

@@ -1,6 +1,6 @@
 shader_type canvas_item;
-// O vidro do monitor: cantos escuros, grão, uma faixa a subir e ruído ao mudar de câmara.
-// Tudo na grelha dos pixels do jogo; o escuro é em padrão ordenado, como a arte, e não em degradé.
+// The monitor glass: dark corners, grain, a rolling band and static when the camera switches.
+// All on the game's pixel grid; the dark is an ordered dither like the art, not a gradient.
 uniform float noise = 0.0;
 
 const vec2 RES = vec2(480.0, 270.0);

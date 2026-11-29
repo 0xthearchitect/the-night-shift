@@ -1,6 +1,6 @@
-"""A Great Gallery (CAM 04) como sala própria, para entrar no teste com room_into_test.py como as outras.
-É o desenho aprovado do gallery.py (que não se volta a correr), copiado tal e qual; só os cordões descem.
-Uso: python3 greatgallery.py art/concepts/src art/concepts/teste ."""
+"""The Great Gallery (CAM 04) as a room of its own, so room_into_test.py can bring it in like the others.
+It's the gallery.py drawing (which isn't run again) copied as is; only the ropes move down.
+Usage: python3 greatgallery.py art/concepts/src art/concepts/teste ."""
 import sys
 from pathlib import Path
 exec((Path(sys.argv[1])/'room_common.py').read_text())
@@ -37,11 +37,11 @@ ns['column'](9*T+8, 11*T+15); ns['column'](21*T+8, 11*T+15)
 S(15*T, 16*T-6, M)
 vitrine(5*T-6, 15*T+12, 44, ns['coins'], 26); vitrine(23*T-6, 15*T+12, 44, ns['crown'], 26)
 ns['plant'](12*T+8, 15*T+14); ns['plant'](17*T+8, 15*T+14)
-TOPDOWN = True  # lógica top-down: objetos altos só bloqueiam na base e passa-se por trás deles; estrados bloqueiam inteiros
+TOPDOWN = True  # top-down logic: tall objects only block at the base and you can walk behind them; platforms block entirely
 extra = cells2(bl) + [(9,6),(21,6),(9,11),(21,11),(12,15),(17,15)]
-extra += [(x,15) for x0 in (4,22) for x in range(x0,x0+4)]  # vitrines: só a base
-extra += [(x,4) for x in range(4,9)] + [(x,4) for x in range(22,26)]  # cordões
-PIECE_CELLS = [(7, 5), (23, 11)]  # Sad Clown No. 4 e Portrait of a Sneeze
+extra += [(x,15) for x0 in (4,22) for x in range(x0,x0+4)]  # display cases: base only
+extra += [(x,4) for x in range(4,9)] + [(x,4) for x in range(22,26)]  # rope barriers
+PIECE_CELLS = [(7, 5), (23, 11)]  # Sad Clown No. 4 and Portrait of a Sneeze
 
 extra = sorted(set(extra))
 finish('greatgallery', 'CAM 04 · Great Gallery', L, g, extra, PIECE_CELLS, [(0, 8), (29, 8), (15, 0)])
