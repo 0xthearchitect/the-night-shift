@@ -580,6 +580,9 @@ class Title extends Picker:
 			"Theme: SHIFT",
 			"",
 			"Made with Godot",
+			"Game, art and code: Samucahub",
+			"Instruments: FluidR3 GM soundfont",
+			"by Frank Wen (MIT licence)",
 		],
 	}
 	var page := ""

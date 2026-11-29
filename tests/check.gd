@@ -48,6 +48,8 @@ func press(action: String) -> void:
 	e.action = action
 	e.pressed = true
 	Input.parse_input_event(e)
+	await process_frame  # o Input só entrega o evento no frame seguinte; os frames de física podem vir antes
+	await process_frame
 	await frames(2)
 
 
