@@ -105,6 +105,7 @@ func ending(text: String) -> Array:
 
 # Test copy only (levels/museum_cutscenes.tscn, test_keys): F5 win, F6 busted, F7 empty pockets, F8 Barry breaks out of the locker.
 func _unhandled_input(e: InputEvent) -> void:
+	super(e)  # Godot doesn't call the parent's on its own, and that's where the camera keys get their clicks
 	if owner.test_keys and not owner.over and e is InputEventKey and e.pressed and not e.echo and e.keycode >= KEY_F5 and e.keycode <= KEY_F8:
 		owner._end(["HEIST COMPLETE!\nTest", "BUSTED!\nYour cover is blown.", "EMPTY POCKETS\nYour partner was caught. You slip away with nothing.",
 				"BUSTED!\nThe real night guard broke out of the locker."][e.keycode - KEY_F5])

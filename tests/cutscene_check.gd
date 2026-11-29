@@ -105,6 +105,13 @@ func _init() -> void:
 	for k in [KEY_F5, KEY_F6, KEY_F7, KEY_F8]:
 		await key(k)
 	check(not m.over, "F5-F8 don't end the night in the real game")
+	var click := InputEventMouseButton.new()  # through the real input path: a subclass once swallowed these
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	click.position = monitor()._key_rect(2).get_center()
+	root.push_input(click, true)
+	await wait(0.1)
+	check(m.active_room == m.rooms[2], "clicking camera key 03 switches to it")
 	for g in m.get_node("Guards").get_children() + m.get_node("Reserve").get_children():  # every name fits
 		m.room_guard = g
 		for text in ["BUSTED!\nYour cover is blown.", "BUSTED!\nYour partner was caught while a guard was with you."]:
