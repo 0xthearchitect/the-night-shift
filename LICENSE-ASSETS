@@ -1,0 +1,23 @@
+The Night Shift: art, music, sound and writing
+Copyright (c) 2026 Samucahub
+
+These files are licensed under the Creative Commons
+Attribution-NonCommercial-NoDerivatives 4.0 International licence (CC BY-NC-ND 4.0):
+
+- every image: .png, .gif and the Pixelorama sources (.pxo)
+- every sound and piece of music: .wav and .ogg
+- the pixel font (art/gallery_test/pixel_font.fnt and its .png)
+- the characters, the story, the dialogue (dialogue.json) and the cutscene and ending text,
+  wherever they appear, code files included
+
+You may share them unchanged, with credit, for non-commercial purposes.
+You may not sell them, use them commercially, or share edited versions of them.
+
+Summary: https://creativecommons.org/licenses/by-nc-nd/4.0/
+Full legal text: https://creativecommons.org/licenses/by-nc-nd/4.0/legalcode
+
+Not covered here:
+- the code, which is under the MIT licence in LICENSE
+- icon.svg, which is the Godot logo by Andrea Calabró (CC BY 4.0)
+- the FluidR3 GM soundfont by Frank Wen (MIT), which was used to play the music
+  and isn't included in this repository

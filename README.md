@@ -30,4 +30,6 @@ Open the project in [Godot 4.7](https://godotengine.org/) and press Play, or exp
 
 ## Licence
 
-MIT, see [LICENSE](LICENSE).
+- **Code** (`.gd`, `.gdshader`, `.py`, scenes and project files): MIT, see [LICENSE](LICENSE).
+- **Art, music, sound, characters, story and dialogue**: [CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/),
+  see [LICENSE-ASSETS](LICENSE-ASSETS). You can share them unchanged with credit, but not sell them or reuse edited versions.
