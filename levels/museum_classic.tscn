@@ -64,7 +64,7 @@ title = "Sad Clown No. 4"
 [node name="Sneeze" type="StaticBody2D" parent="Pieces" index="5" unique_id=1372965973]
 position = Vector2(1320, 456)
 script = ExtResource("5_piece")
-title = "Portrait of a Sneeze"
+title = "Bust of a Sneeze"
 
 [node name="Bust" type="StaticBody2D" parent="Pieces" index="6" unique_id=1835399467]
 position = Vector2(1640, 376)

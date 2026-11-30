@@ -677,6 +677,7 @@ class Title extends Picker:
 			"[WASD] move your partner    [E] steal a piece",
 			"[Tab] map: click a room to switch cameras",
 			"[Click] a guard on camera to radio them over",
+			"[L] the list    [Esc] pause and settings",
 			"",
 			"When a guard knocks, turn around with [Space]",
 			"and answer like you belong here.",

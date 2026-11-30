@@ -79,7 +79,7 @@ func start(kind: String) -> void:
 		"watchman":
 			wake_left = WAKE_DEADLINE
 			_thump_t = 0.0
-			news("Thumps from locker 1: the real night guard is waking up!")
+			news("Thumps from locker 1: the real night watch is waking up!")
 
 
 # One of tonight's guards calls in sick and the Rookie, who was only backup, takes their round.
@@ -140,7 +140,7 @@ func _physics_process(delta: float) -> void:
 				add_suspicion(THUMP_HEARD)
 				news("%s heard the thumps from the locker!" % room_guard.guard_name)
 		if wake_left <= 0.0:
-			_end("BUSTED!\nThe real night guard broke out of the locker.")
+			_end("BUSTED!\nThe real night watch broke out of the locker.")
 
 
 func _unhandled_input(e: InputEvent) -> void:

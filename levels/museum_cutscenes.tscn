@@ -142,7 +142,7 @@ position = Vector2(1336, 456)
 script = ExtResource("6_plit")
 art = ExtResource("11_pb")
 art_empty = ExtResource("12_pe")
-title = "Portrait of a Sneeze"
+title = "Bust of a Sneeze"
 
 [node name="Bust" type="StaticBody2D" parent="Pieces" index="6" unique_id=1835399467]
 position = Vector2(1640, 376)

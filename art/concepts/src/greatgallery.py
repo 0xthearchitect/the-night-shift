@@ -41,7 +41,7 @@ TOPDOWN = True  # top-down logic: tall objects only block at the base and you ca
 extra = cells2(bl) + [(9,6),(21,6),(9,11),(21,11),(12,15),(17,15)]
 extra += [(x,15) for x0 in (4,22) for x in range(x0,x0+4)]  # display cases: base only
 extra += [(x,4) for x in range(4,9)] + [(x,4) for x in range(22,26)]  # rope barriers
-PIECE_CELLS = [(7, 5), (23, 11)]  # Sad Clown No. 4 and Portrait of a Sneeze
+PIECE_CELLS = [(7, 5), (23, 11)]  # Sad Clown No. 4 and Bust of a Sneeze
 
 extra = sorted(set(extra))
 finish('greatgallery', 'CAM 04 · Great Gallery', L, g, extra, PIECE_CELLS, [(0, 8), (29, 8), (15, 0)])

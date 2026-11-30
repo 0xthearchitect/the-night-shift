@@ -98,7 +98,7 @@ func _init() -> void:
 	await watch("win_candy", 3)
 
 	for t in [["busted_cover", "BUSTED!\nYour cover is blown."], ["busted_partner", "BUSTED!\nYour partner was caught while a guard was with you."],
-			["busted_locker", "BUSTED!\nThe real night guard broke out of the locker."]]:
+			["busted_locker", "BUSTED!\nThe real night watch broke out of the locker."]]:
 		m = await night("Just Another Tuesday")
 		m.guard_at_door(m.get_node("Guards").get_children()[-1])
 		m._end(t[1])
