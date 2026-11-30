@@ -437,7 +437,7 @@ func _process(_delta: float) -> void:
 		if at_exit and all_stolen():
 			var t := int(elapsed)
 			var haul := "\n".join(targets.map(func(p): return p.title))
-			_end("HEIST COMPLETE!\n%s\n%d:%02d  ·  %s" % [haul, t / 60, t % 60, difficulty if difficulty else "Custom"])
+			_end("HEIST COMPLETE!\n%s\n%d:%02d  ·  %s%s" % [haul, t / 60, t % 60, difficulty if difficulty else "Custom", _record(t)])
 		else:
 			$HUD/Msg.text = "Steal everything first" if at_exit and not unwatched_acc() else ""
 
@@ -496,11 +496,33 @@ func _end(text: String) -> void:
 	$HUD/Msg.text = text + "\n[R] restart   [D] difficulty   [Esc] title"
 
 
+# Best time per difficulty, kept with the settings. Real nights only, so tests and bots never touch the file.
+func _record(t: int) -> String:
+	var settings := get_node_or_null("/root/Settings")
+	if not settings or difficulty == "" or get_tree().current_scene != self:
+		return ""
+	var old: int = settings.best.get(difficulty, -1)
+	if old != -1 and old <= t:
+		return "\nBEST %d:%02d" % [old / 60, old % 60]
+	settings.best[difficulty] = t
+	settings.save()
+	return "\nNEW BEST TIME!"
+
+
 # If you let go of a key in another tab the game never finds out, and the partner kept walking on their own.
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		for a in InputMap.get_actions():
 			Input.action_release(a)
+		_pause()  # and nobody gets caught while you're in another tab
+
+
+# Real game only: tests and the AI lab run main.gd without a night picked or as a child scene.
+func _pause() -> void:
+	var monitor := get_node_or_null("HUD/Monitor")
+	if is_inside_tree() and not over and not get_tree().paused and difficulty != "" \
+			and get_tree().current_scene == self and monitor and monitor.has_method("pause_menu"):
+		monitor.pause_menu()
 
 
 func _unhandled_input(e: InputEvent) -> void:
@@ -513,6 +535,9 @@ func _unhandled_input(e: InputEvent) -> void:
 		picked = ""
 		titled = false
 		get_tree().reload_current_scene()
+	elif e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_ESCAPE:
+		_pause()
+		get_viewport().set_input_as_handled()
 	elif e.is_action_pressed("turn_around") and room_phase == "waiting" and not over:
 		turn_around()
 	elif e.is_action_pressed("cctv_map") and not over and room_phase != "talking":

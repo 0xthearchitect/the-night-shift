@@ -22,7 +22,7 @@ func _process(delta: float) -> void:
 		n = 1.0
 		label += "  NO SIGNAL"
 	elif _room == main.broken_room:
-		n = 0.7 + 0.25 * float(int(_t * 9.0) % 3 == 0)  # in fits and starts, sometimes you can barely see anything
+		n = 0.7 if _reduced() else 0.7 + 0.25 * float(int(_t * 9.0) % 3 == 0)  # in fits and starts, sometimes you can barely see anything
 		label += "  WEAK SIGNAL"
 	if n > _noise and not main.over:
 		_crt.material.set_shader_parameter("noise", n)

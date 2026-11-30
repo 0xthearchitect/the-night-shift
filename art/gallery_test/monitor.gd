@@ -110,8 +110,6 @@ func _ready() -> void:
 	_pixel_theme()
 	var win := get_window()
 	win.content_scale_size = SCREEN
-	if DisplayServer.get_name() != "headless":
-		win.mode = Window.MODE_FULLSCREEN  # at 1440x810 it only fit at 2x
 	owner.get_node("Camera2D").offset = Vector2(SCREEN) / 2.0 - FEED.get_center()
 
 	_crt.position = FEED.position
@@ -120,6 +118,9 @@ func _ready() -> void:
 	_crt.material = ShaderMaterial.new()
 	_crt.material.shader = preload("res://art/gallery_test/crt.gdshader")
 	add_child(_crt)
+	_still()
+	if get_node_or_null("/root/Settings"):
+		get_node("/root/Settings").applied.connect(_still)
 	_card.position = FEED.position
 	_card.size = FEED.size
 	_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -188,7 +189,7 @@ func _process(delta: float) -> void:
 	var main: Node2D = owner
 	if main.active_room != _room:
 		_room = main.active_room
-		_noise = 1.0
+		_noise = 0.0 if _reduced() else 1.0  # reduced: a clean cut, no burst of static
 		_cam.text = main.cam_label(_room).to_upper()
 	_noise = maxf(move_toward(_noise, 0.0, delta / NOISE_TIME), 0.3 if main.over else 0.0)  # the picture stays noisy once the night is over
 	_crt.material.set_shader_parameter("noise", _noise)
@@ -336,6 +337,16 @@ func _draw_list() -> void:
 
 # End of the night: the picture goes noisy and the result shows on a plate on the monitor,
 # title in the result's colour. All at the same scale as the rest of the screen.
+# Tests can run this without the autoloads.
+func _reduced() -> bool:
+	var settings := get_node_or_null("/root/Settings")
+	return settings != null and settings.reduced
+
+
+func _still() -> void:
+	_crt.material.set_shader_parameter("still", _reduced())
+
+
 func _draw_card() -> void:
 	var main: Node2D = owner
 	if not main.over:
@@ -355,7 +366,7 @@ func _draw_card() -> void:
 		_card.draw_rect(r, accent)
 	for i in lines.size():
 		var tw := FONT.get_string_size(lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
-		var col := accent if i == 0 else STAMPED if i == lines.size() - 1 else OSD
+		var col := accent if i == 0 or lines[i].begins_with("NEW BEST") else STAMPED if i == lines.size() - 1 else OSD
 		var pos := Vector2(at.x + floorf((plate.x - tw) / 2), at.y + 7 + FONT.get_ascent(8) + i * line)
 		_card.draw_string(FONT, pos, lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 8, col)
 
@@ -521,6 +532,43 @@ func title(levels: Dictionary, done: Callable) -> void:
 	_clock.text = "01:47:00"
 
 
+# [Esc] during the night, or leaving the window: everything stops under a menu on the monitor.
+func pause_menu() -> void:
+	var main: Node2D = owner
+	get_tree().paused = true
+	var layer := CanvasLayer.new()  # above the room view, which covers the monitor when you turn around
+	layer.layer = main.get_node("HUD").layer + 1
+	var t := Title.new()
+	t.heading = "PAUSED"
+	t.sub = "%s  ·  %s" % [main.difficulty, _clock.text.left(5)]
+	t.levels = {"RESUME": {}, "SETTINGS": {}, "RESTART NIGHT": {}, "QUIT TO TITLE": {}}
+	var close := func():
+		layer.queue_free()
+		get_tree().paused = false
+	t.back = close
+	t.done = func(name: String):
+		match name:
+			"RESUME":
+				close.call()
+			"SETTINGS":
+				t.page = name
+				t.opt = 0
+				t.queue_redraw()
+			"RESTART NIGHT":
+				close.call()
+				get_tree().reload_current_scene()
+			"QUIT TO TITLE":
+				var Main: GDScript = load("res://main.gd")
+				Main.picked = ""
+				Main.titled = false
+				close.call()
+				get_tree().reload_current_scene()
+	t.position = FEED.position + main.get_node("HUD").offset
+	t.size = FEED.size
+	layer.add_child(t)
+	add_child(layer)
+
+
 func _start_shift(levels: Dictionary, done: Callable, t: Control) -> void:
 	var hud: CanvasLayer = owner.get_node("HUD")
 	var tw := create_tween()
@@ -642,7 +690,7 @@ class Title extends Picker:
 			"by Frank Wen (MIT licence)",
 		],
 	}
-	const OPTIONS := ["MUSIC", "SOUND", "FULLSCREEN", "BACK"]
+	const OPTIONS := ["MUSIC", "SOUND", "FULLSCREEN", "EFFECTS", "BACK"]
 	const OPT_Y := 84.0
 	const OPT_ROW := 20
 	const BOX := 7  # one per volume step, like the suspicion meter
@@ -650,6 +698,9 @@ class Title extends Picker:
 	var page := ""
 	var blank := false
 	var opt := 0
+	var heading := ""  # the pause menu: a plain heading instead of the logo
+	var sub := "VIGIL SECURITY  ·  CCTV ROOM"
+	var back := Callable()  # what [Esc] does on the menu itself, if anything
 
 	func _ready() -> void:
 		super()
@@ -659,7 +710,10 @@ class Title extends Picker:
 	func _input(e: InputEvent) -> void:
 		if blank:
 			return
-		if page == "":
+		if page == "" and back.is_valid() and e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_ESCAPE:
+			get_viewport().set_input_as_handled()  # or the same [Esc] reaches the game and pauses it again
+			back.call()
+		elif page == "":
 			super(e)
 		elif page == "SETTINGS":
 			_settings_key(e)
@@ -725,14 +779,16 @@ class Title extends Picker:
 		match OPTIONS[row]:
 			"MUSIC": _set_option(row, _settings().music + by)
 			"SOUND": _set_option(row, _settings().sound + by)
-			"FULLSCREEN": _set_option(row, 0)
+			"FULLSCREEN", "EFFECTS": _set_option(row, 0)
 			"BACK": page = ""
 
 	func _set_option(row: int, v: int) -> void:
 		match OPTIONS[row]:
 			"MUSIC": _settings().music = clampi(v, 0, STEPS)
 			"SOUND": _settings().sound = clampi(v, 0, STEPS)
-			"FULLSCREEN": _settings().fullscreen = not _settings().fullscreen
+			"FULLSCREEN":
+				_settings().fullscreen = not _settings().fullscreen
+			"EFFECTS": _settings().reduced = not _settings().reduced
 		_settings().apply()
 		_settings().save()
 
@@ -755,6 +811,8 @@ class Title extends Picker:
 					draw_rect(Rect2(cols.y + 8 + b * (BOX + 2), y - 7, BOX, BOX), (LIT if on else OSD.darkened(0.35)) if b < v else KEY_OFF)
 			elif i == 2:
 				_text("ON" if _settings().fullscreen else "OFF", Vector2(cols.y + 8, y), col)
+			elif i == 3:
+				_text("REDUCED" if _settings().reduced else "FULL", Vector2(cols.y + 8, y), col)
 
 	func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.04, 0.07, 0.055, 0.82))
@@ -778,8 +836,15 @@ class Title extends Picker:
 					_text(lines[i], Vector2(floorf((size.x - w) / 2), 72 + i * 14), OSD)
 				keys = "[Any key] back"
 		else:
-			draw_texture(LOGO, Vector2(floorf((size.x - (LOGO.get_width() - 1)) / 2), 54))  # centred on the dots, ignoring the shadow
-			var sub := "VIGIL SECURITY  ·  CCTV ROOM"
+			if heading:
+				var hw := _width(heading, 3)
+				var hx := floorf((size.x - hw) / 2)
+				_text(heading, Vector2(hx + 1, 77), INK, 3)
+				_text(heading, Vector2(hx, 76), LIT, 3)
+				draw_rect(Rect2(hx, 83, hw, 1), LIT)
+				keys = "[W/S] choose     [Enter] select     [Esc] resume"
+			else:
+				draw_texture(LOGO, Vector2(floorf((size.x - (LOGO.get_width() - 1)) / 2), 54))  # centred on the dots, ignoring the shadow
 			_text(sub, Vector2(floorf((size.x - _width(sub)) / 2), 105), STAMPED)
 			var names: Array = levels.keys()
 			var w := 0.0
