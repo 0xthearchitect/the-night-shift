@@ -513,6 +513,9 @@ func title(levels: Dictionary, done: Callable) -> void:
 	var t := Title.new()
 	t.levels = {"START SHIFT": {}, "HOW TO PLAY": {}, "SETTINGS": {}, "CREDITS": {}}
 	t.done = func(name: String):
+		if name == "CREDITS" and has_method("roll_credits"):  # the real game rolls them; the test copies show the page
+			call("roll_credits", t)
+			return
 		if name != "START SHIFT":
 			t.page = name
 			t.queue_redraw()

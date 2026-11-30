@@ -63,6 +63,8 @@ func night(difficulty: String) -> Node2D:
 func _init() -> void:
 	var args := OS.get_cmdline_user_args()
 	out = args[0] if args else ""
+	await process_frame
+	root.get_node("Settings").finished = true  # credits have their own test (ending_check); this never saves
 	change_scene_to_file(LEVEL)
 	await wait(1.0)
 	await key(KEY_ENTER)
@@ -88,7 +90,8 @@ func _init() -> void:
 	await wait(1.0)
 	check(monitor().playing.frames[2].pieces.size() == m.targets.size(), "the newspaper shows tonight's pieces")
 	await watch("win", 3)
-	check(monitor()._card.visible, "the card shows up after the cutscene")
+	check(not monitor()._card.visible and monitor().get_children().any(func(c): return c is CanvasLayer and c.get_child_count() and c.get_child(0).get("main") != null),
+			"a win ends on the score screen, not the card")
 	m = await night("Like Taking Candy from a Baby")
 	m._end("HEIST COMPLETE!\nx")
 	await wait(1.5)

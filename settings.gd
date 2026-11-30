@@ -21,6 +21,7 @@ var fullscreen: bool:
 			get_window().mode = Window.MODE_FULLSCREEN if on else Window.MODE_WINDOWED
 var reduced := false  # no flashing static, for people sensitive to it
 var best := {}  # difficulty -> fastest winning night, in seconds
+var finished := false  # won a night once: the credits only roll the first time
 
 
 func _ready() -> void:
@@ -38,6 +39,7 @@ func _ready() -> void:
 		sound = clampi(cfg.get_value("audio", "sound", sound), 0, STEPS)
 		reduced = cfg.get_value("video", "reduced_effects", reduced)
 		best = cfg.get_value("records", "best", best)
+		finished = cfg.get_value("records", "finished", finished)
 	apply()
 	get_tree().node_added.connect(func(n):
 		if n is AudioStreamPlayer:
@@ -65,4 +67,5 @@ func save() -> void:
 	cfg.set_value("video", "fullscreen", fullscreen)
 	cfg.set_value("video", "reduced_effects", reduced)
 	cfg.set_value("records", "best", best)
+	cfg.set_value("records", "finished", finished)
 	cfg.save(FILE)

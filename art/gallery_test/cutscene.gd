@@ -11,6 +11,7 @@ const TEXT := Color("c4bea2")
 const HINT_COL := Color("8f8a72")
 const LED := Color("7fe08a")
 const STONE := [Color("2b3244"), Color("1d2230")]
+const FRAME_GOLD := Color("9a6f22")  # the gallery frames' shade
 const SHELL := [Color("1b171f"), Color("262430"), Color("34323f"), Color("4a4855")]
 const SCREEN := Rect2i(219, 61, 55, 29)  # the glass of the desk monitor
 const HINT := "[Space] next   [Esc] skip"
@@ -122,7 +123,13 @@ func _draw() -> void:
 		draw_rect(r.grow(-1), STONE[0])
 		draw_rect(Rect2(r.position + Vector2(1, PHOTO.y - 7), Vector2(PHOTO.x - 2, 1)), STONE[1])
 		var pic: Texture2D = pics[i]
-		draw_texture(pic, r.position + Vector2(floorf((PHOTO.x - pic.get_width()) / 2), PHOTO.y - 4 - pic.get_height()))
+		if pic.resource_path.get_file().begins_with("canvas_"):  # a painting: in its gold frame, hung in the middle
+			var at := r.position + ((PHOTO - pic.get_size()) / 2).floor()
+			draw_rect(Rect2(at - Vector2(2, 2), pic.get_size() + Vector2(4, 4)), INK)
+			draw_rect(Rect2(at - Vector2.ONE, pic.get_size() + Vector2(2, 2)), FRAME_GOLD)
+			draw_texture(pic, at)
+		else:
+			draw_texture(pic, r.position + Vector2(floorf((PHOTO.x - pic.get_width()) / 2), PHOTO.y - 4 - pic.get_height()))
 	var left := int(_t * CHARS_PER_SEC)
 	for i in f.text.size():
 		_stamp(12, 146 + i * 12, f.text[i].left(left), TEXT)

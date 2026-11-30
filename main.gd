@@ -54,6 +54,7 @@ var _visit_t := randf_range(VISIT_EVERY.x, VISIT_EVERY.y)
 var danger := false
 var over := false
 var elapsed := 0.0  # shown in the end-of-night summary
+var won := {}  # time and whether it beat the record, for the score screen
 var active_room := Vector2i.ZERO:
 	set(r):
 		active_room = r
@@ -437,7 +438,9 @@ func _process(_delta: float) -> void:
 		if at_exit and all_stolen():
 			var t := int(elapsed)
 			var haul := "\n".join(targets.map(func(p): return p.title))
-			_end("HEIST COMPLETE!\n%s\n%d:%02d  ·  %s%s" % [haul, t / 60, t % 60, difficulty if difficulty else "Custom", _record(t)])
+			var record := _record(t)
+			won = {"time": t, "new_best": record.begins_with("\nNEW")}
+			_end("HEIST COMPLETE!\n%s\n%d:%02d  ·  %s%s" % [haul, t / 60, t % 60, difficulty if difficulty else "Custom", record])
 		else:
 			$HUD/Msg.text = "Steal everything first" if at_exit and not unwatched_acc() else ""
 
