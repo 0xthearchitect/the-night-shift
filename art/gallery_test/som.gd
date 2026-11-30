@@ -95,6 +95,7 @@ func _input(e: InputEvent) -> void:
 	# Monitor menus (title and night picker) are drawn by hand, no buttons.
 	if get_tree().paused and e is InputEventKey and e.pressed and not e.echo \
 			and (e.is_action("move_up") or e.is_action("move_down") or e.is_action("ui_up") or e.is_action("ui_down") \
+			or e.is_action("move_left") or e.is_action("move_right") or e.is_action("ui_left") or e.is_action("ui_right") \
 			or e.is_action("ui_accept") or e.is_action("interact")):
 		sfx("sfx_click", -8.0)
 

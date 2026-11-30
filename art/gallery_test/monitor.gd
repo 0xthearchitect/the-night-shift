@@ -258,12 +258,6 @@ func _key_rect(i: int) -> Rect2:
 	return Rect2(x0 + i * (w + KEY_GAP), KEYS.position.y, w, KEYS.size.y)
 
 
-func _unhandled_key_input(e: InputEvent) -> void:
-	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_F11:
-		var win := get_window()
-		win.mode = Window.MODE_WINDOWED if win.mode == Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
-
-
 func _draw() -> void:
 	var main: Node2D = owner
 	draw_texture(FRAME, Vector2.ZERO)
@@ -506,7 +500,7 @@ func title(levels: Dictionary, done: Callable) -> void:
 	links.size = Vector2(MON.size.x, 12)
 	_dark.add_child(links)
 	var t := Title.new()
-	t.levels = {"START SHIFT": {}, "HOW TO PLAY": {}, "CREDITS": {}}
+	t.levels = {"START SHIFT": {}, "HOW TO PLAY": {}, "SETTINGS": {}, "CREDITS": {}}
 	t.done = func(name: String):
 		if name != "START SHIFT":
 			t.page = name
@@ -648,8 +642,14 @@ class Title extends Picker:
 			"by Frank Wen (MIT licence)",
 		],
 	}
+	const OPTIONS := ["MUSIC", "SOUND", "FULLSCREEN", "BACK"]
+	const OPT_Y := 84.0
+	const OPT_ROW := 20
+	const BOX := 7  # one per volume step, like the suspicion meter
+	const STEPS := 10  # same as settings.gd
 	var page := ""
 	var blank := false
+	var opt := 0
 
 	func _ready() -> void:
 		super()
@@ -661,6 +661,8 @@ class Title extends Picker:
 			return
 		if page == "":
 			super(e)
+		elif page == "SETTINGS":
+			_settings_key(e)
 		elif e is InputEventKey and e.pressed and not e.echo:
 			page = ""
 			queue_redraw()
@@ -670,9 +672,89 @@ class Title extends Picker:
 			return
 		if page == "":
 			super(e)
+		elif page == "SETTINGS":
+			_settings_mouse(e)
 		elif e is InputEventMouseButton and e.pressed:
 			page = ""
 			queue_redraw()
+
+	# Looked up when used: tests load this script before the autoloads exist, and a bare Settings won't compile then.
+	func _settings() -> Node:
+		return get_node("/root/Settings")
+
+	func _settings_key(e: InputEvent) -> void:
+		if not (e is InputEventKey and e.pressed):
+			return
+		if e.is_action("move_up") or e.is_action("ui_up"):
+			opt = posmod(opt - 1, OPTIONS.size())
+		elif e.is_action("move_down") or e.is_action("ui_down"):
+			opt = posmod(opt + 1, OPTIONS.size())
+		elif e.is_action("move_left") or e.is_action("ui_left"):
+			_change(opt, -1)
+		elif e.is_action("move_right") or e.is_action("ui_right"):
+			_change(opt, 1)
+		elif not e.echo and (e.is_action("ui_accept") or e.is_action("interact")):
+			_change(opt, 1)
+		elif not e.echo and e.keycode in [KEY_ESCAPE, KEY_BACKSPACE]:
+			page = ""
+		queue_redraw()
+
+	# Columns: names on the left, then the value block: arrow, ten boxes, arrow.
+	func _cols() -> Vector2:
+		var block := 8 + STEPS * (BOX + 2) - 2 + 8
+		var lx := floorf((size.x - (_width("FULLSCREEN") + 24 + block)) / 2)
+		return Vector2(lx, lx + _width("FULLSCREEN") + 24)
+
+	func _settings_mouse(e: InputEvent) -> void:
+		var row := floori((e.position.y - OPT_Y + OPT_ROW - 6) / OPT_ROW) if e is InputEventMouse else -1
+		if row < 0 or row >= OPTIONS.size() or absf(e.position.x - size.x / 2) > 140:
+			return
+		if e is InputEventMouseMotion and row != opt:
+			opt = row
+			queue_redraw()
+		elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+			opt = row
+			var bar: float = e.position.x - (_cols().y + 8)
+			if row < 2 and bar >= 0 and bar < STEPS * (BOX + 2):  # on the boxes: jump straight there
+				_set_option(row, floori(bar / (BOX + 2)) + 1)
+			else:
+				_change(row, -1 if row < 2 and bar < 0 else 1)
+			queue_redraw()
+
+	func _change(row: int, by: int) -> void:
+		match OPTIONS[row]:
+			"MUSIC": _set_option(row, _settings().music + by)
+			"SOUND": _set_option(row, _settings().sound + by)
+			"FULLSCREEN": _set_option(row, 0)
+			"BACK": page = ""
+
+	func _set_option(row: int, v: int) -> void:
+		match OPTIONS[row]:
+			"MUSIC": _settings().music = clampi(v, 0, STEPS)
+			"SOUND": _settings().sound = clampi(v, 0, STEPS)
+			"FULLSCREEN": _settings().fullscreen = not _settings().fullscreen
+		_settings().apply()
+		_settings().save()
+
+	func _draw_settings() -> void:
+		var cols := _cols()
+		for i in OPTIONS.size():
+			var y := OPT_Y + i * OPT_ROW
+			var on := i == opt
+			if on:
+				for k in 4:
+					draw_rect(Rect2(cols.x - 9 + k, y - 7 + k, 1, 7 - 2 * k), LIT)
+			_text(OPTIONS[i], Vector2(cols.x, y), LIT if on else OSD.darkened(0.35))
+			var col := LIT if on else OSD.darkened(0.35)
+			if i < 2:
+				var v: int = _settings().music if i == 0 else _settings().sound
+				for k in 4:  # arrows, the font has neither < nor >
+					draw_rect(Rect2(cols.y + 3 - k, y - 7 + k, 1, 7 - 2 * k), col)
+					draw_rect(Rect2(cols.y + 8 + STEPS * (BOX + 2) + 2 + k, y - 7 + k, 1, 7 - 2 * k), col)
+				for b in STEPS:
+					draw_rect(Rect2(cols.y + 8 + b * (BOX + 2), y - 7, BOX, BOX), (LIT if on else OSD.darkened(0.35)) if b < v else KEY_OFF)
+			elif i == 2:
+				_text("ON" if _settings().fullscreen else "OFF", Vector2(cols.y + 8, y), col)
 
 	func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.04, 0.07, 0.055, 0.82))
@@ -684,13 +766,17 @@ class Title extends Picker:
 			var tx := floorf((size.x - tw) / 2)
 			_text(page, Vector2(tx, 40), LIT, 3)
 			draw_rect(Rect2(tx, 47, tw, 1), LIT)
-			var lines: Array = PAGES[page]
-			var w := 0.0
-			for l: String in lines:
-				w = maxf(w, _width(l))
-			for i in lines.size():  # block centred, lines left-aligned
-				_text(lines[i], Vector2(floorf((size.x - w) / 2), 72 + i * 14), OSD)
-			keys = "[Any key] back"
+			if page == "SETTINGS":
+				_draw_settings()
+				keys = "[W/S] choose     [A/D] change     [Esc] back"
+			else:
+				var lines: Array = PAGES[page]
+				var w := 0.0
+				for l: String in lines:
+					w = maxf(w, _width(l))
+				for i in lines.size():  # block centred, lines left-aligned
+					_text(lines[i], Vector2(floorf((size.x - w) / 2), 72 + i * 14), OSD)
+				keys = "[Any key] back"
 		else:
 			draw_texture(LOGO, Vector2(floorf((size.x - (LOGO.get_width() - 1)) / 2), 54))  # centred on the dots, ignoring the shadow
 			var sub := "VIGIL SECURITY  ·  CCTV ROOM"

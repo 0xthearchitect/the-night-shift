@@ -15,6 +15,7 @@ and when a guard knocks on the security room door, you turn around and pretend y
 - **[Tab]** museum map: click a room to switch cameras
 - **[Click]** a guard on camera to call them on the radio
 - **[Space]** turn around when a guard knocks, then answer like the real night watch
+- **[F11]** fullscreen. Music and sound volume are under SETTINGS on the title screen.
 
 Steal everything on the clipboard and get out through the Loading Dock. If a guard finds out who you are,
 or catches your partner, the night is over.
